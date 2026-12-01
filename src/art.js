@@ -213,21 +213,21 @@
   // ───────────── 일러스트 (초상·컷인·선택 화면) ─────────────
   // assets/<키>.webp 가 있으면 일러스트를, 없으면 벡터 리그를 쓴다.
   art.img = {};
-  art.ILL_SCALE = { greg: 1.0, boss: 1.0 };
   art.loadIllust = function () {
-    for (const k of G.ROSTER.concat(['greg', 'boss'])) { const im = new Image(); im.onload = () => { art.img[k] = im; }; im.src = 'assets/' + k + '.webp'; }
+    for (const k of Object.keys(G.ILLUST)) { const im = new Image(); im.onload = () => { art.img[k] = im; }; im.src = 'assets/' + k + '.webp'; }
   };
   // 전신: (cx, top) 기준, 높이 h 로 그린다
   art.illust = function (c, key, cx, top, h) {
     const im = art.img[key]; if (!im) return false;
-    h *= art.ILL_SCALE[key] || 1; // 원본 크기·체격이 다른 그림의 배율 보정
+    h *= G.ILLUST[key].scale || 1; // 원본 크기·체격이 다른 그림의 배율 보정
     const s = h / im.height; c.drawImage(im, cx - (im.width * s) / 2, top, im.width * s, h);
     return true;
   };
   // 얼굴 중심을 (x, y) 에 맞추고 얼굴 반지름이 r 이 되도록 그린다 (바깥에서 clip)
   art.illustFace = function (c, key, x, y, r) {
     const im = art.img[key]; if (!im) return false;
-    const f = G.CHARS[key].face, s = r / f[2];
+    const f = G.ILLUST[key].face; if (!f) return false;
+    const s = r / f[2];
     c.drawImage(im, x - f[0] * s, y - f[1] * s, im.width * s, im.height * s);
     return true;
   };
