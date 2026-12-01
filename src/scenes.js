@@ -199,7 +199,7 @@
     const R = G.run, wave = G.WAVES[waveIdx];
     fx.reset();
     const B = (G.B = { wave, waveIdx, phase: 'prep', prepT: 30, time: 0, clearT: 0, kills: 0, enemies: [], projs: [], zones: [], timers: [], towers: [], boss: null,
-      gate: { hp: R.gateHp, max: R.gateMax, flash: 0 }, camX: 0, near: -1, cutin: null, paused: false, banner: { text: wave.title + '  ' + wave.name, t: 3 }, spawnQ: [] });
+      gate: { hp: R.gateHp, max: R.gateMax, flash: 0 }, camX: 0, near: -1, cutin: null, paused: false, slowT: 0, justCd: 0, chainT: 0, combo: 0, comboT: 0, comboPop: 0, maxCombo: 0, assists: [], banner: { text: wave.title + '  ' + wave.name, t: 3 }, spawnQ: [] });
     B.after = (t, fn) => B.timers.push({ t, fn });
     B.party = R.party.map((k) => ent.newPlayer(k));
     B.p = B.party[0]; B.tagCd = 0; B.tagMax = 6;
@@ -243,13 +243,14 @@
       if (fx.stopT > 0) { fx.stopT -= dt; fx.update(dt * 0.1); return; }
       const slow = B.phase === 'lost' || (B.phase === 'clear' && B.clearT > 1.9) ? 0.3 : 1;
       dt *= slow;
+      const wdt = B.slowT > 0 ? dt * 0.22 : dt; // 저스트 회피 중에는 적의 시간만 느려진다
       for (let i = B.timers.length - 1; i >= 0; i--) { const tm = B.timers[i]; tm.t -= dt; if (tm.t <= 0) { B.timers.splice(i, 1); tm.fn(); } }
 
       if (B.phase === 'prep') {
         B.prepT -= dt;
         if (G.hit('start') || B.prepT <= 0) { B.phase = 'fight'; B.banner = { text: '전투 개시!', t: 1.6 }; G.sfx('horn'); }
       } else if (B.phase === 'fight') {
-        B.time += dt; R.time += dt;
+        B.time += wdt; R.time += dt;
         while (B.spawnQ.length && B.spawnQ[0].t <= B.time) ent.spawn(B.spawnQ.shift().type);
         // 남은 적이 없으면 다음 무리를 앞당긴다
         if (!B.enemies.length && B.spawnQ.length && B.spawnQ[0].t > B.time + 1.5) B.time = B.spawnQ[0].t - 1.5;
@@ -265,9 +266,10 @@
       build(dt);
       ent.updatePlayer(dt);
       p = B.p;
-      ent.updateEnemies(dt);
+      ent.updateAssists(dt);
+      ent.updateEnemies(wdt);
       ent.updateTowers(dt);
-      ent.updateProjs(dt);
+      ent.updateProjs(dt, wdt);
       fx.update(dt);
       // 환경 입자
       const th = art.THEMES[wave.theme];
@@ -355,6 +357,20 @@
       G.text(c, '남은 적 ' + (B.enemies.length + B.spawnQ.length) + ' / ' + B.total, W - 48, 104, { size: 22, align: 'right', color: '#fff' });
       R.boons.forEach((b, i) => { c.fillStyle = b.color; c.beginPath(); c.arc(W - 50 - i * 46, 154, 19, 0, 6.283); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); G.text(c, b.icon, W - 50 - i * 46, 164, { size: 24, align: 'center', color: '#2a1840' }); });
 
+      // 콤보와 연계 버프
+      if (B.combo >= 2) {
+        const tier = B.combo >= 50 ? 3 : B.combo >= 25 ? 2 : B.combo >= 10 ? 1 : 0, col = ['#ffffff', '#ffe45c', '#ff9a3c', '#ff4f8b'][tier];
+        const a = Math.min(1, B.comboT * 1.5), sz = 96 * (1 + B.comboPop * 0.25);
+        c.save(); c.globalAlpha = a; c.translate(W - 70, 300); c.rotate(-0.06);
+        G.text(c, String(B.combo), -110, 0, { size: sz, align: 'right', color: col, stroke: 'rgba(30,10,50,.9)', sw: 12, weight: 900, italic: true });
+        G.text(c, 'HIT', 0, 0, { size: 44, align: 'right', color: col, stroke: 'rgba(30,10,50,.9)', sw: 8, weight: 900, italic: true });
+        if (tier) G.text(c, '공격력 +' + tier * 10 + '%', 0, 38, { size: 24, align: 'right', color: '#fff', stroke: 'rgba(30,10,50,.9)', sw: 6 });
+        c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(-220, 52, 220, 6); c.fillStyle = col; c.fillRect(-220, 52, 220 * clamp(B.comboT / 2.6, 0, 1), 6);
+        c.restore();
+      }
+      if (B.chainT > 0) G.text(c, '연계 교대  공격력 +25%  ' + B.chainT.toFixed(1), W - 70, 410, { size: 26, align: 'right', color: '#ffc2ee', stroke: 'rgba(30,10,50,.9)', sw: 6, weight: 900 });
+      if (p.counterT > 0) G.text(c, '반격 기회!', W - 70, 446, { size: 28, align: 'right', color: '#ffffff', stroke: 'rgba(30,10,50,.9)', sw: 6, weight: 900 });
+
       // 보스 체력
       if (B.boss && !B.boss.dead) {
         const e = B.boss, k = e.hp / e.maxHp, bx = W / 2 - 500;
@@ -388,7 +404,7 @@
         panel(c, W / 2 - 520, H - 190, 1040, 150, 'rgba(22,14,58,.88)');
         goldText(c, '방어 준비  —  [G] 전투 개시  (' + Math.ceil(B.prepT) + ')', W / 2, H - 132, 36);
         G.text(c, '이동 A/D ←/→   점프 Space   공격 J   스킬 K   오의 L   대시 Shift   교대 I', W / 2, H - 94, { size: 24, align: 'center', color: '#fff' });
-        G.text(c, '↑+공격 띄우기   공중 ↓+공격 내려찍기   빛나는 부지에서 1·2·3 건설 / E 강화', W / 2, H - 60, { size: 22, align: 'center', color: '#cfc4f0' });
+        G.text(c, '↑+공격 띄우기   공중 ↓+공격 내려찍기   적의 공격 직전 대시 = 저스트 회피   부지에서 1·2·3 건설 / E 강화', W / 2, H - 60, { size: 22, align: 'center', color: '#cfc4f0' });
       }
       if (B.banner.t > 0) {
         const k = Math.min(1, B.banner.t * 2.5);
@@ -452,6 +468,8 @@
         }
       }
       fx.drawGhosts(c);
+      for (const a of B.assists) art.noble(c, ent.assistSt(a));
+      if (p.counterT > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5 + 0.3 * Math.sin(t * 24); c.strokeStyle = '#ffffff'; c.lineWidth = 6; c.beginPath(); c.ellipse(p.x, G.GY + 12, 70, 14, 0, 0, 6.283); c.stroke(); c.restore(); }
       c.fillStyle = 'rgba(20,10,50,.3)'; c.beginPath(); c.ellipse(p.x, G.GY + 14, 40, 9, 0, 0, 6.283); c.fill();
       const st = ent.playerSt(p);
       st.y += 10;
@@ -466,13 +484,19 @@
       c.fillStyle = vg; c.fillRect(0, 0, W, H);
       if (p.hp < p.maxHp * 0.3 && p.state !== 'down') { c.fillStyle = 'rgba(255,30,60,' + (0.1 + 0.06 * Math.sin(t * 6)) + ')'; c.fillRect(0, 0, W, H); }
       hud(c);
+      if (B.slowT > 0) { // 느려진 시간의 색
+        const k = Math.min(1, B.slowT * 3);
+        c.fillStyle = 'rgba(70,50,170,' + 0.2 * k + ')'; c.fillRect(0, 0, W, H);
+        const sg = c.createRadialGradient(W / 2, H / 2, 300, W / 2, H / 2, 1150); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(1, 'rgba(200,220,255,' + 0.3 * k + ')');
+        c.fillStyle = sg; c.fillRect(0, 0, W, H);
+      }
       if (B.cutin) cutin(c);
       if (fx.flashT > 0) { c.globalAlpha = clamp(fx.flashT / fx.flashMax, 0, 1) * 0.6; c.fillStyle = fx.flashColor; c.fillRect(0, 0, W, H); c.globalAlpha = 1; fx.flashT -= 1 / 60; }
       if (B.paused) {
         c.fillStyle = 'rgba(10,4,30,.75)'; c.fillRect(0, 0, W, H);
         goldText(c, '일시 정지', W / 2, 400, 96, { serif: true });
-        ['이동  A / D  또는  ← / →', '점프  Space (공중에서 한 번 더)', '공격  J     스킬  K     오의  L     대시  Shift     교대  I', '↑ + 공격  띄우기     공중에서 ↓ + 공격  내려찍기', '부지에서 1 · 2 · 3 건설,  E 강화', 'F 전체 화면     Q 렌더 품질', 'Esc / P  계속하기'].forEach((s, i) =>
-          G.text(c, s, W / 2, 500 + i * 52, { size: 32, align: 'center', color: i === 6 ? '#ffe45c' : '#fff' }));
+        ['이동  A / D  또는  ← / →', '점프  Space (공중에서 한 번 더)', '공격  J     스킬  K     오의  L     대시  Shift     교대  I', '↑ + 공격  띄우기     공중에서 ↓ + 공격  내려찍기', '적의 공격 직전에 대시  저스트 회피 (적이 느려지고 반격 강화)', '공격 중 점프·대시로 캔슬,  공격 중 교대  연계 교대', '부지에서 1 · 2 · 3 건설,  E 강화', 'F 전체 화면     Q 렌더 품질', 'Esc / P  계속하기'].forEach((s, i) =>
+          G.text(c, s, W / 2, 480 + i * 50, { size: 30, align: 'center', color: i === 8 ? '#ffe45c' : '#fff' }));
       }
     }
     return { update, draw, kind: 'battle' };

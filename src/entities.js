@@ -15,7 +15,11 @@
     o = o || {};
     const src = o.src || 'p';
     let d = dmg, crit = false;
-    if (src === 'p') { d *= R.mods.atk; if (Math.random() < R.mods.crit) { d *= 1.8; crit = true; } }
+    if (src === 'p') {
+      d *= R.mods.atk * ent.comboMul() * (B.chainT > 0 ? 1.25 : 1);
+      if (p.counterT > 0) { d *= 1.6; crit = true; } // 저스트 회피 직후의 반격
+      else if (Math.random() < R.mods.crit) { d *= 1.8; crit = true; }
+    }
     else if (src === 'tower') d *= R.mods.tower;
     e.hp -= d; e.flash = 0.1;
     const cy = e.y - e.h * 0.55;
@@ -39,6 +43,12 @@
       if (o.stop) fx.stop(o.stop);
       if (o.shake) fx.shake(o.shake, 0.18);
       if (!p.ulting) p.ult = Math.min(100, p.ult + d * 0.42 * R.mods.ultGain);
+      B.combo++; B.comboT = 2.6; B.comboPop = 1; if (B.combo > B.maxCombo) B.maxCombo = B.combo;
+      // 공중에서 맞히면 체공이 이어진다: 낙하 정지 + 체공 시간 보충 + 공중 도약 1회 환급
+      if (!p.ground && !p.ulting && p.state !== 'dive') {
+        p.hover = Math.min(0.9, p.hover + 0.2); if (p.vy > 0) p.vy = 0;
+        if (!p.airRefund) { p.airRefund = true; p.jumps = Math.min(R.mods.jumps, p.jumps + 1); }
+      }
       if (R.mods.ls > 0) p.hp = Math.min(p.maxHp, p.hp + d * R.mods.ls);
       if (R.mods.echo > 0) {
         B.after(0.13, () => {
@@ -69,6 +79,8 @@
     }
   }
 
+  ent.comboMul = function () { const n = G.B.combo; return n >= 50 ? 1.3 : n >= 25 ? 1.2 : n >= 10 ? 1.1 : 1; };
+
   ent.hitBox = function (cx, cy, w, h, dmg, o) {
     let n = 0;
     for (const e of G.B.enemies) {
@@ -78,9 +90,36 @@
     return n;
   };
 
+  // 저스트 회피: 대시 무적 중에 공격이 닿으면 적의 시간이 느려지고 반격 기회가 열린다
+  function justDodge(p) {
+    const B = G.B;
+    if (B.justCd > 0) return;
+    B.justCd = 0.5; B.slowT = 1.4; p.counterT = 1.9; p.inv = Math.max(p.inv, 0.7); p.dashCd = 0;
+    p.ult = Math.min(100, p.ult + 10); p.cd = Math.max(0, p.cd - 1.5);
+    fx.ghost(ent.playerSt(p), '#ffffff', 0.7); fx.ring(p.x, p.y - 90, '#ffffff', 320, 0.45); fx.ring(p.x, p.y - 90, p.ch.color, 200, 0.35);
+    fx.flash('#ffffff', 0.12); fx.stop(0.06); G.sfx('crit');
+    fx.say(p.x, p.y - 250, '저스트 회피!', '#ffffff', 44);
+  }
+
+  // 대시를 누른 순간 코앞까지 온 공격이 있는지 (피해서 빗나가게 만든 경우도 저스트 회피로 인정)
+  function threatened(p) {
+    const B = G.B;
+    if (B.phase !== 'fight') return false;
+    for (const e of B.enemies) {
+      if (e.dead || e.target !== 'player') continue;
+      const dx = Math.abs(e.x - p.x);
+      if (e.state === 'wind' && !e.def.ranged && e.st < 0.2 && dx < e.def.range + (e.def.boss && e.atk === 'slam' ? 260 : 120)) return true;
+      if (e.state === 'act' && dx < 320) return true; // 보스 돌진
+    }
+    for (const o of B.projs) if (o.from === 'e' && Math.hypot(o.x - p.x, o.y - (p.y - 80)) < 150) return true;
+    return false;
+  }
+
   ent.hurtPlayer = function (d, dir) {
     const B = G.B, p = B.p;
+    if (p.dodgeT > 0 && p.state !== 'down' && B.phase === 'fight') { justDodge(p); return false; }
     if (p.inv > 0 || p.state === 'down' || B.phase !== 'fight') return false;
+    B.combo = 0;
     p.hp -= d; p.inv = 0.75; p.state = 'hurt'; p.st = 0.3; p.vx = dir * 420; p.vy = -340; p.ground = false; p.m = null;
     fx.burst(p.x, p.y - 80, '#ff5a6a', 10, {}); fx.shake(9, 0.2); fx.flash('#ff2a4a', 0.18); G.sfx('hurt');
     fx.dmg(p.x, p.y - 170, d, false, '#ff8a8a');
@@ -98,7 +137,7 @@
   ent.newPlayer = function (key) {
     const ch = G.CHARS[key], R = G.run;
     return { key, ch, x: G.GATE_X + 260, y: G.GY, vx: 0, vy: 0, face: 1, ground: true, state: 'idle', st: 0, t: 0,
-      maxHp: ch.hp + R.mods.hp, hp: ch.hp + R.mods.hp, ult: (R.ults && R.ults[key]) || 0, benchT: 0, cd: 0, dashCd: 0, inv: 0, jumps: R.mods.jumps,
+      maxHp: ch.hp + R.mods.hp, hp: ch.hp + R.mods.hp, ult: (R.ults && R.ults[key]) || 0, benchT: 0, dodgeT: 0, counterT: 0, airRefund: false, cd: 0, dashCd: 0, inv: 0, jumps: R.mods.jumps,
       m: null, mt: 0, chain: 'g', ci: 0, buf: 0, hover: 0, ghostT: 0, ulting: false, done: {} };
   };
 
@@ -200,19 +239,45 @@
     let q = null;
     for (let k = 1; k < n && !q; k++) { const c = B.party[(i + k) % n]; if (c.hp > 0 && c.benchT <= 0) q = c; }
     if (!q) return false;
+    // 연계 교대: 공격 중이거나 콤보를 잇던 중에 태그하면, 물러나는 쪽이 마무리 일격을 남긴다
+    const chain = !emergency && (p.state === 'atk' || B.combo >= 5);
+    if (chain) { const g = p.ch.moves.g; B.assists.push({ ch: p.ch, x: p.x, y: G.GY, face: p.face, m: g[g.length - 1], mt: 0, done: {}, t: p.t }); }
     fx.ghost(ent.playerSt(p), p.ch.color, 0.6);
     fx.burst(p.x, p.y - 90, p.ch.color2, 10, { dir: p.face > 0 ? 3.14 : 0, spread: 0.7, s1: 700 });
     p.m = null; p.state = 'idle'; p.ulting = false; p.vx = p.vy = 0;
     if (emergency) { p.hp = 0; p.benchT = 10; }
     q.x = p.x; q.y = p.y; q.face = p.face; q.vx = 0; q.vy = 0; q.ground = p.ground; q.state = 'idle';
     q.inv = 0.7; q.jumps = G.run.mods.jumps; q.hover = 0.8; q.dashCd = 0; q.buf = 0;
-    B.p = q; B.tagCd = B.tagMax = 6 * G.run.mods.tagCd;
+    B.p = q; B.tagCd = B.tagMax = 6 * G.run.mods.tagCd * (chain ? 0.7 : 1);
+    if (chain) B.chainT = 5;
     const col = q.ch.color;
     fx.beam(q.x, G.GY + 10, 200, 1200, col, 0.35); fx.ring(q.x, q.y - 90, q.ch.color2, 260, 0.35);
     fx.themed(q.ch.fxKind, q.x, q.y - 100, col, 18, 140); fx.flash(q.ch.color2, 0.14); fx.stop(0.07); G.sfx('ult');
-    fx.say(q.x, q.y - 250, (emergency ? '긴급 교대 — ' : '교대 — ') + q.ch.short, q.ch.color2, 38);
+    fx.say(q.x, q.y - 250, (emergency ? '긴급 교대 — ' : chain ? '연계 교대 — ' : '교대 — ') + q.ch.short, q.ch.color2, chain ? 46 : 38);
     startMove(q, q.ch.moves.tag, 'tag', 0);
     return true;
+  };
+
+  // 연계 교대로 남은 동료의 마무리 일격
+  ent.assistSt = (a) => ({ ch: a.ch, x: a.x, y: a.y + 10, face: a.face, pose: a.m.cast ? 'cast' : 'atk', t: a.t, p: a.mt / a.m.dur, m: a.m, vx: 0, vy: 0, ground: true, expr: 'shout' });
+  ent.updateAssists = function (dt) {
+    const B = G.B;
+    for (let i = B.assists.length - 1; i >= 0; i--) {
+      const a = B.assists[i], m = a.m, prev = a.mt, col = a.ch.color;
+      if (!a.started) {
+        a.started = true; G.sfx(m.heavy ? 'heavy' : 'slash');
+        if (m.slash && !m.slash.thrust) fx.slash(a.x + a.face * 10, a.y - 95, a.face, Object.assign({ color: col, life: Math.min(0.28, m.dur * 0.6) }, m.slash));
+      }
+      a.mt += dt; a.t += dt;
+      a.x += a.face * (m.move || 0) * Math.max(0, 1 - a.mt / (m.dur * 0.6)) * dt;
+      if (m.hits) m.hits.forEach((h, k) => {
+        if (prev <= h.t && a.mt > h.t && !a.done['h' + k]) { a.done['h' + k] = 1; ent.hitBox(a.x + a.face * h.x, a.y - h.y, h.w, h.h, h.dmg, { dir: a.face, kb: h.kb, lift: h.lift, shake: h.shake, heavy: true, color: col }); }
+      });
+      if (m.shots) m.shots.forEach((s, k) => {
+        if (prev <= s.t && a.mt > s.t && !a.done['s' + k]) { a.done['s' + k] = 1; B.projs.push({ kind: 'bolt', from: 'p', x: a.x + a.face * 70, y: a.y - s.y, vx: a.face * Math.cos(s.ang) * 1500, vy: Math.sin(s.ang) * 1500, r: s.big ? 26 : 16, dmg: s.dmg, life: 0.62, color: col, big: s.big }); }
+      });
+      if (a.mt >= m.dur) { fx.ghost(ent.assistSt(a), col, 0.45); fx.themed(a.ch.fxKind, a.x, a.y - 90, col, 8, 80); B.assists.splice(i, 1); }
+    }
   };
 
   ent.updatePlayer = function (dt) {
@@ -233,7 +298,9 @@
       if (c.benchT > 0) { c.benchT -= dt; if (c.benchT <= 0) { c.hp = c.maxHp * 0.5; fx.say(p.x, p.y - 250, c.ch.short + ' 복귀!', c.ch.color2, 30); G.sfx('build'); } }
       else c.hp = Math.min(c.maxHp, c.hp + c.maxHp * 0.025 * R.mods.bench * dt);
     }
-    p.t += dt; p.cd -= dt; p.dashCd -= dt; p.inv -= dt; p.buf -= dt;
+    p.t += dt; p.cd -= dt; p.dashCd -= dt; p.inv -= dt; p.buf -= dt; p.dodgeT -= dt; p.counterT -= dt;
+    B.slowT -= dt; B.justCd -= dt; B.chainT -= dt; B.comboT -= dt; B.comboPop = Math.max(0, B.comboPop - dt * 5);
+    if (B.comboT <= 0) B.combo = 0;
     const dir = fight ? (G.held('right') ? 1 : 0) - (G.held('left') ? 1 : 0) : 0;
 
     if (p.state === 'down') {
@@ -287,6 +354,7 @@
         if (G.hit('ult') && p.ult >= 100) { fireUlt(p); }
         else if (p.mt >= m.cancel && G.hit('skill') && p.cd <= 0) { p.cd = M.skill.cd * R.mods.cd; if (dir) p.face = dir; startMove(p, M.skill, 'skill', 0); fx.say(p.x, p.y - 210, M.skill.name, ch.color2, 30); }
         else if (p.mt >= m.cancel && G.hit('dash') && p.dashCd <= 0) { p.state = 'idle'; p.m = null; }
+        else if (p.mt >= m.cancel && G.hit('jump') && (p.ground || p.jumps > 0)) { p.state = 'idle'; p.m = null; } // 점프 캔슬
       }
       // 콤보 입력
       if (p.state === 'atk' && fight && G.hit('attack') && p.chain !== 'ult') p.buf = 0.28;
@@ -307,7 +375,7 @@
         fx.ring(p.x, p.y, '#fff', 70, 0.22, true);
       }
       if (G.hit('dash') && p.dashCd <= 0) {
-        p.state = 'dash'; p.st = 0.2; p.vx = p.face * 1550; p.inv = Math.max(p.inv, 0.26); p.dashCd = 0.55 * R.mods.dashCd; p.ghostT = 0;
+        p.state = 'dash'; p.st = 0.2; p.dodgeT = 0.24; p.vx = p.face * 1550; p.inv = Math.max(p.inv, 0.26); if (threatened(p)) justDodge(p); p.dashCd = 0.55 * R.mods.dashCd; p.ghostT = 0;
         G.sfx('dash'); fx.burst(p.x, p.y - 20, '#fff', 6, { dir: p.face > 0 ? 3.14 : 0, spread: 0.5, s1: 500 });
       } else if (G.hit('ult') && p.ult >= 100) fireUlt(p);
       else if (G.hit('skill')) {
@@ -331,7 +399,7 @@
         fx.themed(ch.fxKind, p.x, G.GY - 60, ch.color, 10, 120); fx.shake(11, 0.2); G.sfx('heavy');
         ent.hitBox(p.x, G.GY - 80, 360, 200, DIVE_DMG[p.key], { dir: p.face, kb: 260, lift: 520, heavy: true, stop: 0.07 });
       }
-      p.y = G.GY; p.vy = 0; p.ground = true; p.jumps = R.mods.jumps; p.hover = 0.8;
+      p.y = G.GY; p.vy = 0; p.ground = true; p.jumps = R.mods.jumps; p.hover = 0.8; p.airRefund = false;
     } else p.ground = false;
     p.x = clamp(p.x, G.GATE_X + 70, G.WORLD_W - 80);
     if (p.state === 'idle' && Math.abs(p.vx) > 400 && p.ground && Math.random() < dt * 14) fx.p({ type: 'dot', x: p.x - p.face * 20, y: G.GY - 4, vx: -p.face * 60, vy: -60, life: 0.35, size: 9, color: 'rgba(255,255,255,.7)', grav: 0 });
@@ -495,11 +563,12 @@
   };
 
   // ───────────── 투사체 / 장판 ─────────────
-  ent.updateProjs = function (dt) {
+  ent.updateProjs = function (dt, wdt) {
     const B = G.B, p = B.p;
     for (let i = B.projs.length - 1; i >= 0; i--) {
       const o = B.projs[i];
-      o.life -= dt; o.x += o.vx * dt; o.y += o.vy * dt;
+      const d = o.from === 'e' ? wdt : dt;
+      o.life -= d; o.x += o.vx * d; o.y += o.vy * d;
       let gone = o.life <= 0;
       if (o.from === 'p' || o.from === 'tower') {
         if (o.kind === 'meteor') {
