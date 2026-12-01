@@ -7,7 +7,7 @@
 // ───────────────────────────────────────────────────────────
 (function () {
   window.G.ILLUST = {
-    adel: { face: [486, 238, 118], scale: 1 },
+    adel: { face: [486, 214, 118], scale: 1 },
     isol: { face: [486, 212, 118], scale: 1 },
     sera: { face: [486, 186, 118], scale: 1 },
     brun: { face: [482, 222, 118], scale: 1 },
