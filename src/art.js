@@ -210,12 +210,32 @@
     if (flash > 0) { c.globalAlpha = Math.min(0.6, flash * 3); c.fillStyle = '#ff3f5a'; c.fillRect(290, 262, 230, GY - 262); c.globalAlpha = 1; }
   };
 
+  // ───────────── 일러스트 (초상·컷인·선택 화면) ─────────────
+  // assets/<키>.webp 가 있으면 일러스트를, 없으면 벡터 리그를 쓴다.
+  art.img = {};
+  art.loadIllust = function () {
+    for (const k of G.ROSTER) { const im = new Image(); im.onload = () => { art.img[k] = im; }; im.src = 'assets/' + k + '.webp'; }
+  };
+  // 전신: (cx, top) 기준, 높이 h 로 그린다
+  art.illust = function (c, key, cx, top, h) {
+    const im = art.img[key]; if (!im) return false;
+    const s = h / im.height; c.drawImage(im, cx - (im.width * s) / 2, top, im.width * s, h);
+    return true;
+  };
+  // 얼굴 중심을 (x, y) 에 맞추고 얼굴 반지름이 r 이 되도록 그린다 (바깥에서 clip)
+  art.illustFace = function (c, key, x, y, r) {
+    const im = art.img[key]; if (!im) return false;
+    const f = G.CHARS[key].face, s = r / f[2];
+    c.drawImage(im, x - f[0] * s, y - f[1] * s, im.width * s, im.height * s);
+    return true;
+  };
+
   // ───────────── 귀족 리그 ─────────────
   function pose(st) {
     const t = st.t, sty = st.ch.style;
     const o = { lean: 0.04, bob: Math.sin(t * 2.6) * 1.5, legF: [0.14, 0.04], legB: [-0.16, -0.02], handF: [16, 34], handB: [-12, 36], wa: sty.idleWa, rot: 0 };
     if (sty.weapon === 'greatsword') o.handF = [8, 20];
-    if (sty.weapon === 'staff') o.handF = [22, 18];
+    if (sty.weapon === 'staff' || sty.weapon === 'halberd') o.handF = [22, 18];
     const m = st.m;
     switch (st.pose) {
       case 'run': {
@@ -279,6 +299,14 @@
       c.fillStyle = P('blade'); c.beginPath(); c.moveTo(12, -12); c.lineTo(128, -10); c.lineTo(150, 0); c.lineTo(128, 10); c.lineTo(12, 12); c.closePath(); c.fill();
       if (!tint) { c.strokeStyle = OUT; c.lineWidth = 2; c.stroke(); }
       c.fillStyle = P('glow'); c.fillRect(16, -2.5, 112, 5);
+    } else if (kind === 'halberd') {
+      c.strokeStyle = '#6a4a30'; c.lineWidth = 6; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(-62, 0); c.lineTo(96, 0); c.stroke();
+      c.fillStyle = P('trim'); c.fillRect(84, -5, 10, 10);
+      c.fillStyle = P('blade');
+      c.beginPath(); c.moveTo(94, -4); c.lineTo(136, 0); c.lineTo(94, 4); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(80, 3); c.quadraticCurveTo(112, 10, 108, 34); c.quadraticCurveTo(92, 26, 74, 30); c.quadraticCurveTo(84, 16, 80, 3); c.closePath(); c.fill();
+      if (!tint) { c.strokeStyle = OUT; c.lineWidth = 1.6; c.stroke(); }
     } else if (kind === 'staff') {
       c.strokeStyle = P('trim'); c.lineWidth = 6; c.lineCap = 'round';
       c.beginPath(); c.moveTo(-58, 0); c.lineTo(72, 0); c.stroke();

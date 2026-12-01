@@ -3,6 +3,7 @@
 // ───────────────────────────────────────────────────────────
 (function () {
   const G = window.G, c = G.ctx;
+  G.art.loadIllust();
   G.scene = G.Title();
   G.fade.a = 1;
   let last = performance.now();

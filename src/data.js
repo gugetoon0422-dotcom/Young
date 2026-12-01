@@ -16,10 +16,10 @@
       name: '아델하이트 폰 로젠크로이츠', short: '아델하이트', title: '장미공녀', house: '로젠크로이츠 공작가',
       desc: '빠른 연속 찌르기와 돌진. 적진을 꿰뚫고 지나가는 세검의 달인.',
       stats: [['속도', 5], ['위력', 3], ['범위', 3]],
-      hp: 100, speed: 560, color: '#ff4f8b', color2: '#ffc2d6', fxKind: 'petal',
-      style: { hair: 'drill', outfit: 'dress', cape: true, ornament: 'tiara', weapon: 'rapier', idleWa: 0.75 },
-      pal: { skin: '#ffe6d6', hair: '#ffb347', hair2: '#ff8f5a', eye: '#e8336d', top: '#e02f62', top2: '#a81646', skirt: '#f2457a', skirt2: '#fff4f7',
-        leg: '#fff7fa', boot: '#8c1c3f', sleeve: '#fff4f7', cape: '#fffaf2', cape2: '#ffd9e4', trim: '#ffd766', glow: '#ff6fa3', blade: '#f4fbff' },
+      hp: 100, speed: 560, color: '#e0356f', color2: '#ffd0dc', fxKind: 'petal', face: [486, 238, 118],
+      style: { hair: 'long', outfit: 'dress', cape: false, ornament: 'none', weapon: 'rapier', idleWa: 0.75 },
+      pal: { skin: '#ffe9df', hair: '#c2185b', hair2: '#8e1245', eye: '#ff4f9a', top: '#8e1a3a', top2: '#5e0f26', skirt: '#f3e3c8', skirt2: '#8e1a3a',
+        leg: '#ecd9c0', boot: '#7a1230', sleeve: '#f6ead2', cape: '#f6ead2', cape2: '#e0cfb0', trim: '#e8c36a', glow: '#ff6fa3', blade: '#f4fbff' },
       moves: {
         g: [
           { dur: 0.26, cancel: 0.13, move: 160, a0: -1.0, a1: 0.5, slash: { r: 165, a0: -1.1, a1: 0.7 }, hits: [{ t: 0.05, x: 115, y: 85, w: 210, h: 130, dmg: 8, kb: 140 }] },
@@ -41,14 +41,14 @@
         ult: { name: '천화난무', sub: '千花亂舞 — 로젠크로이츠 비전 검무', dur: 1.7, cancel: 1.7, sp: 'flurry' },
       },
     },
-    leon: {
-      name: '레온하르트 폰 아이젠발트', short: '레온하르트', title: '창천의 변경백', house: '아이젠발트 변경백가',
+    isol: {
+      name: '이졸데 폰 아이젠발트', short: '이졸데', title: '심록의 변경백', house: '아이젠발트 변경백가',
       desc: '느리지만 한 방이 무겁다. 넓은 참격으로 무리를 한꺼번에 베어 넘긴다.',
       stats: [['속도', 2], ['위력', 5], ['범위', 4]],
-      hp: 140, speed: 450, color: '#3aa0ff', color2: '#bfe4ff', fxKind: 'feather',
-      style: { hair: 'short', outfit: 'coat', cape: true, ornament: 'none', weapon: 'greatsword', idleWa: -2.5 },
-      pal: { skin: '#ffe2cc', hair: '#dfe9f5', hair2: '#a9bcd6', eye: '#2f7bff', top: '#1f4fb8', top2: '#143480', skirt: '#1f4fb8', skirt2: '#ffd766',
-        leg: '#f5f1e6', boot: '#2a2f55', sleeve: '#1f4fb8', cape: '#2f8fff', cape2: '#1557c0', trim: '#ffd766', glow: '#6fc3ff', blade: '#eaf6ff' },
+      hp: 140, speed: 450, color: '#2fb8a8', color2: '#d4f5ef', fxKind: 'feather', face: [486, 212, 118],
+      style: { hair: 'long', outfit: 'robe', cape: false, ornament: 'none', weapon: 'greatsword', idleWa: -2.5 },
+      pal: { skin: '#fbe9e4', hair: '#1c1c24', hair2: '#3a3a48', eye: '#6f8f8c', top: '#16464a', top2: '#0e2f33', skirt: '#1b5257', skirt2: '#c9d0d0',
+        leg: '#b9b9c4', boot: '#16464a', sleeve: '#16464a', cape: '#c9d0d0', cape2: '#9aa4a4', trim: '#d8dde0', glow: '#5fe0d0', blade: '#eefcff' },
       moves: {
         g: [
           { dur: 0.4, cancel: 0.24, move: 200, a0: -2.2, a1: 0.9, slash: { r: 240, a0: -2.2, a1: 0.9, th: 70 }, heavy: true, hits: [{ t: 0.12, x: 140, y: 100, w: 300, h: 230, dmg: 15, kb: 260, stop: 0.05, shake: 4 }] },
@@ -60,21 +60,21 @@
           { dur: 0.5, cancel: 0.38, a0: -2.6, a1: 1.5, slash: { r: 270, a0: -2.6, a1: 1.5, th: 90 }, heavy: true, hits: [{ t: 0.14, x: 130, y: 60, w: 320, h: 300, dmg: 24, kb: 400, lift: -900, stop: 0.09, shake: 9 }] },
         ],
         up: { dur: 0.5, cancel: 0.3, sp: 'rise', a0: 1.2, a1: -2.2, slash: { r: 260, a0: 1.3, a1: -2.2, th: 80 }, heavy: true, hits: [{ t: 0.1, x: 110, y: 150, w: 260, h: 340, dmg: 16, kb: 40, lift: 1000, stop: 0.07, shake: 5 }] },
-        tag: { name: '창천 강하', dur: 0.56, cancel: 0.4, move: 200, a0: -2.7, a1: 1.3, slash: { r: 310, a0: -2.7, a1: 1.3, th: 110 }, heavy: true, sp: 'quake',
+        tag: { name: '벽옥 강하', dur: 0.56, cancel: 0.4, move: 200, a0: -2.7, a1: 1.3, slash: { r: 310, a0: -2.7, a1: 1.3, th: 110 }, heavy: true, sp: 'quake',
           hits: [{ t: 0.12, x: 150, y: 110, w: 440, h: 300, dmg: 34, kb: 650, lift: 520, stop: 0.12, shake: 15 }] },
         skill: { name: '지평 가르기', cd: 6, dur: 0.6, cancel: 0.45, sp: 'wave', a0: -2.6, a1: 1.2, slash: { r: 280, a0: -2.6, a1: 1.2, th: 90 }, heavy: true,
           hits: [{ t: 0.18, x: 150, y: 100, w: 340, h: 260, dmg: 20, kb: 400, lift: 300, stop: 0.08, shake: 10 }] },
-        ult: { name: '창천낙뢰', sub: '蒼天落雷 — 아이젠발트 수호의 검', dur: 1.5, cancel: 1.5, sp: 'thunder', a0: -1.6, a1: -1.6 },
+        ult: { name: '벽옥낙뢰', sub: '碧玉落雷 — 아이젠발트 수호의 검', dur: 1.5, cancel: 1.5, sp: 'thunder', a0: -1.6, a1: -1.6 },
       },
     },
     sera: {
       name: '세라피나 디 루첼라리아', short: '세라피나', title: '성좌의 영애', house: '루첼라리아 후작가',
       desc: '별빛 마탄으로 멀리서 제압한다. 공중의 적과 광역 제압에 강하다.',
       stats: [['속도', 3], ['위력', 3], ['범위', 5]],
-      hp: 85, speed: 490, color: '#b07cff', color2: '#fff1a8', fxKind: 'star',
-      style: { hair: 'long', outfit: 'robe', cape: true, ornament: 'star', weapon: 'staff', idleWa: -1.35 },
-      pal: { skin: '#fff0e6', hair: '#cdb8ff', hair2: '#9a7fe6', eye: '#ffb400', top: '#6b3fd1', top2: '#4a26a3', skirt: '#7a4de0', skirt2: '#fff1a8',
-        leg: '#fff9ee', boot: '#3b2380', sleeve: '#f6f0ff', cape: '#f6f0ff', cape2: '#d5c3ff', trim: '#ffd766', glow: '#ffe066', blade: '#ffd766' },
+      hp: 85, speed: 490, color: '#b07cff', color2: '#fff1a8', fxKind: 'star', face: [486, 186, 118],
+      style: { hair: 'long', outfit: 'dress', cape: true, ornament: 'none', weapon: 'staff', idleWa: -1.35 },
+      pal: { skin: '#fff0ec', hair: '#2a1f3d', hair2: '#4a3566', eye: '#a78bfa', top: '#b79be8', top2: '#8b6fcf', skirt: '#c3a8ef', skirt2: '#fff7fb',
+        leg: '#fff7fb', boot: '#b79be8', sleeve: '#b79be8', cape: '#fff7fb', cape2: '#e6d6ff', trim: '#ffd766', glow: '#ffe066', blade: '#ffd766' },
       moves: {
         g: [
           { dur: 0.3, cancel: 0.16, cast: true, shots: [{ t: 0.06, y: 95, ang: 0, dmg: 9 }] },
@@ -92,6 +92,32 @@
         ult: { name: '유성우', sub: '流星雨 — 루첼라리아 점성 대마법', dur: 1.9, cancel: 1.9, cast: true, sp: 'meteor' },
       },
     },
+    brun: {
+      name: '브루넬라 폰 하젤그룬트', short: '브루넬라', title: '대지의 영애', house: '하젤그룬트 남작가',
+      desc: '긴 미늘창으로 거리를 지배한다. 오의로 성문을 수리하고 아군을 회복시키는 수비의 요.',
+      stats: [['속도', 3], ['위력', 4], ['범위', 4]],
+      hp: 120, speed: 500, color: '#d9953f', color2: '#ffe7b8', fxKind: 'petal', face: [482, 222, 118],
+      style: { hair: 'neat', outfit: 'dress', cape: false, ornament: 'none', weapon: 'halberd', idleWa: -1.35 },
+      pal: { skin: '#fde8dc', hair: '#7a5236', hair2: '#5a3b26', eye: '#8b5a3c', top: '#7a5238', top2: '#5a3b28', skirt: '#8a6044', skirt2: '#f3ead8',
+        leg: '#2e2622', boot: '#3a2a22', sleeve: '#f3ead8', cape: '#f3ead8', cape2: '#d8ccb4', trim: '#e0c080', glow: '#ffcf70', blade: '#f4f0e6' },
+      moves: {
+        g: [
+          { dur: 0.3, cancel: 0.17, move: 200, thrust: true, slash: { thrust: true, len: 340, th: 36 }, hits: [{ t: 0.07, x: 175, y: 85, w: 330, h: 90, dmg: 11, kb: 160 }] },
+          { dur: 0.36, cancel: 0.2, move: 180, a0: -1.6, a1: 1.0, slash: { r: 255, a0: -1.7, a1: 1.1, th: 60 }, hits: [{ t: 0.09, x: 145, y: 95, w: 340, h: 210, dmg: 12, kb: 200 }] },
+          { dur: 0.4, cancel: 0.24, move: 200, a0: 1.1, a1: -1.9, slash: { r: 265, a0: 1.2, a1: -1.9, th: 64 }, heavy: true, hits: [{ t: 0.1, x: 145, y: 115, w: 340, h: 250, dmg: 14, kb: 160, lift: 440, stop: 0.04 }] },
+          { dur: 0.6, cancel: 0.46, move: 240, a0: -2.7, a1: 1.3, slash: { r: 295, a0: -2.7, a1: 1.3, th: 96 }, heavy: true, sp: 'quake', hits: [{ t: 0.18, x: 180, y: 110, w: 410, h: 280, dmg: 26, kb: 620, lift: 420, stop: 0.1, shake: 12 }] },
+        ],
+        a: [
+          { dur: 0.34, cancel: 0.2, a0: -1.7, a1: 1.1, slash: { r: 250, a0: -1.8, a1: 1.2, th: 60 }, hits: [{ t: 0.08, x: 135, y: 80, w: 330, h: 240, dmg: 12, kb: 160, lift: 260 }] },
+          { dur: 0.48, cancel: 0.36, a0: -2.6, a1: 1.5, slash: { r: 275, a0: -2.6, a1: 1.5, th: 84 }, heavy: true, hits: [{ t: 0.13, x: 135, y: 60, w: 330, h: 300, dmg: 20, kb: 400, lift: -850, stop: 0.08, shake: 8 }] },
+        ],
+        up: { dur: 0.46, cancel: 0.28, sp: 'rise', a0: 1.2, a1: -2.1, slash: { r: 265, a0: 1.3, a1: -2.1, th: 70 }, heavy: true, hits: [{ t: 0.09, x: 115, y: 150, w: 270, h: 340, dmg: 13, kb: 40, lift: 1000, stop: 0.06 }] },
+        tag: { name: '대지의 일격', dur: 0.54, cancel: 0.38, move: 220, a0: -2.7, a1: 1.3, slash: { r: 300, a0: -2.7, a1: 1.3, th: 100 }, heavy: true, sp: 'quake',
+          hits: [{ t: 0.12, x: 160, y: 110, w: 440, h: 300, dmg: 30, kb: 600, lift: 520, stop: 0.11, shake: 13 }] },
+        skill: { name: '대지의 가시', cd: 6, dur: 0.55, cancel: 0.4, sp: 'spikes', a0: -2.4, a1: 1.4, slash: { r: 240, a0: -2.4, a1: 1.4, th: 60 }, heavy: true },
+        ult: { name: '풍요의 대지', sub: '豊穣大地 — 하젤그룬트 수호 의례', dur: 1.6, cancel: 1.6, cast: true, sp: 'bloom' },
+      },
+    },
     // 대화 전용 인물
     greg: {
       name: '그레고르', short: '그레고르', title: '집사장', color: '#c9c2b0',
@@ -100,7 +126,7 @@
         leg: '#2d2d3a', boot: '#111118', sleeve: '#23232e', cape: '#000', cape2: '#000', trim: '#e8e2d0', glow: '#fff', blade: '#fff' },
     },
   };
-  G.ROSTER = ['adel', 'leon', 'sera'];
+  G.ROSTER = ['adel', 'isol', 'sera', 'brun'];
 
   G.ENEMIES = {
     grunt: { name: '황혼병', hp: 76, speed: 150, w: 64, h: 124, dmg: 8, gateDmg: 8, gold: 4, range: 95, aggro: 320, wind: 0.45 },
@@ -154,13 +180,14 @@
         N('아르젠타 왕국의 동쪽 끝, 변경의 성 로젠발트.'),
         N('하늘에 「황혼의 균열」이 열린 지 사흘. 마물의 군세는 이미 지평선을 검게 물들이고 있었다.'),
         N('왕도 기사단의 본대가 도착하기까지 앞으로 하루. 성에 남은 것은 한 줌의 수비병과—'),
-        N('—피난을 거부한, 세 명의 귀족뿐이었다.'),
-        S('greg', '아가씨, 그리고 두 분. 피난 마차는 아직 뒷문에 대기 중입니다. 지금 떠나시면 왕도까지 무사히 닿으실 겁니다.'),
+        N('—피난을 거부한, 네 명의 귀족뿐이었다.'),
+        S('greg', '아가씨, 그리고 세 분. 피난 마차는 아직 뒷문에 대기 중입니다. 지금 떠나시면 왕도까지 무사히 닿으실 겁니다.'),
         S('adel', '그레고르. 우리가 비단옷을 입고 은식기로 식사할 수 있는 이유가 뭐라고 생각해?', 'smile'),
         S('greg', '……영민들이 바친 세금, 이옵니다.'),
         S('adel', '맞아. 그러니까 오늘은 그 값을 치르는 날이야. 로젠크로이츠의 장미는 등을 보인 채로 지지 않아.', 'serious'),
-        S('leon', '하, 공녀님다운 말씀이군. 변경백의 검도 같은 뜻이다. 저 성벽 뒤에는 삼천의 영민이 있어.', 'smile'),
+        S('isol', '후후, 공녀님다운 말씀이네. 변경백의 검도 같은 뜻이야. 저 성벽 뒤에는 삼천의 영민이 있으니까.', 'smile'),
         S('sera', '별들도 오늘 밤은 도망치라고 말하지 않네요. ……솔직히 조금 무섭지만, 저도 남겠어요.', 'calm'),
+        S('brun', '……밭을 간 사람들이 저 안에 있어요. 그 밀을 먹고 자란 제가, 먼저 달아날 수는 없죠.', 'calm'),
         N('노블레스 오블리주. 고귀한 자의 의무.'),
         N('그것은 연회장에서 읊는 낡은 격언이 아니라, 오늘 이 성벽 아래에서 증명해야 할 맹세였다.'),
         S('greg', '……이 늙은이가 졌습니다. 그러면 여쭙지요. 동쪽 정문의 선봉에는, 어느 분께서 서시겠습니까?'),
@@ -168,12 +195,14 @@
     },
     oath: {
       adel: S('adel', '당연히 나지. 정문은 성의 얼굴이잖아? 얼굴은 가장 아름다운 사람이 지키는 법이야.', 'smile'),
-      leon: S('leon', '내가 간다. 가장 많이 몰려오는 곳에 가장 무거운 검이 있어야지.', 'serious'),
+      isol: S('isol', '내가 가지. 가장 많이 몰려오는 곳에는, 가장 무거운 검이 어울리니까.', 'smile'),
+      brun: S('brun', '제가 서겠어요. 흙을 지키는 일이라면, 누구보다 익숙하니까요.', 'serious'),
       sera: S('sera', '제, 제가 가겠습니다! 별자리가…… 오늘의 주역은 저라고 하거든요. 아마도요.', 'shout'),
     },
     partner: {
       adel: S('adel', '그럼 후위는 내가 맡을게. 지치면 손을 들어— 바로 교대해 줄 테니까.', 'smile'),
-      leon: S('leon', '뒤는 내가 받치지. 숨이 차면 물러나라, 곧바로 나가겠다.', 'serious'),
+      isol: S('isol', '뒤는 내가 받쳐 줄게. 숨이 차면 물러나렴— 곧바로 나가 줄 테니.', 'smile'),
+      brun: S('brun', '바로 뒤에 있을게요. 무리하지 말고, 힘들면 바꿔요.', 'calm'),
       sera: S('sera', '저, 저는 바로 뒤에 있을게요! 신호만 주시면 뛰어나갈게요!', 'shout'),
     },
     waves: [
@@ -232,6 +261,7 @@
         S('greg', '……해내셨습니다. 성문은 끝내 열리지 않았습니다.', 'smile'),
         { who: 'ally1', key: 'end' },
         { who: 'ally2', key: 'end' },
+        { who: 'ally3', key: 'end' },
         { who: 'P', key: 'end' },
         N('그날 로젠발트의 영민들은 보았다. 귀족이라는 이름이 무엇을 위해 존재하는지를.'),
         N('— 그리고 이것은, 훗날 「성벽의 귀족들」이라 불리게 될 이야기의 첫 장에 지나지 않는다.'),
@@ -248,14 +278,23 @@
         end: ['후…… 드레스가 엉망이야. 그레고르, 홍차. 설탕은 두 개. ……그리고 모두에게도.', 'smile'],
         ally: { w2: '지치면 바로 손을 들어. 장미는 교대할 때도 우아하게 등장하니까.', w3: '남쪽 성벽은 내가 맡았어. 그쪽이나 넘어지지 마!', end: '흥, 나쁘지 않았어. ……정말로, 아주 조금은 멋있었어.' },
       },
-      leon: {
-        w1: ['선봉 정도로 숨이 차서야 변경백 실격이지. 간다.', 'serious'],
-        w2: ['하늘이라…… 검이 닿는 높이까지 내려오게 해 주마.', 'serious'],
-        w3: ['무거운 놈끼리 힘겨루기인가. 마음에 드는군.', 'smile'],
-        w4: ['등을 맡겨 준다면, 그 등값은 해야겠지.', 'smile'],
-        w5: ['네놈이 본 건 귀족이 아니다. 내 뒤에 삼천이 있다. 한 발짝도 못 지나간다!', 'shout'],
-        end: ['검이 좀 무거워졌군. ……아니, 팔이 지친 건가. 하하.', 'smile'],
-        ally: { w2: '숨이 차면 물러나라. 네가 비운 자리는 내 검이 메운다.', w3: '남쪽 성벽 이상 없음. 큰 놈은 네 쪽으로 갔다. 부탁한다.', end: '훌륭한 수성이었다. 변경백으로서, 경의를.' },
+      isol: {
+        w1: ['선봉 정도에 숨이 차서야 변경백 실격이지. 자, 시작할까.', 'smile'],
+        w2: ['하늘이라…… 검이 닿는 높이까지 내려오게 해 줄게.', 'serious'],
+        w3: ['무거운 것끼리 힘겨루기? 후후, 마음에 들어.', 'smile'],
+        w4: ['등을 맡겨 준다면, 그 값은 해야겠지.', 'smile'],
+        w5: ['네가 본 건 귀족이 아니야. 내 뒤에는 삼천이 있어. 한 발짝도 못 지나가!', 'shout'],
+        end: ['검이 좀 무거워졌네. ……아니, 팔이 지친 걸까. 후후.', 'smile'],
+        ally: { w2: '숨이 차면 물러나렴. 네가 비운 자리는 내 검이 메울 테니.', w3: '남쪽 성벽은 이상 없어. 큰 놈은 그쪽으로 갔으니, 부탁할게.', end: '훌륭한 수성이었어. 변경백으로서, 경의를.' },
+      },
+      brun: {
+        w1: ['……잡초 뽑기랑 같아요. 뿌리째, 하나씩.', 'calm'],
+        w2: ['새 떼네요. 수확 철마다 쫓던 것들이랑 다를 것도 없어요.', 'calm'],
+        w3: ['크네요. 그래도 우리 영지 황소보다 고집이 세진 않겠죠.', 'smile'],
+        w4: ['……보고 있다면, 부끄럽지 않게 해야겠네요.', 'serious'],
+        w5: ['저는 그 백성들과 같은 흙을 밟고 자랐어요. 달아날 곳 같은 건, 처음부터 없어요!', 'shout'],
+        end: ['끝났네요. ……올해 수확제는, 성대하게 열어야겠어요.', 'smile'],
+        ally: { w2: '바로 뒤에 있어요. 힘들면 바꿔요.', w3: '남쪽 성벽은 무너지지 않아요. 제가 돌을 쌓았으니까.', end: '수고했어요. ……빵, 구워 놨어요.' },
       },
       sera: {
         w1: ['괘, 괜찮아…… 책에서 읽은 대로만 하면 돼. 별이여, 힘을 빌려줘!', 'shout'],

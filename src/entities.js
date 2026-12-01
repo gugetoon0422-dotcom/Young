@@ -6,7 +6,7 @@
   const G = window.G, fx = G.fx, ent = (G.ent = {});
   const { clamp, rand } = G;
   const GRAV = 2700;
-  const DIVE_DMG = { adel: 14, leon: 24, sera: 12 };
+  const DIVE_DMG = { adel: 14, isol: 24, sera: 12, brun: 20 };
 
   // ───────────── 공통: 피해 처리 ─────────────
   ent.hurtEnemy = function (e, dmg, o) {
@@ -143,6 +143,18 @@
         fx.shake(16, 0.25); fx.flash('#bfe4ff', 0.12); G.sfx('boom');
         ent.hitBox(bx, G.GY - 450, 260, 1000, 62, { dir: p.face, kb: 300, lift: 520, heavy: true, stop: 0.05 });
       });
+    } else if (m.sp === 'bloom') {
+      // 수비형 오의: 화면 전체를 밀어내는 파동 + 성문 수리 + 아군 회복
+      for (let i = 0; i < 3; i++) B.after(0.3 + i * 0.4, () => {
+        fx.ring(p.x, G.GY, col, 1000, 0.6, true); fx.ring(p.x, p.y - 100, p.ch.color2, 700, 0.5);
+        fx.themed('petal', p.x, p.y - 200, i % 2 ? '#9be37a' : col, 40, 700); fx.shake(14, 0.3); fx.flash(p.ch.color2, 0.14); G.sfx('boom');
+        for (const e of B.enemies) if (!e.dead && Math.abs(e.x - p.x) < 1100) ent.hurtEnemy(e, 26, { dir: e.x > p.x ? 1 : -1, kb: 420, lift: 420, heavy: true });
+      });
+      B.after(1.2, () => {
+        B.gate.hp = Math.min(B.gate.max, B.gate.hp + 150);
+        for (const q of B.party) if (q.hp > 0) q.hp = Math.min(q.maxHp, q.hp + q.maxHp * 0.3);
+        fx.say(p.x, p.y - 260, '성문 수리 +150 · 아군 회복', '#9be37a', 36); fx.ring(G.GATE_X, G.GY - 200, '#9be37a', 400, 0.6); G.sfx('win');
+      });
     } else if (m.sp === 'meteor') {
       for (let i = 0; i < 16; i++) B.after(0.25 + i * 0.1, () => {
         let tx = B.camX + rand(120, G.W - 120);
@@ -164,6 +176,15 @@
     } else if (m.sp === 'geyser') {
       const bx = p.x + p.face * 170;
       fx.beam(bx, G.GY, 150, 520, p.ch.color2, 0.35); fx.themed('star', bx, G.GY - 200, p.ch.color2, 10, 100);
+    } else if (m.sp === 'spikes') {
+      // 전방으로 차례차례 솟는 대지의 가시
+      const x0 = p.x, f = p.face;
+      for (let i = 0; i < 6; i++) B.after(i * 0.07, () => {
+        const bx = x0 + f * (150 + i * 130);
+        fx.beam(bx, G.GY + 6, 110, 300, col, 0.3); fx.burst(bx, G.GY, p.ch.color2, 8, { dir: -1.57, spread: 0.7, s1: 900 });
+        fx.ring(bx, G.GY, col, 120, 0.25, true); fx.shake(5, 0.1); G.sfx('heavy');
+        ent.hitBox(bx, G.GY - 140, 170, 320, 15, { dir: f, kb: 120, lift: 560, heavy: true });
+      });
     } else if (m.sp === 'nova') {
       fx.ring(p.x, p.y - 120, p.ch.color2, 340, 0.4); fx.ring(p.x, G.GY, col, 320, 0.4, true);
       fx.themed('star', p.x, p.y - 140, p.ch.color2, 26, 260); fx.burst(p.x, p.y - 120, col, 24, { s1: 1000 });
@@ -260,7 +281,7 @@
           fx.burst(p.x + p.face * 80, p.y - s.y, ch.color2, 4, { dir: p.face > 0 ? 0 : 3.14, spread: 0.6, s1: 500 });
         }
       });
-      if ((m.sp === 'wave' || m.sp === 'circle') && prev <= 0.2 && p.mt > 0.2) special(p, m);
+      if ((m.sp === 'wave' || m.sp === 'circle' || m.sp === 'spikes') && prev <= 0.2 && p.mt > 0.2) special(p, m);
       // 캔슬: 오의는 언제든, 스킬·대시는 캔슬 구간부터
       if (fight && p.chain !== 'ult') {
         if (G.hit('ult') && p.ult >= 100) { fireUlt(p); }
@@ -320,7 +341,7 @@
 
   ent.playerSt = function (p) {
     let pose = 'idle', prog = 0;
-    if (p.state === 'atk') { pose = p.m.cast ? 'cast' : 'atk'; prog = p.mt / p.m.dur; if (p.chain === 'ult') { prog = (p.mt * 2) % 1; if (!p.m.cast) pose = p.key === 'leon' ? 'cast' : 'atk'; } }
+    if (p.state === 'atk') { pose = p.m.cast ? 'cast' : 'atk'; prog = p.mt / p.m.dur; if (p.chain === 'ult') { prog = (p.mt * 2) % 1; if (!p.m.cast) pose = p.key === 'isol' ? 'cast' : 'atk'; } }
     else if (p.state === 'dash') pose = 'dash';
     else if (p.state === 'dive') pose = 'dive';
     else if (p.state === 'hurt') pose = 'hurt';

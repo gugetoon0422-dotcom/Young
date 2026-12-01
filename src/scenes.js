@@ -66,7 +66,7 @@
     const allies = G.run && G.run.party && P ? G.run.party.slice(1).concat(G.ROSTER.filter((k) => !G.run.party.includes(k))) : G.ROSTER.filter((k) => k !== P);
     const lines = script.lines.map((l) => {
       if (!l.key) return l;
-      const who = l.who === 'P' ? P : l.who === 'ally1' ? allies[0] : allies[1];
+      const who = l.who === 'P' ? P : allies[+l.who.slice(4) - 1];
       const say = G.STORY.say[who];
       return l.who === 'P' ? { who, text: say[l.key][0], expr: say[l.key][1] } : { who, text: say.ally[l.key], expr: 'smile' };
     });
@@ -81,7 +81,7 @@
       c.save(); if (!active) c.filter = 'brightness(45%) saturate(70%)';
       const bob = active ? Math.sin(t * 2) * 6 : 0;
       if (l.who === 'boss') art.bossPortrait(c, x + 40, 1400 + bob, 2.5, t, face);
-      else art.noble(c, { ch: G.CHARS[l.who], x, y: 1310 + bob, face, pose: 'idle', t, vx: 0, vy: 0, ground: true, scale: active ? 5.4 : 5.1, expr: active ? l.expr : 'calm' });
+      else if (!art.illust(c, l.who, x, (active ? 90 : 120) + bob, active ? 2024 : 1940)) art.noble(c, { ch: G.CHARS[l.who], x, y: 1310 + bob, face, pose: 'idle', t, vx: 0, vy: 0, ground: true, scale: active ? 5.4 : 5.1, expr: active ? l.expr : 'calm' });
       c.restore();
     }
     return {
@@ -142,14 +142,15 @@
   // ───────────── 출전 편성: 선봉 → 대기 ─────────────
   G.Select = function () {
     let sel = 0, t = 0, lead = -1;
-    const cx = (i) => 400 + i * 560;
-    const move = (d) => { do sel = (sel + d + 3) % 3; while (sel === lead); G.sfx('ui'); };
+    const N = G.ROSTER.length;
+    const cx = (i) => 262 + i * 465;
+    const move = (d) => { do sel = (sel + d + N) % N; while (sel === lead); G.sfx('ui'); };
     return {
       update(dt) {
         t += dt;
         if (G.hit('left')) move(-1);
         if (G.hit('right')) move(1);
-        if (G.mouseMoved) for (let i = 0; i < 3; i++) if (i !== lead && Math.abs(G.mouse.x - cx(i)) < 250 && G.mouse.y > 200 && G.mouse.y < 1000) sel = i;
+        if (G.mouseMoved) for (let i = 0; i < N; i++) if (i !== lead && Math.abs(G.mouse.x - cx(i)) < 220 && G.mouse.y > 200 && G.mouse.y < 1000) sel = i;
         if (lead >= 0 && G.hit('skip')) { sel = lead; lead = -1; G.sfx('ui'); return; }
         if (t > 0.4 && G.hit('confirm')) {
           G.sfx('build');
@@ -162,20 +163,20 @@
         goldText(c, lead < 0 ? '선봉에 설 귀족을 택하십시오' : '함께 출전할 대기 인원을 택하십시오', W / 2, 110, 60, { serif: true });
         G.text(c, '전투 중 [I] 로 교대합니다. 등장하는 귀족은 태그 어택과 함께 나타나고, 물러난 귀족은 체력을 회복합니다.', W / 2, 160, { size: 24, align: 'center', color: '#ffe9a8', weight: 400 });
         G.ROSTER.forEach((k, i) => {
-          const ch = G.CHARS[k], isLead = i === lead, on = i === sel || isLead, x = cx(i), w = 500, h = 800, y = 190 - (i === sel ? 14 : 0);
+          const ch = G.CHARS[k], isLead = i === lead, on = i === sel || isLead, x = cx(i), w = 440, h = 800, y = 190 - (i === sel ? 14 : 0);
           c.save();
           if (!on) c.filter = 'brightness(60%)';
           const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, on ? ch.color : '#3a2a6a'); g.addColorStop(0.55, 'rgba(26,16,64,.96)');
           panel(c, x - w / 2, y, w, h, g, on ? '#ffd766' : '#8a7ab8');
           if (i === sel) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.25 + 0.1 * Math.sin(t * 4); c.strokeStyle = ch.color; c.lineWidth = 16; G.rr(c, x - w / 2 - 8, y - 8, w + 16, h + 16, 24); c.stroke(); c.restore(); }
-          art.noble(c, { ch, x: x - 10, y: y + 470, face: 1, pose: i === sel ? 'run' : 'idle', t: t + i, vx: i === sel ? 300 : 0, vy: 0, ground: true, scale: 2.5, expr: on ? 'smile' : 'calm' });
+          if (!art.illust(c, k, x, y + 16, 492)) art.noble(c, { ch, x: x - 10, y: y + 470, face: 1, pose: i === sel ? 'run' : 'idle', t: t + i, vx: i === sel ? 300 : 0, vy: 0, ground: true, scale: 2.5, expr: on ? 'smile' : 'calm' });
           G.text(c, ch.title, x, y + 530, { size: 30, align: 'center', color: ch.color2, serif: true });
           G.text(c, ch.short, x, y + 588, { size: 54, align: 'center', color: '#fff', weight: 900, stroke: 'rgba(20,10,40,.8)' });
           G.text(c, ch.house, x, y + 624, { size: 22, align: 'center', color: '#cfc4f0' });
           c.font = G.font(24, { weight: 400 });
           G.wrap(c, ch.desc, w - 80).forEach((s, n) => G.text(c, s, x, y + 668 + n * 32, { size: 24, align: 'center', color: '#fff', weight: 400 }));
           ch.stats.forEach(([nm, v], n) => {
-            const sx = x - 190 + n * 135;
+            const sx = x - 185 + n * 125;
             G.text(c, nm, sx, y + 764, { size: 22, color: '#ffe9a8' });
             for (let q = 0; q < 5; q++) { c.fillStyle = q < v ? ch.color : 'rgba(255,255,255,.2)'; c.fillRect(sx + 48 + q * 14, y + 748, 10, 18); }
           });
@@ -282,7 +283,7 @@
       c.strokeStyle = '#ffd766'; c.lineWidth = 3; c.stroke();
       c.save(); c.beginPath(); c.arc(92, 88, 54, 0, 6.283); c.clip();
       c.fillStyle = ch.color; c.fillRect(30, 30, 130, 130);
-      art.noble(c, { ch, x: 84, y: 88 + 146 * 1.75, face: 1, pose: 'idle', t, vx: 0, vy: 0, ground: true, scale: 1.75, expr: p.hp < p.maxHp * 0.3 ? 'serious' : 'smile' });
+      if (!art.illustFace(c, p.key, 92, 92, 50)) art.noble(c, { ch, x: 84, y: 88 + 146 * 1.75, face: 1, pose: 'idle', t, vx: 0, vy: 0, ground: true, scale: 1.75, expr: p.hp < p.maxHp * 0.3 ? 'serious' : 'smile' });
       c.restore();
       c.strokeStyle = '#ffd766'; c.lineWidth = 5; c.beginPath(); c.arc(92, 88, 54, 0, 6.283); c.stroke();
       G.text(c, ch.short, 164, 60, { size: 28, color: '#fff', weight: 900 });
@@ -317,7 +318,7 @@
         c.save(); c.beginPath(); c.arc(64, y + 36, 29, 0, 6.283); c.clip();
         c.fillStyle = out ? '#3a2a4a' : qc.color; c.fillRect(30, y, 70, 72);
         if (out) c.filter = 'grayscale(100%) brightness(60%)';
-        art.noble(c, { ch: qc, x: 60, y: y + 36 + 146 * 0.95, face: 1, pose: 'idle', t, vx: 0, vy: 0, ground: true, scale: 0.95, expr: 'calm' });
+        if (!art.illustFace(c, q.key, 64, y + 39, 27)) art.noble(c, { ch: qc, x: 60, y: y + 36 + 146 * 0.95, face: 1, pose: 'idle', t, vx: 0, vy: 0, ground: true, scale: 0.95, expr: 'calm' });
         c.restore();
         c.strokeStyle = ready ? '#ffd766' : '#8a7ab8'; c.lineWidth = 3; c.beginPath(); c.arc(64, y + 36, 29, 0, 6.283); c.stroke();
         G.text(c, qc.short, 106, y + 30, { size: 22, color: '#fff', weight: 900 });
@@ -411,7 +412,7 @@
       c.save(); c.beginPath(); c.rect(-200, -hh, W + 400, hh * 2); c.clip();
       c.fillStyle = 'rgba(255,255,255,.5)';
       for (let i = 0; i < 26; i++) { const yy = -190 + G.hash(i) * 380, xx = ((G.hash(i + 9) * 2600 - ci.t * 5200 * (0.5 + G.hash(i + 3))) % 2600 + 2600) % 2600 - 300; c.fillRect(xx, yy, 180 + G.hash(i + 5) * 320, 3 + G.hash(i + 7) * 5); }
-      art.noble(c, { ch, x: -300 + inn * 760 + k * 60, y: 1010, face: 1, pose: 'atk', t: G.t, p: 0.35, m: ch.moves.g ? ch.moves.g[0] : null, vx: 500, vy: 0, ground: true, scale: 6.4, expr: 'shout' });
+      if (!art.illustFace(c, B.p.key, -260 + inn * 760 + k * 60, 30, 200)) art.noble(c, { ch, x: -300 + inn * 760 + k * 60, y: 1010, face: 1, pose: 'atk', t: G.t, p: 0.35, m: ch.moves.g ? ch.moves.g[0] : null, vx: 500, vy: 0, ground: true, scale: 6.4, expr: 'shout' });
       c.restore();
       const tx = W + 300 - inn * 1050 - k * 50;
       G.text(c, ci.m.name, tx, 30, { size: 150, align: 'center', color: '#fff', stroke: 'rgba(40,10,60,.95)', sw: 20, weight: 900, serif: true, italic: true });
@@ -532,7 +533,7 @@
       draw(c) {
         stage(c, win ? 'dawn' : 'night', t, win ? 0.25 : 0.6);
         fx.draw(c);
-        art.noble(c, { ch, x: 480, y: 1330, face: 1, pose: 'idle', t, vx: 0, vy: 0, ground: true, scale: 5.6, expr: win ? 'smile' : 'serious' });
+        if (!art.illust(c, R.char, 470, 40, 1020)) art.noble(c, { ch, x: 480, y: 1330, face: 1, pose: 'idle', t, vx: 0, vy: 0, ground: true, scale: 5.6, expr: win ? 'smile' : 'serious' });
         panel(c, 900, 200, 860, 680, 'rgba(22,14,58,.9)');
         goldText(c, win ? '수성 성공' : '성문 함락', 1330, 320, 100, { serif: true });
         G.text(c, win ? '— 노블레스 오블리주, 맹세는 지켜졌다 —' : '— 그러나 맹세는 아직 꺾이지 않았다 —', 1330, 380, { size: 28, align: 'center', color: '#ffe9a8', serif: true });
@@ -554,7 +555,7 @@
     start() { G.go(G.VN(G.STORY.prologue, () => G.go(G.Select()))); },
     chosen(party) {
       G.newRun(party);
-      const rest = G.CHARS[G.ROSTER.find((k) => !party.includes(k))].short;
+      const rest = G.ROSTER.filter((k) => !party.includes(k)).map((k) => G.CHARS[k].short).join(' 님과 ');
       G.go(G.VN({ bg: 'hall', lines: [G.STORY.oath[party[0]], G.STORY.partner[party[1]],
         { who: 'greg', text: '두 분이 번갈아 서신다면 든든하지요. ' + rest + ' 님께는 북문과 남쪽 성벽을 부탁드리겠습니다. ……부디 무운을.', expr: 'calm' }] }, () => G.flow.chapter(0), party[0]));
     },
