@@ -213,12 +213,14 @@
   // ───────────── 일러스트 (초상·컷인·선택 화면) ─────────────
   // assets/<키>.webp 가 있으면 일러스트를, 없으면 벡터 리그를 쓴다.
   art.img = {};
+  art.ILL_SCALE = { greg: 0.9, boss: 1.0 };
   art.loadIllust = function () {
-    for (const k of G.ROSTER) { const im = new Image(); im.onload = () => { art.img[k] = im; }; im.src = 'assets/' + k + '.webp'; }
+    for (const k of G.ROSTER.concat(['greg', 'boss'])) { const im = new Image(); im.onload = () => { art.img[k] = im; }; im.src = 'assets/' + k + '.webp'; }
   };
   // 전신: (cx, top) 기준, 높이 h 로 그린다
   art.illust = function (c, key, cx, top, h) {
     const im = art.img[key]; if (!im) return false;
+    h *= art.ILL_SCALE[key] || 1; // 원본 크기·체격이 다른 그림의 배율 보정
     const s = h / im.height; c.drawImage(im, cx - (im.width * s) / 2, top, im.width * s, h);
     return true;
   };

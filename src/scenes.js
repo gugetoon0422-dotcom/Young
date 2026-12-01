@@ -80,8 +80,9 @@
       const x = side === 'L' ? 430 : 1490, face = side === 'L' ? 1 : -1;
       c.save(); if (!active) c.filter = 'brightness(45%) saturate(70%)';
       const bob = active ? Math.sin(t * 2) * 6 : 0;
-      if (l.who === 'boss') art.bossPortrait(c, x + 40, 1400 + bob, 2.5, t, face);
-      else if (!art.illust(c, l.who, x, (active ? 90 : 120) + bob, active ? 2024 : 1940)) art.noble(c, { ch: G.CHARS[l.who], x, y: 1310 + bob, face, pose: 'idle', t, vx: 0, vy: 0, ground: true, scale: active ? 5.4 : 5.1, expr: active ? l.expr : 'calm' });
+      if (art.illust(c, l.who, x, (active ? 90 : 120) + bob, active ? 2024 : 1940)) { /* 일러스트 */ }
+      else if (l.who === 'boss') art.bossPortrait(c, x + 40, 1400 + bob, 2.5, t, face);
+      else art.noble(c, { ch: G.CHARS[l.who], x, y: 1310 + bob, face, pose: 'idle', t, vx: 0, vy: 0, ground: true, scale: active ? 5.4 : 5.1, expr: active ? l.expr : 'calm' });
       c.restore();
     }
     return {
