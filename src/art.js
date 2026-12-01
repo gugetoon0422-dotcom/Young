@@ -213,7 +213,7 @@
   // ───────────── 일러스트 (초상·컷인·선택 화면) ─────────────
   // assets/<키>.webp 가 있으면 일러스트를, 없으면 벡터 리그를 쓴다.
   art.img = {};
-  art.ILL_SCALE = { greg: 0.9, boss: 1.0 };
+  art.ILL_SCALE = { greg: 1.0, boss: 1.0 };
   art.loadIllust = function () {
     for (const k of G.ROSTER.concat(['greg', 'boss'])) { const im = new Image(); im.onload = () => { art.img[k] = im; }; im.src = 'assets/' + k + '.webp'; }
   };
