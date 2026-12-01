@@ -36,9 +36,11 @@
 
   const SANS = "'Noto Sans KR','Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif";
   const SERIF = "'Noto Serif KR','Nanum Myeongjo','Batang',serif";
+  const TALK = "'NexonLv1Gothic'," + SANS; // 대화 장면 기본 글꼴 (assets/fonts)
+  if (document.fonts && document.fonts.load) [300, 400, 700].forEach((w) => document.fonts.load(w + " 40px 'NexonLv1Gothic'", '가').catch(() => {}));
   G.font = (size, o) => {
     o = o || {};
-    return (o.italic ? 'italic ' : '') + (o.weight || 700) + ' ' + size + 'px ' + (o.serif ? SERIF : SANS);
+    return (o.italic ? 'italic ' : '') + (o.weight || 700) + ' ' + size + 'px ' + (o.serif ? SERIF : o.talk ? TALK : SANS);
   };
   // 외곽선 있는 텍스트
   G.text = function (c, str, x, y, o) {

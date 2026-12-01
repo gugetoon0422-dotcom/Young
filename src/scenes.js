@@ -128,11 +128,11 @@
           c.fillStyle = ch.color; c.fillRect(0, 0, 460, 64); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(0, 0, 460, 8);
           c.strokeStyle = '#fff'; c.lineWidth = 3; c.strokeRect(0, 0, 460, 64);
           c.restore();
-          G.text(c, ch.short, nx + 24, by + 6, { size: 38, color: '#fff', stroke: 'rgba(30,10,50,.85)', sw: 6, weight: 900 });
-          c.font = G.font(38, { weight: 900 });
-          G.text(c, ch.title, nx + 44 + c.measureText(ch.short).width, by + 4, { size: 24, color: '#fff7d8', stroke: 'rgba(30,10,50,.85)', sw: 5 });
-          c.font = G.font(40, {});
-          G.wrap(c, str, bw - 150).forEach((s, k) => G.text(c, s, bx + 75, by + 100 + k * 60, { size: 40, color: '#fff' }));
+          G.text(c, ch.short, nx + 24, by + 6, { size: 38, color: '#fff', stroke: 'rgba(30,10,50,.85)', sw: 6, weight: 700, talk: true });
+          c.font = G.font(38, { weight: 700, talk: true });
+          G.text(c, ch.title, nx + 44 + c.measureText(ch.short).width, by + 4, { size: 24, color: '#fff7d8', stroke: 'rgba(30,10,50,.85)', sw: 5, weight: 400, talk: true });
+          c.font = G.font(40, { weight: 400, talk: true });
+          G.wrap(c, str, bw - 150).forEach((s, k) => G.text(c, s, bx + 75, by + 100 + k * 60, { size: 40, color: '#fff', weight: 400, talk: true }));
         }
         if (shown >= l.text.length) G.text(c, '▼', bx + bw - 70, by + bh - 34 + Math.sin(t * 6) * 6, { size: 30, color: l.who ? '#ffd766' : '#c79a4a', align: 'center' });
         G.text(c, 'Enter · 클릭  다음      Esc  건너뛰기', W - 40, 44, { size: 22, align: 'right', color: 'rgba(255,255,255,.85)', stroke: 'rgba(20,10,40,.7)', sw: 4 });
