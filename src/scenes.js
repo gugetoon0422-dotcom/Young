@@ -10,9 +10,9 @@
   G.scene = null; G.fade = { a: 1, next: null };
   G.go = function (scene) { if (!G.fade.next) G.fade.next = scene; };
 
-  G.newRun = function (key) {
-    G.run = { char: key, wave: 0, gold: 120, kills: 0, time: 0, gateMax: 1000, gateHp: 1000, towers: [null, null, null, null], ult: 0, boons: [],
-      mods: { atk: 1, hp: 0, cd: 1, ultGain: 1, echo: 0, ls: 0, gold: 1, tower: 1, crit: 0.05, jumps: 1, dashCd: 1 } };
+  G.newRun = function (party) {
+    G.run = { char: party[0], party: party.slice(), ults: {}, wave: 0, gold: 120, kills: 0, time: 0, gateMax: 1000, gateHp: 1000, towers: [null, null, null, null], ult: 0, boons: [],
+      mods: { atk: 1, hp: 0, cd: 1, ultGain: 1, echo: 0, ls: 0, gold: 1, tower: 1, crit: 0.05, jumps: 1, dashCd: 1, tagCd: 1, bench: 1 } };
   };
 
   function panel(c, x, y, w, h, fill, border) {
@@ -62,7 +62,8 @@
 
   // ───────────── 라이트노벨 대화 ─────────────
   G.VN = function (script, onDone, P) {
-    const allies = G.ROSTER.filter((k) => k !== P);
+    // ally1 = 함께 출전한 대기 인원, ally2 = 다른 성벽을 맡은 나머지 한 명
+    const allies = G.run && G.run.party && P ? G.run.party.slice(1).concat(G.ROSTER.filter((k) => !G.run.party.includes(k))) : G.ROSTER.filter((k) => k !== P);
     const lines = script.lines.map((l) => {
       if (!l.key) return l;
       const who = l.who === 'P' ? P : l.who === 'ally1' ? allies[0] : allies[1];
@@ -138,29 +139,36 @@
     };
   };
 
-  // ───────────── 캐릭터 선택 ─────────────
+  // ───────────── 출전 편성: 선봉 → 대기 ─────────────
   G.Select = function () {
-    let sel = 0, t = 0;
+    let sel = 0, t = 0, lead = -1;
     const cx = (i) => 400 + i * 560;
+    const move = (d) => { do sel = (sel + d + 3) % 3; while (sel === lead); G.sfx('ui'); };
     return {
       update(dt) {
         t += dt;
-        if (G.hit('left')) { sel = (sel + 2) % 3; G.sfx('ui'); }
-        if (G.hit('right')) { sel = (sel + 1) % 3; G.sfx('ui'); }
-        for (let i = 0; i < 3; i++) if (Math.abs(G.mouse.x - cx(i)) < 250 && G.mouse.y > 200 && G.mouse.y < 1000 && G.mouseMoved) sel = i;
-        if (t > 0.4 && G.hit('confirm')) { G.sfx('build'); G.flow.chosen(G.ROSTER[sel]); }
+        if (G.hit('left')) move(-1);
+        if (G.hit('right')) move(1);
+        if (G.mouseMoved) for (let i = 0; i < 3; i++) if (i !== lead && Math.abs(G.mouse.x - cx(i)) < 250 && G.mouse.y > 200 && G.mouse.y < 1000) sel = i;
+        if (lead >= 0 && G.hit('skip')) { sel = lead; lead = -1; G.sfx('ui'); return; }
+        if (t > 0.4 && G.hit('confirm')) {
+          G.sfx('build');
+          if (lead < 0) { lead = sel; move(1); t = 0.2; }
+          else G.flow.chosen([G.ROSTER[lead], G.ROSTER[sel]]);
+        }
       },
       draw(c) {
         stage(c, 'hall', t, 0.5);
-        goldText(c, '선봉에 설 귀족을 택하십시오', W / 2, 130, 64, { serif: true });
+        goldText(c, lead < 0 ? '선봉에 설 귀족을 택하십시오' : '함께 출전할 대기 인원을 택하십시오', W / 2, 110, 60, { serif: true });
+        G.text(c, '전투 중 [I] 로 교대합니다. 등장하는 귀족은 태그 어택과 함께 나타나고, 물러난 귀족은 체력을 회복합니다.', W / 2, 160, { size: 24, align: 'center', color: '#ffe9a8', weight: 400 });
         G.ROSTER.forEach((k, i) => {
-          const ch = G.CHARS[k], on = i === sel, x = cx(i), w = 500, h = 800, y = 190 - (on ? 14 : 0);
+          const ch = G.CHARS[k], isLead = i === lead, on = i === sel || isLead, x = cx(i), w = 500, h = 800, y = 190 - (i === sel ? 14 : 0);
           c.save();
           if (!on) c.filter = 'brightness(60%)';
           const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, on ? ch.color : '#3a2a6a'); g.addColorStop(0.55, 'rgba(26,16,64,.96)');
           panel(c, x - w / 2, y, w, h, g, on ? '#ffd766' : '#8a7ab8');
-          if (on) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.25 + 0.1 * Math.sin(t * 4); c.strokeStyle = ch.color; c.lineWidth = 16; G.rr(c, x - w / 2 - 8, y - 8, w + 16, h + 16, 24); c.stroke(); c.restore(); }
-          art.noble(c, { ch, x: x - 10, y: y + 470, face: 1, pose: on ? 'run' : 'idle', t: t + i, vx: on ? 300 : 0, vy: 0, ground: true, scale: 2.5, expr: on ? 'smile' : 'calm' });
+          if (i === sel) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.25 + 0.1 * Math.sin(t * 4); c.strokeStyle = ch.color; c.lineWidth = 16; G.rr(c, x - w / 2 - 8, y - 8, w + 16, h + 16, 24); c.stroke(); c.restore(); }
+          art.noble(c, { ch, x: x - 10, y: y + 470, face: 1, pose: i === sel ? 'run' : 'idle', t: t + i, vx: i === sel ? 300 : 0, vy: 0, ground: true, scale: 2.5, expr: on ? 'smile' : 'calm' });
           G.text(c, ch.title, x, y + 530, { size: 30, align: 'center', color: ch.color2, serif: true });
           G.text(c, ch.short, x, y + 588, { size: 54, align: 'center', color: '#fff', weight: 900, stroke: 'rgba(20,10,40,.8)' });
           G.text(c, ch.house, x, y + 624, { size: 22, align: 'center', color: '#cfc4f0' });
@@ -171,9 +179,15 @@
             G.text(c, nm, sx, y + 764, { size: 22, color: '#ffe9a8' });
             for (let q = 0; q < 5; q++) { c.fillStyle = q < v ? ch.color : 'rgba(255,255,255,.2)'; c.fillRect(sx + 48 + q * 14, y + 748, 10, 18); }
           });
+          const tagName = isLead ? '선봉' : lead >= 0 && i === sel ? '대기' : '';
+          if (tagName) {
+            c.save(); c.translate(x - w / 2 + 30, y + 30); c.transform(1, 0, -0.25, 1, 0, 0);
+            c.fillStyle = isLead ? '#ffd766' : '#fff'; c.fillRect(0, 0, 150, 56); c.restore();
+            G.text(c, tagName, x - w / 2 + 98, y + 71, { size: 34, align: 'center', color: '#3a1f5a', weight: 900 });
+          }
           c.restore();
         });
-        G.text(c, '← →  선택      Enter  결정', W / 2, 1044, { size: 28, align: 'center', color: '#fff', stroke: 'rgba(20,10,40,.8)' });
+        G.text(c, lead < 0 ? '← →  선택      Enter  결정' : '← →  선택      Enter  출전      Esc  선봉 다시 고르기', W / 2, 1044, { size: 28, align: 'center', color: '#fff', stroke: 'rgba(20,10,40,.8)' });
       },
     };
   };
@@ -185,12 +199,13 @@
     const B = (G.B = { wave, waveIdx, phase: 'prep', prepT: 30, time: 0, clearT: 0, kills: 0, enemies: [], projs: [], zones: [], timers: [], towers: [], boss: null,
       gate: { hp: R.gateHp, max: R.gateMax, flash: 0 }, camX: 0, near: -1, cutin: null, paused: false, banner: { text: wave.title + '  ' + wave.name, t: 3 }, spawnQ: [] });
     B.after = (t, fn) => B.timers.push({ t, fn });
-    B.p = ent.newPlayer(R.char);
+    B.party = R.party.map((k) => ent.newPlayer(k));
+    B.p = B.party[0]; B.tagCd = 0; B.tagMax = 6;
     B.towers = R.towers.map((tw, i) => (tw ? ent.makeTower(i, tw.type, tw.lv) : null));
     for (const [t0, type, n, gap] of wave.spawns) for (let i = 0; i < n; i++) B.spawnQ.push({ t: t0 + i * gap, type });
     B.spawnQ.sort((a, b) => a.t - b.t);
     B.total = B.spawnQ.length;
-    const p = B.p;
+    let p = B.p; // 태그로 바뀔 수 있으므로 매 프레임 갱신
 
     function build(dt) {
       B.near = -1;
@@ -218,6 +233,7 @@
     }
 
     function update(dt) {
+      p = B.p;
       if (G.hit('pause') && (B.phase === 'prep' || B.phase === 'fight')) { B.paused = !B.paused; G.sfx('ui'); }
       if (B.paused) return;
       B.banner.t -= dt; B.gate.flash -= dt;
@@ -240,12 +256,13 @@
       } else {
         B.clearT -= dt;
         if (B.clearT <= 0 && !B.ended) {
-          B.ended = true; R.gateHp = B.gate.hp; R.ult = p.ult;
+          B.ended = true; R.gateHp = B.gate.hp; B.party.forEach((q) => { R.ults[q.key] = q.ult; });
           if (B.phase === 'clear') G.flow.waveCleared(); else G.flow.defeat();
         }
       }
       build(dt);
       ent.updatePlayer(dt);
+      p = B.p;
       ent.updateEnemies(dt);
       ent.updateTowers(dt);
       ent.updateProjs(dt);
@@ -292,6 +309,26 @@
       if (cdk > 0) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(sx, sy + 44 * (1 - cdk), 44, 44 * cdk); G.text(c, Math.ceil(p.cd), sx + 22, sy + 31, { size: 24, align: 'center', color: '#fff' }); }
       else G.text(c, 'K', sx + 22, sy + 32, { size: 26, align: 'center', color: '#fff', weight: 900 });
       c.restore();
+      // 대기 인원과 태그 쿨타임
+      B.party.filter((q) => q !== p).forEach((q, i) => {
+        const y = 164 + i * 84, qc = q.ch, out = q.benchT > 0, ready = B.tagCd <= 0 && !out;
+        c.fillStyle = 'rgba(22,14,58,.82)'; c.beginPath(); c.moveTo(24, y); c.lineTo(430, y); c.lineTo(408, y + 72); c.lineTo(24, y + 72); c.closePath(); c.fill();
+        c.strokeStyle = ready ? '#ffd766' : '#8a7ab8'; c.lineWidth = 3; c.stroke();
+        c.save(); c.beginPath(); c.arc(64, y + 36, 29, 0, 6.283); c.clip();
+        c.fillStyle = out ? '#3a2a4a' : qc.color; c.fillRect(30, y, 70, 72);
+        if (out) c.filter = 'grayscale(100%) brightness(60%)';
+        art.noble(c, { ch: qc, x: 60, y: y + 36 + 146 * 0.95, face: 1, pose: 'idle', t, vx: 0, vy: 0, ground: true, scale: 0.95, expr: 'calm' });
+        c.restore();
+        c.strokeStyle = ready ? '#ffd766' : '#8a7ab8'; c.lineWidth = 3; c.beginPath(); c.arc(64, y + 36, 29, 0, 6.283); c.stroke();
+        G.text(c, qc.short, 106, y + 30, { size: 22, color: '#fff', weight: 900 });
+        G.text(c, out ? '회복 중 ' + Math.ceil(q.benchT) + '초' : '대기', 110 + qc.short.length * 22, y + 30, { size: 16, color: out ? '#ff8a8a' : '#cfc4f0' });
+        c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(106, y + 42, 200, 12);
+        c.fillStyle = qc.color; c.fillRect(106, y + 42, 200 * clamp(q.hp / q.maxHp, 0, 1), 12);
+        c.fillStyle = '#ffb400'; c.fillRect(106, y + 58, 200 * clamp(q.ult / 100, 0, 1), 5);
+        c.fillStyle = ready ? qc.color : '#3a2a6a'; G.rr(c, 330, y + 14, 60, 44, 8); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke();
+        if (B.tagCd > 0) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(330, y + 14, 60 * clamp(B.tagCd / B.tagMax, 0, 1), 44); }
+        G.text(c, B.tagCd > 0 ? Math.ceil(B.tagCd) + '' : 'I ⇄', 360, y + 45, { size: 24, align: 'center', color: '#fff', weight: 900 });
+      });
 
       // 상단 중앙: 성문 내구도와 전장 지도
       const gk = B.gate.hp / B.gate.max, gx = W / 2 - 330;
@@ -348,7 +385,7 @@
       if (B.phase === 'prep') {
         panel(c, W / 2 - 520, H - 190, 1040, 150, 'rgba(22,14,58,.88)');
         goldText(c, '방어 준비  —  [G] 전투 개시  (' + Math.ceil(B.prepT) + ')', W / 2, H - 132, 36);
-        G.text(c, '이동 A/D ←/→   점프 Space   공격 J   스킬 K   오의 L   대시 Shift', W / 2, H - 94, { size: 24, align: 'center', color: '#fff' });
+        G.text(c, '이동 A/D ←/→   점프 Space   공격 J   스킬 K   오의 L   대시 Shift   교대 I', W / 2, H - 94, { size: 24, align: 'center', color: '#fff' });
         G.text(c, '↑+공격 띄우기   공중 ↓+공격 내려찍기   빛나는 부지에서 1·2·3 건설 / E 강화', W / 2, H - 60, { size: 22, align: 'center', color: '#cfc4f0' });
       }
       if (B.banner.t > 0) {
@@ -383,6 +420,7 @@
     }
 
     function draw(c) {
+      p = B.p;
       const t = G.t, th = art.THEMES[wave.theme];
       let shx = 0, shy = 0;
       if (fx.shakeT > 0) { shx = G.rand(-1, 1) * fx.shakeMag; shy = G.rand(-1, 1) * fx.shakeMag; fx.shakeT -= 1 / 60; if (fx.shakeT <= 0) fx.shakeMag = 0; }
@@ -431,7 +469,7 @@
       if (B.paused) {
         c.fillStyle = 'rgba(10,4,30,.75)'; c.fillRect(0, 0, W, H);
         goldText(c, '일시 정지', W / 2, 400, 96, { serif: true });
-        ['이동  A / D  또는  ← / →', '점프  Space (공중에서 한 번 더)', '공격  J     스킬  K     오의  L     대시  Shift', '↑ + 공격  띄우기     공중에서 ↓ + 공격  내려찍기', '부지에서 1 · 2 · 3 건설,  E 강화', 'F 전체 화면     Q 렌더 품질', 'Esc / P  계속하기'].forEach((s, i) =>
+        ['이동  A / D  또는  ← / →', '점프  Space (공중에서 한 번 더)', '공격  J     스킬  K     오의  L     대시  Shift     교대  I', '↑ + 공격  띄우기     공중에서 ↓ + 공격  내려찍기', '부지에서 1 · 2 · 3 건설,  E 강화', 'F 전체 화면     Q 렌더 품질', 'Esc / P  계속하기'].forEach((s, i) =>
           G.text(c, s, W / 2, 500 + i * 52, { size: 32, align: 'center', color: i === 6 ? '#ffe45c' : '#fff' }));
       }
     }
@@ -514,9 +552,11 @@
   let snap = null, lastBattle = null;
   G.flow = {
     start() { G.go(G.VN(G.STORY.prologue, () => G.go(G.Select()))); },
-    chosen(key) {
-      G.newRun(key);
-      G.go(G.VN({ bg: 'hall', lines: [G.STORY.oath[key], { who: 'greg', text: '분부대로. ……부디 무운을 빕니다, 주인님.', expr: 'calm' }] }, () => G.flow.chapter(0), key));
+    chosen(party) {
+      G.newRun(party);
+      const rest = G.CHARS[G.ROSTER.find((k) => !party.includes(k))].short;
+      G.go(G.VN({ bg: 'hall', lines: [G.STORY.oath[party[0]], G.STORY.partner[party[1]],
+        { who: 'greg', text: '두 분이 번갈아 서신다면 든든하지요. ' + rest + ' 님께는 북문과 남쪽 성벽을 부탁드리겠습니다. ……부디 무운을.', expr: 'calm' }] }, () => G.flow.chapter(0), party[0]));
     },
     chapter(i) {
       G.run.wave = i; snap = JSON.stringify(G.run);

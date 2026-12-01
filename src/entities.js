@@ -84,6 +84,7 @@
     p.hp -= d; p.inv = 0.75; p.state = 'hurt'; p.st = 0.3; p.vx = dir * 420; p.vy = -340; p.ground = false; p.m = null;
     fx.burst(p.x, p.y - 80, '#ff5a6a', 10, {}); fx.shake(9, 0.2); fx.flash('#ff2a4a', 0.18); G.sfx('hurt');
     fx.dmg(p.x, p.y - 170, d, false, '#ff8a8a');
+    if (p.hp <= 0 && ent.tag(true)) return true; // 대기 인원이 있으면 긴급 교대
     if (p.hp <= 0) { p.hp = 0; p.state = 'down'; p.st = 4.5; p.inv = 0; fx.say(p.x, p.y - 200, '전투 불능…', '#ff8a8a', 34); }
     return true;
   };
@@ -97,7 +98,7 @@
   ent.newPlayer = function (key) {
     const ch = G.CHARS[key], R = G.run;
     return { key, ch, x: G.GATE_X + 260, y: G.GY, vx: 0, vy: 0, face: 1, ground: true, state: 'idle', st: 0, t: 0,
-      maxHp: ch.hp + R.mods.hp, hp: ch.hp + R.mods.hp, ult: R.ult || 0, cd: 0, dashCd: 0, inv: 0, jumps: R.mods.jumps,
+      maxHp: ch.hp + R.mods.hp, hp: ch.hp + R.mods.hp, ult: (R.ults && R.ults[key]) || 0, benchT: 0, cd: 0, dashCd: 0, inv: 0, jumps: R.mods.jumps,
       m: null, mt: 0, chain: 'g', ci: 0, buf: 0, hover: 0, ghostT: 0, ulting: false, done: {} };
   };
 
@@ -163,16 +164,55 @@
     } else if (m.sp === 'geyser') {
       const bx = p.x + p.face * 170;
       fx.beam(bx, G.GY, 150, 520, p.ch.color2, 0.35); fx.themed('star', bx, G.GY - 200, p.ch.color2, 10, 100);
+    } else if (m.sp === 'nova') {
+      fx.ring(p.x, p.y - 120, p.ch.color2, 340, 0.4); fx.ring(p.x, G.GY, col, 320, 0.4, true);
+      fx.themed('star', p.x, p.y - 140, p.ch.color2, 26, 260); fx.burst(p.x, p.y - 120, col, 24, { s1: 1000 });
     } else if (m.sp === 'quake') {
       fx.ring(p.x + p.face * 190, G.GY, col, 300, 0.4, true);
       fx.burst(p.x + p.face * 190, G.GY, '#fff', 16, { dir: -1.57, spread: 1.1, s1: 900 });
     }
   }
 
+  // 태그: 대기 중인 귀족이 태그 어택과 함께 등장해 조작을 이어받는다
+  ent.tag = function (emergency) {
+    const B = G.B, p = B.p, n = B.party.length, i = B.party.indexOf(p);
+    let q = null;
+    for (let k = 1; k < n && !q; k++) { const c = B.party[(i + k) % n]; if (c.hp > 0 && c.benchT <= 0) q = c; }
+    if (!q) return false;
+    fx.ghost(ent.playerSt(p), p.ch.color, 0.6);
+    fx.burst(p.x, p.y - 90, p.ch.color2, 10, { dir: p.face > 0 ? 3.14 : 0, spread: 0.7, s1: 700 });
+    p.m = null; p.state = 'idle'; p.ulting = false; p.vx = p.vy = 0;
+    if (emergency) { p.hp = 0; p.benchT = 10; }
+    q.x = p.x; q.y = p.y; q.face = p.face; q.vx = 0; q.vy = 0; q.ground = p.ground; q.state = 'idle';
+    q.inv = 0.7; q.jumps = G.run.mods.jumps; q.hover = 0.8; q.dashCd = 0; q.buf = 0;
+    B.p = q; B.tagCd = B.tagMax = 6 * G.run.mods.tagCd;
+    const col = q.ch.color;
+    fx.beam(q.x, G.GY + 10, 200, 1200, col, 0.35); fx.ring(q.x, q.y - 90, q.ch.color2, 260, 0.35);
+    fx.themed(q.ch.fxKind, q.x, q.y - 100, col, 18, 140); fx.flash(q.ch.color2, 0.14); fx.stop(0.07); G.sfx('ult');
+    fx.say(q.x, q.y - 250, (emergency ? '긴급 교대 — ' : '교대 — ') + q.ch.short, q.ch.color2, 38);
+    startMove(q, q.ch.moves.tag, 'tag', 0);
+    return true;
+  };
+
   ent.updatePlayer = function (dt) {
-    const B = G.B, p = B.p, ch = p.ch, R = G.run, M = ch.moves;
-    p.t += dt; p.cd -= dt; p.dashCd -= dt; p.inv -= dt; p.buf -= dt;
+    const B = G.B, R = G.run;
     const fight = B.phase === 'fight' || B.phase === 'prep';
+    B.tagCd -= dt;
+    if (fight && G.hit('tag') && B.party.length > 1) {
+      const a = B.p;
+      if (a.state === 'down' || a.state === 'hurt' || a.ulting) { /* 교대 불가 */ }
+      else if (B.tagCd > 0) { G.sfx('deny'); fx.say(a.x, a.y - 210, '교대 대기 ' + Math.ceil(B.tagCd) + '초', '#ff8a8a', 26); }
+      else if (!ent.tag(false)) { G.sfx('deny'); fx.say(a.x, a.y - 210, '교대할 수 있는 동료가 없습니다', '#ff8a8a', 26); }
+    }
+    const p = B.p, ch = p.ch, M = ch.moves;
+    // 대기 인원: 숨을 고르며 회복, 쓰러졌다면 일정 시간 뒤 복귀
+    for (const c of B.party) {
+      if (c === p) continue;
+      c.t += dt; c.cd -= dt;
+      if (c.benchT > 0) { c.benchT -= dt; if (c.benchT <= 0) { c.hp = c.maxHp * 0.5; fx.say(p.x, p.y - 250, c.ch.short + ' 복귀!', c.ch.color2, 30); G.sfx('build'); } }
+      else c.hp = Math.min(c.maxHp, c.hp + c.maxHp * 0.025 * R.mods.bench * dt);
+    }
+    p.t += dt; p.cd -= dt; p.dashCd -= dt; p.inv -= dt; p.buf -= dt;
     const dir = fight ? (G.held('right') ? 1 : 0) - (G.held('left') ? 1 : 0) : 0;
 
     if (p.state === 'down') {
@@ -209,7 +249,7 @@
           p.done['h' + i] = 1;
           if (m.slash && m.slash.thrust && m.sp !== 'pierce') { fx.slash(p.x + p.face * 20, p.y - 92 + rand(-14, 14), p.face, Object.assign({ color: ch.color, life: 0.14 }, m.slash)); G.sfx('slash'); }
           ent.hitBox(p.x + p.face * h.x, p.y - h.y, h.w, h.h, h.dmg, { dir: p.face, kb: h.kb, lift: h.lift, stop: h.stop, shake: h.shake, heavy: m.heavy });
-          if (m.sp === 'quake' || m.sp === 'geyser') special(p, m);
+          if (m.sp === 'quake' || m.sp === 'geyser' || m.sp === 'nova') special(p, m);
         }
       });
       if (m.shots && p.m === m) m.shots.forEach((s, i) => {
@@ -229,7 +269,7 @@
       }
       // 콤보 입력
       if (p.state === 'atk' && fight && G.hit('attack') && p.chain !== 'ult') p.buf = 0.28;
-      if (p.state === 'atk' && p.m === m && p.buf > 0 && p.mt >= m.cancel && (p.chain === 'g' || p.chain === 'a' || p.chain === 'up')) {
+      if (p.state === 'atk' && p.m === m && p.buf > 0 && p.mt >= m.cancel && (p.chain === 'g' || p.chain === 'a' || p.chain === 'up' || p.chain === 'tag')) {
         const list = M[p.ground ? 'g' : 'a'];
         const ni = p.chain === (p.ground ? 'g' : 'a') ? p.ci + 1 : 0;
         if (ni < list.length) { if (dir) p.face = dir; startMove(p, list[ni], p.ground ? 'g' : 'a', ni); }

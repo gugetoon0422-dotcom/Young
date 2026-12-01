@@ -84,7 +84,7 @@
     left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'],
     up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'],
     jump: ['Space'], attack: ['KeyJ', 'KeyZ'], skill: ['KeyK', 'KeyX'], ult: ['KeyL', 'KeyC'],
-    dash: ['ShiftLeft', 'ShiftRight'], interact: ['KeyE'], start: ['KeyG'],
+    dash: ['ShiftLeft', 'ShiftRight'], tag: ['KeyI', 'KeyV'], interact: ['KeyE'], start: ['KeyG'],
     confirm: ['Enter', 'Space', 'KeyJ', 'KeyZ', 'Click'], pause: ['Escape', 'KeyP'], skip: ['Escape'],
     b1: ['Digit1'], b2: ['Digit2'], b3: ['Digit3'],
   };
