@@ -102,7 +102,7 @@ func _draw() -> void:
 	if world.chain_t > 0.0:
 		_text(Vector2(0, 350), "연계 교대  공격력 +25%%  %.1f" % world.chain_t, 28, Color("ffc2ee"), HORIZONTAL_ALIGNMENT_RIGHT, 1860.0)
 	# 조작 안내
-	_text(Vector2(40, 1050), "A/D 이동   Space 점프   J 공격   W+J 띄우기   K ·L 스킬   O 오의   Shift 대시   I 교대 (1·2·3 지명)   R 다시 시작", 24, Color(1, 1, 1, 0.85))
+	_text(Vector2(40, 1050), "A/D 이동   Space 점프   J 공격   W+J 띄우기   K ·L 스킬   O 오의   Shift 대시   I 교대 (1·2·3 지명)   Esc 일시 정지", 24, Color(1, 1, 1, 0.85))
 	# 알림 띠
 	if world.banner_t > 0.0:
 		var al := minf(1.0, world.banner_t * 3.0)
@@ -110,8 +110,16 @@ func _draw() -> void:
 		draw_rect(Rect2(0, 400, 1920, 5), Color(1.0, 0.84, 0.4, al))
 		draw_rect(Rect2(0, 545, 1920, 5), Color(1.0, 0.84, 0.4, al))
 		_text(Vector2(0, 505), world.banner, 84, Color(1.0, 0.9, 0.55, al), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
-	if world.phase == "win" or world.phase == "lose":
-		_text(Vector2(0, 640), "R 키로 다시 시작", 36, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	if world.phase == "win":
+		_text(Vector2(0, 640), "Enter  계속", 36, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	elif world.phase == "lose":
+		_text(Vector2(0, 640), "Enter  다시 도전      Esc  스테이지 선택", 36, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	if world.paused:
+		draw_rect(Rect2(0, 0, 1920, 1080), Color(0.04, 0.02, 0.12, 0.78))
+		_text(Vector2(0, 430), "일시 정지", 96, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+		_text(Vector2(0, 540), "Esc / Enter  계속", 38, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+		_text(Vector2(0, 600), "R  이 스테이지 다시 시작", 38, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+		_text(Vector2(0, 660), "Q  스테이지 선택으로", 38, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	if not world.cutin.is_empty():
 		_cutin()
 

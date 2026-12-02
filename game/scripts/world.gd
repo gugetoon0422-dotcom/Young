@@ -39,6 +39,7 @@ var gate_flash := 0.0
 var banner := ""
 var banner_t := 0.0
 var kills := 0
+var paused := false
 
 # 전투 명단: 조종 3명(교대) + 버프 1명 + 오토 1명
 var roster: Dictionary = Chars.DEFAULT_ROSTER
@@ -56,7 +57,7 @@ var cutin := {}              # 오의 컷인: {t, dur, p}
 func setup() -> void:
 	stage = Stages.LIST[stage_id]
 	wave_count = stage["waves"].size()
-	if args.has("lead"):  # 검증용: 선두 캐릭터를 바꿔서 시작 (--lead=isol)
+	if args.has("lead") and Chars.LIST.has(args["lead"]):  # 검증용: 선두 캐릭터를 바꿔서 시작 (--lead=isol)
 		var keys: Array = ["adel", "isol", "sera", "brun", "karin"]
 		keys.erase(args["lead"])
 		roster = {"party": [args["lead"], keys[0], keys[1]], "buff": keys[2], "auto": keys[3]}
@@ -127,10 +128,9 @@ func remaining() -> int:
 func _process(delta: float) -> void:
 	if args.has("sheet"):
 		return
-	t += delta
-	if Input.is_physical_key_pressed(KEY_R):
-		get_tree().reload_current_scene()
+	if paused:
 		return
+	t += delta
 	if args.has("auto"):
 		_auto_play()
 	inp.poll()

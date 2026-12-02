@@ -1,0 +1,196 @@
+class_name Menus
+extends Node2D
+## 전투 밖의 화면: 타이틀, 스테이지 선택, 편성. 고해상도(1920×1080)로 그린다.
+
+const SLOT_NAMES := ["조종 1", "조종 2", "조종 3", "버프", "오토"]
+const SLOT_HELP := [
+	"조종: 직접 조작하는 귀족. 전투 중 교대하며 싸운다. 처음 나서는 귀족이다.",
+	"조종: 직접 조작하는 귀족. 전투 중 교대하며 싸운다.",
+	"조종: 직접 조작하는 귀족. 전투 중 교대하며 싸운다.",
+	"버프: 전투에 나서지 않고, 고유한 효과를 팀 전체에 준다.",
+	"오토: 필드에서 스스로 싸운다. 기본 공격과 첫 번째 스킬만 쓰고, 쓰러질 수 있다.",
+]
+
+var main: Node
+var font: Font
+var illust := {}
+var screen := "title"
+var t := 0.0
+var stage_sel := 0
+var slots: Array = []       # [조종1, 조종2, 조종3, 버프, 오토] 의 캐릭터 키
+var row := 0                # 편성 화면에서 고른 줄 (5 = 출전)
+
+
+func open(name: String) -> void:
+	screen = name
+	t = 0.0
+	if name == "formation":
+		var r: Dictionary = Save.data["roster"]
+		slots = r["party"].duplicate() + [r["buff"], r["auto"]]
+		row = 0
+	elif name == "stages":
+		stage_sel = clampi(stage_sel, 0, Stages.ORDER.size() - 1)
+
+
+func _process(delta: float) -> void:
+	t += delta
+	queue_redraw()
+
+
+func key(code: int) -> void:
+	var left := code == KEY_A or code == KEY_LEFT
+	var right := code == KEY_D or code == KEY_RIGHT
+	var up := code == KEY_W or code == KEY_UP
+	var down := code == KEY_S or code == KEY_DOWN
+	var ok := code == KEY_ENTER or code == KEY_KP_ENTER or code == KEY_J or code == KEY_SPACE
+	var back := code == KEY_ESCAPE
+	match screen:
+		"title":
+			if ok:
+				open("stages")
+		"stages":
+			if left:
+				stage_sel = maxi(0, stage_sel - 1)
+			elif right:
+				stage_sel = mini(Stages.ORDER.size() - 1, stage_sel + 1)
+			elif ok and Save.unlocked(Stages.ORDER[stage_sel]):
+				open("formation")
+			elif back:
+				open("title")
+		"formation":
+			if up:
+				row = (row + 5) % 6
+			elif down:
+				row = (row + 1) % 6
+			elif (left or right) and row < 5:
+				_cycle(row, -1 if left else 1)
+			elif ok and row == 5:
+				Save.data["roster"] = {"party": [slots[0], slots[1], slots[2]], "buff": slots[3], "auto": slots[4]}
+				Save.save_file()
+				main.start_battle(Stages.ORDER[stage_sel])
+			elif ok:
+				row = 5
+			elif back:
+				open("stages")
+
+
+## 그 자리의 귀족을 다음 사람으로 바꾼다. 그 사람이 다른 자리에 있었다면 서로 자리를 맞바꾼다
+func _cycle(i: int, d: int) -> void:
+	var keys: Array = Chars.LIST.keys()
+	var next: String = keys[(keys.find(slots[i]) + d + keys.size()) % keys.size()]
+	var j := slots.find(next)
+	if j >= 0:
+		slots[j] = slots[i]
+	slots[i] = next
+
+
+func _text(pos: Vector2, text: String, size: int, color: Color, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
+	draw_string_outline(font, pos, text, align, width, size, maxi(6, size / 5), Color(0.1, 0.04, 0.18, 0.95))
+	draw_string(font, pos, text, align, width, size, color)
+
+
+func _panel(rect: Rect2, fill: Color, border: Color, on: bool) -> void:
+	draw_rect(rect, fill)
+	draw_rect(rect, border, false, 6.0 if on else 3.0)
+
+
+func _backdrop() -> void:
+	var bands := [Color("2a2452"), Color("3a2f66"), Color("4c3a7a"), Color("63488a"), Color("7e5a94"), Color("9a6f9a")]
+	for i in range(bands.size()):
+		draw_rect(Rect2(0, i * 180.0, 1920, 181), bands[i])
+	draw_rect(Rect2(0, 0, 1920, 1080), Color(0.06, 0.03, 0.16, 0.45))
+
+
+func _draw() -> void:
+	_backdrop()
+	match screen:
+		"title":
+			_draw_title()
+		"stages":
+			_draw_stages()
+		"formation":
+			_draw_formation()
+
+
+func _draw_title() -> void:
+	var keys: Array = illust.keys()
+	for i in range(keys.size()):
+		var tex: Texture2D = illust[keys[i]]
+		var h := 900.0
+		var w := tex.get_width() * h / tex.get_height()
+		draw_texture_rect(tex, Rect2(180.0 + i * 420.0 - w * 0.5, 220.0, w, h), false, Color(1, 1, 1, 0.9))
+	draw_rect(Rect2(0, 0, 1920, 420), Color(0.06, 0.03, 0.16, 0.6))
+	_text(Vector2(0, 200), "NOBLESSE RAMPART", 130, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	_text(Vector2(0, 290), "성벽의 귀족들", 64, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	if int(t * 2.0) % 2 == 0:
+		_text(Vector2(0, 380), "Enter 로 시작", 40, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+
+
+func _draw_stages() -> void:
+	_text(Vector2(0, 120), "제 1 장", 72, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	_text(Vector2(0, 176), "출전할 스테이지를 고르십시오", 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	var n := Stages.ORDER.size()
+	for i in range(n):
+		var id: String = Stages.ORDER[i]
+		var st: Dictionary = Stages.LIST[id]
+		var open_ := Save.unlocked(id)
+		var on := i == stage_sel
+		var x := 960.0 + (i - (n - 1) * 0.5) * 560.0 - 250.0
+		var y := 280.0 - (16.0 if on else 0.0)
+		var fill := Color(0.14, 0.08, 0.3, 0.94) if open_ else Color(0.1, 0.09, 0.14, 0.94)
+		_panel(Rect2(x, y, 500, 560), fill, Color("ffd766") if on else Color("8a7ab8"), on)
+		var dim := Color.WHITE if open_ else Color(0.55, 0.55, 0.6)
+		_text(Vector2(x, y + 110), id, 96, Color("ffd766") if open_ else dim, HORIZONTAL_ALIGNMENT_CENTER, 500.0)
+		_text(Vector2(x, y + 180), st["name"], 44, dim, HORIZONTAL_ALIGNMENT_CENTER, 500.0)
+		draw_multiline_string(font, Vector2(x + 40, y + 250), st["desc"], HORIZONTAL_ALIGNMENT_LEFT, 420.0, 26, -1, dim)
+		_text(Vector2(x + 40, y + 400), "웨이브  %d" % st["waves"].size(), 28, dim)
+		_text(Vector2(x + 40, y + 440), "적  %d기  (%s)" % [Stages.enemy_count(id), ", ".join(Stages.enemy_names(id))], 26, dim)
+		if Save.is_cleared(id):
+			_text(Vector2(x, y + 520), "방어 성공", 36, Color("9be37a"), HORIZONTAL_ALIGNMENT_CENTER, 500.0)
+		elif not open_:
+			_text(Vector2(x, y + 520), "앞 스테이지를 먼저 막아야 합니다", 26, Color("ff8a8a"), HORIZONTAL_ALIGNMENT_CENTER, 500.0)
+	_text(Vector2(0, 1010), "← →  선택      Enter  편성으로      Esc  타이틀", 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+
+
+func _draw_formation() -> void:
+	var id: String = Stages.ORDER[stage_sel]
+	_text(Vector2(80, 100), "출전 편성", 64, Color("ffd766"))
+	_text(Vector2(80, 150), "%s  %s" % [id, Stages.LIST[id]["name"]], 32, Color.WHITE)
+	for i in range(5):
+		var c: Dictionary = Chars.LIST[slots[i]]
+		var on := i == row
+		var y := 200.0 + i * 112.0 + (30.0 if i >= 3 else 0.0)
+		_panel(Rect2(80, y, 760, 96), Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
+		draw_rect(Rect2(80, y, 12, 96), Color(c["main"]))
+		_text(Vector2(112, y + 40), SLOT_NAMES[i], 26, Color("ffe9a8"))
+		_text(Vector2(112, y + 80), c["name"], 40, Color.WHITE)
+		var note: String = c["buff_text"] if i == 3 else "체력 %d   공격 %.1f   속도 %d" % [int(c["hp"]), c["atk"], int(c["speed"])]
+		_text(Vector2(80, y + 78), note, 26, Color("ffe9a8") if i == 3 else Color(0.82, 0.8, 0.95), HORIZONTAL_ALIGNMENT_RIGHT, 730.0)
+		if on:
+			_text(Vector2(80, y + 40), "◀  ▶", 28, Color("ffd766"), HORIZONTAL_ALIGNMENT_RIGHT, 730.0)
+	var go := row == 5
+	_panel(Rect2(80, 820, 760, 90), Color(0.5, 0.16, 0.3, 0.96) if go else Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if go else Color("8a7ab8"), go)
+	_text(Vector2(80, 880), "출 전", 48, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 760.0)
+	if row < 5:
+		draw_multiline_string(font, Vector2(80, 960), SLOT_HELP[row], HORIZONTAL_ALIGNMENT_LEFT, 760.0, 26, -1, Color.WHITE)
+		# 고른 자리의 귀족
+		var k: String = slots[row]
+		var c: Dictionary = Chars.LIST[k]
+		if illust.has(k):
+			var tex: Texture2D = illust[k]
+			var h := 980.0
+			var w := tex.get_width() * h / tex.get_height()
+			draw_texture_rect(tex, Rect2(1180.0 - w * 0.5, 60.0, w, h), false)
+		else:
+			_text(Vector2(900, 520), "(일러스트 없음)", 36, Color(0.7, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 560.0)
+		_panel(Rect2(1500, 200, 360, 420), Color(0.14, 0.08, 0.3, 0.9), Color(c["main"]), false)
+		_text(Vector2(1524, 256), c["name"], 44, Color.WHITE)
+		_text(Vector2(1524, 310), "체력  %d" % int(c["hp"]), 28, Color.WHITE)
+		_text(Vector2(1524, 350), "공격  %.1f" % c["atk"], 28, Color.WHITE)
+		_text(Vector2(1524, 390), "속도  %d" % int(c["speed"]), 28, Color.WHITE)
+		_text(Vector2(1524, 446), "스킬", 24, Color("ffe9a8"))
+		_text(Vector2(1524, 482), "%s / %s" % [c["skill_names"][0], c["skill_names"][1]], 26, Color.WHITE)
+		_text(Vector2(1524, 530), "오의", 24, Color("ffe9a8"))
+		_text(Vector2(1524, 566), c["ult_name"], 26, Color.WHITE)
+		_text(Vector2(1524, 604), "버프: " + c["buff_text"], 22, Color("ffe9a8"))
+	_text(Vector2(0, 1050), "↑ ↓  자리 선택      ← →  귀족 바꾸기      Enter  출전      Esc  스테이지 선택", 28, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 1860.0)

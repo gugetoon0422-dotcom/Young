@@ -1,14 +1,25 @@
 extends Node2D
-## 전투 장면. 스테이지 1-1 (3웨이브) 을 처음부터 끝까지 한 판 돌린다.
+## 게임의 뼈대. 화면 흐름: 타이틀 → 스테이지 선택 → 편성 → 전투 → 결과 → 스테이지 선택
 ## 전투 화면은 640×360 도트로 그려 정수 배율(1080p 에서 3배)로 키우고, 글자 같은 UI 는 그 위에 고해상도로 얹는다.
-## 조작: A/D 이동, Space 점프(2단), J 공격(4연타), W+J 띄우기, K 스킬, Shift 대시
-## 실행 옵션(-- 뒤에): --auto 자동 플레이(검증용), --sheet 자세 모음, --shot=<파일> --shot-frame=<n> 화면 저장 후 종료
+##
+## 실행 옵션(-- 뒤에, 검증용):
+##   --screen=stages|formation  그 화면에서 시작      --stage=1-1  바로 전투 시작
+##   --auto 자동 플레이   --fullult 오의 게이지를 채우고 시작   --lead=<키> 선두 캐릭터 지정
+##   --flow 타이틀부터 1-1 클리어까지 자동으로 진행해 본다 (--auto 와 함께)
+##   --sheet 자세 모음   --shot=<파일> --shot-frame=<n> 화면 저장 후 종료
 
+var vp: SubViewport
+var hud_layer: CanvasLayer
 var world: World
+var hud: Hud
+var menus: Menus
 var font: Font
-var hud: CanvasLayer
+var illust := {}
 var args := {}
 var frames := 0
+var stage_id := ""
+var flow_t := 0.0
+var flow: Array = [[1.0, KEY_ENTER], [2.0, KEY_ENTER], [2.6, KEY_RIGHT], [3.2, KEY_DOWN], [3.4, KEY_DOWN], [3.6, KEY_DOWN], [3.8, KEY_RIGHT], [4.4, KEY_ENTER], [5.0, KEY_ENTER]]
 
 
 func _ready() -> void:
@@ -16,6 +27,11 @@ func _ready() -> void:
 		var kv := a.trim_prefix("--").split("=")
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	font = load("res://fonts/NexonLv1Gothic-Bold.otf")
+	for k in Chars.LIST.keys():
+		var path := "res://illust/%s.webp" % k
+		if ResourceLoader.exists(path):
+			illust[k] = load(path)
+	Save.load_file()
 
 	var box := SubViewportContainer.new()
 	box.size = Vector2(1920, 1080)
@@ -23,35 +39,110 @@ func _ready() -> void:
 	box.stretch_shrink = 3
 	box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(box)
-	var vp := SubViewport.new()
+	vp = SubViewport.new()
 	vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	vp.snap_2d_transforms_to_pixel = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	box.add_child(vp)
+	hud_layer = CanvasLayer.new()
+	add_child(hud_layer)
+	menus = Menus.new()
+	menus.main = self
+	menus.font = font
+	menus.illust = illust
+	hud_layer.add_child(menus)
 
-	hud = CanvasLayer.new()
-	add_child(hud)
+	if args.has("sheet") or args.has("stage"):
+		start_battle(args.get("stage", "1-1"))
+	else:
+		menus.open(args.get("screen", "title"))
+
+
+func start_battle(id: String) -> void:
+	end_battle()
+	stage_id = id
+	menus.visible = false
 	world = World.new()
 	world.main = self
 	world.args = args
+	world.stage_id = id
+	world.roster = Save.data["roster"].duplicate(true)
 	vp.add_child(world)
 	world.setup()
 	if not args.has("sheet"):
-		var h := Hud.new()
-		h.world = world
-		h.font = font
-		for k in Chars.LIST.keys():
-			var path := "res://illust/%s.webp" % k
-			if ResourceLoader.exists(path):
-				h.illust[k] = load(path)
-		hud.add_child(h)
+		hud = Hud.new()
+		hud.world = world
+		hud.font = font
+		hud.illust = illust
+		hud_layer.add_child(hud)
 
 
-func _process(_delta: float) -> void:
+func end_battle() -> void:
+	if world != null:
+		world.queue_free()
+		world = null
+	if hud != null:
+		hud.queue_free()
+		hud = null
+	for c in hud_layer.get_children():  # 남아 있는 피해 숫자 등을 치운다
+		if c is Label:
+			c.queue_free()
+
+
+func to_stages() -> void:
+	end_battle()
+	menus.visible = true
+	menus.open("stages")
+
+
+func _process(delta: float) -> void:
 	frames += 1
+	if args.has("flow"):
+		flow_t += delta
+		while flow.size() > 0 and flow[0][0] <= flow_t:
+			handle_key(flow.pop_front()[1])
+		if world != null and world.phase == "win" and world.banner_t < 97.0:
+			handle_key(KEY_ENTER)
 	if args.has("shot") and frames == int(args.get("shot-frame", "20")):
 		get_viewport().get_texture().get_image().save_png(args["shot"])
 		get_tree().quit()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	handle_key(event.physical_keycode)
+
+
+func handle_key(code: int) -> void:
+	if world == null:
+		menus.key(code)
+		return
+	var ok := code == KEY_ENTER or code == KEY_KP_ENTER
+	if world.phase == "win":
+		if ok:
+			Save.mark_cleared(stage_id)
+			to_stages()
+	elif world.phase == "lose":
+		if ok:
+			start_battle(stage_id)
+		elif code == KEY_ESCAPE:
+			to_stages()
+	elif world.paused:
+		if code == KEY_ESCAPE or ok:
+			world.paused = false
+		elif code == KEY_R:
+			start_battle(stage_id)
+		elif code == KEY_Q:
+			to_stages()
+	elif code == KEY_ESCAPE:
+		world.paused = true
+
+
+func label_at(pos: Vector2, text: String) -> void:
+	var l := _label(text, 28, Color.WHITE)
+	l.position = pos
+	hud_layer.add_child(l)
 
 
 func _label(text: String, size: int, color: Color) -> Label:
@@ -67,16 +158,10 @@ func _label(text: String, size: int, color: Color) -> Label:
 	return l
 
 
-func label_at(pos: Vector2, text: String) -> void:
-	var l := _label(text, 28, Color.WHITE)
-	l.position = pos
-	hud.add_child(l)
-
-
 func say(screen_pos: Vector2, text: String, color: Color, size: int) -> void:
 	var l := _label(text, size, color)
 	l.position = screen_pos - Vector2(size * 0.3 * text.length(), size)
-	hud.add_child(l)
+	hud_layer.add_child(l)
 	var tw := create_tween()
 	tw.tween_property(l, "position:y", l.position.y - 80.0, 0.55).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.55).set_ease(Tween.EASE_IN)

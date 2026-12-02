@@ -1,0 +1,52 @@
+class_name Save
+## 진행 저장. 사용자 폴더의 save.json 한 파일에 적는다.
+##   cleared 깬 스테이지 목록,  roster 마지막으로 쓴 전투 명단
+
+const PATH := "user://save.json"
+
+static var data := {"cleared": [], "roster": {}}
+
+
+static func load_file() -> void:
+	data = {"cleared": [], "roster": {}}
+	if FileAccess.file_exists(PATH):
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+		if parsed is Dictionary:
+			data.merge(parsed, true)
+	if not _roster_ok(data["roster"]):
+		data["roster"] = Chars.DEFAULT_ROSTER.duplicate(true)
+
+
+static func save_file() -> void:
+	var f := FileAccess.open(PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(data, "\t"))
+
+
+## 저장된 명단이 지금의 캐릭터 목록과 맞는지 (캐릭터가 바뀌었으면 기본 명단으로 돌아간다)
+static func _roster_ok(r) -> bool:
+	if not (r is Dictionary) or not r.has("party") or not r.has("buff") or not r.has("auto"):
+		return false
+	var all: Array = r["party"] + [r["buff"], r["auto"]]
+	if r["party"].size() != 3:
+		return false
+	for k in all:
+		if not Chars.LIST.has(k) or all.count(k) != 1:
+			return false
+	return true
+
+
+static func is_cleared(id: String) -> bool:
+	return data["cleared"].has(id)
+
+
+static func mark_cleared(id: String) -> void:
+	if not data["cleared"].has(id):
+		data["cleared"].append(id)
+	save_file()
+
+
+## 첫 스테이지이거나 바로 앞 스테이지를 깼으면 열린다
+static func unlocked(id: String) -> bool:
+	var i := Stages.ORDER.find(id)
+	return i <= 0 or is_cleared(Stages.ORDER[i - 1])
