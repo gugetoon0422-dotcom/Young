@@ -93,7 +93,13 @@ func _init() -> void:
 		var fresh := AnimationLibrary.new()
 		fresh.add_animation("RESET", reset)
 		ResourceSaver.save(fresh, lib_path)
-	ap.add_animation_library("", load(lib_path))
+	# 기본 자세(RESET)만은 새 뼈 위치에 맞게 매번 새로 넣는다. 다른 동작은 건드리지 않는다
+	var lib: AnimationLibrary = load(lib_path)
+	if lib.has_animation("RESET"):
+		lib.remove_animation("RESET")
+	lib.add_animation("RESET", reset)
+	ResourceSaver.save(lib, lib_path)
+	ap.add_animation_library("", lib)
 	var packed := PackedScene.new()
 	packed.pack(root)
 	print("저장: ", out, " → ", ResourceSaver.save(packed, out))
