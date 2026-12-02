@@ -90,13 +90,15 @@ func _ready() -> void:
 	add_child(full)
 	var scene_path := "res://rigs/%s.tscn" % key
 	if ResourceLoader.exists(scene_path):
-		scene = load(scene_path).instantiate()
-		scene.visible = false
-		add_child(scene)
-		ap = scene.get_node_or_null("Anim")
-		var ref := scene.get_node_or_null("Ref")
-		if ref:
-			ref.visible = false  # 따라 그리기용 참고 그림은 게임에서 숨긴다
+		var packed = load(scene_path)  # 장면이 지워진 그림을 가리키는 등으로 읽히지 않으면 건너뛰고 코드 동작으로 보여 준다
+		if packed is PackedScene:
+			scene = packed.instantiate()
+			scene.visible = false
+			add_child(scene)
+			ap = scene.get_node_or_null("Anim")
+			var ref := scene.get_node_or_null("Ref")
+			if ref:
+				ref.visible = false  # 따라 그리기용 참고 그림은 게임에서 숨긴다
 	apply()
 
 
@@ -122,7 +124,7 @@ func update_sway(delta: float, vel: Vector2) -> void:
 	var local_vx := vel.x * facing
 	var i := 0
 	for k in sway.keys():
-		var c: Array = CHAIN.get(k, CHAIN_DEFAULT)
+		var c: Array = load_def(key).get("chain", {}).get(k, CHAIN.get(k, CHAIN_DEFAULT))  # 캐릭터의 parts.json 에 "chain" 값이 있으면 그것이 우선
 		var target := clampf(-local_vx * c[0] - vel.y * c[1], -c[3], c[3] * 0.6)
 		target += sin(clock * 2.4 + i * 0.9) * (2.0 + i * 0.4)  # 가만히 있어도 살짝 일렁인다
 		var acc: float = (target - sway[k]) * c[2] - sway_v[k] * 8.0
@@ -151,6 +153,9 @@ func apply() -> void:
 				world_rot = parent_rot - deg_to_rad(pose[b])
 			"chain":
 				world_rot = -deg_to_rad(sway.get(b, 0.0))  # 부모가 어떻게 기울든 아래로 늘어지고, 흔들림만 더한다
+				var cc: Array = load_def(key).get("chain", {}).get(b, [])
+				if cc.size() > 4 and cc[4] > 0.0:  # 다섯째 값이 1 이면 부모(예: 머리)의 기울기를 그대로 따라간다. 머리 전체를 덮는 한 장짜리 머리카락용
+					world_rot += parent_rot
 		rot[b] = world_rot
 		var local := Transform2D(world_rot - parent_rot, pos)
 		xf[b] = local if parent == "" else xf[parent] * local
