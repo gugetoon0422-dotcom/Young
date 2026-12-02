@@ -75,6 +75,24 @@ func start(id: String, done: Callable) -> bool:
 	return true
 
 
+## 기록에 나오는 장면 이름들(순서대로). res://story/index.txt 에 적힌 것
+static func scene_list() -> Array:
+	var out: Array = []
+	for raw in FileAccess.get_file_as_string("res://story/index.txt").split("\n"):
+		var line := raw.strip_edges()
+		if line != "" and not line.begins_with("#") and FileAccess.file_exists("res://story/%s.txt" % line):
+			out.append(line)
+	return out
+
+
+## 장면의 제목(대본의 @title 줄). 없으면 장면 이름
+static func title_of(id: String) -> String:
+	for raw in FileAccess.get_file_as_string("res://story/%s.txt" % id).split("\n"):
+		if raw.strip_edges().begins_with("@title "):
+			return raw.strip_edges().substr(7).strip_edges()
+	return id
+
+
 ## 다음 대사나 선택지가 나올 때까지 지시문을 실행한다
 func _run() -> void:
 	text = ""

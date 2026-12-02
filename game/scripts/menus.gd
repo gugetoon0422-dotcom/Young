@@ -16,6 +16,7 @@ const MANSION := [
 	["출정", "스테이지를 골라 전장으로 나선다.", true],
 	["귀족 관리", "레벨과 스테이터스를 살핀다.", true],
 	["영지", "성문과 방어 시설을 강화한다.", true],
+	["기록", "지나간 이야기를 다시 본다.", true],
 	["타이틀로", "", true],
 ]
 
@@ -30,6 +31,7 @@ var mansion_sel := 0
 var noble_i := 0             # 귀족 관리에서 보고 있는 귀족
 var stat_i := 0              # 고른 스테이터스 줄
 var domain_i := 0            # 영지에서 고른 시설
+var record_i := 0            # 기록에서 고른 장면
 var slot_i := 0              # 장비 화면에서 고른 자리
 var item_i := 0              # 장비 화면에서 고른 장비
 var in_list := false         # 장비 화면: 자리를 고르는 중(false)인지 장비를 고르는 중(true)인지
@@ -76,7 +78,7 @@ func key(code: int) -> void:
 			elif down:
 				mansion_sel = (mansion_sel + 1) % MANSION.size()
 			elif ok and MANSION[mansion_sel][2]:
-				open(["stages", "nobles", "domain", "title"][mansion_sel])
+				open(["stages", "nobles", "domain", "record", "title"][mansion_sel])
 			elif back:
 				open("title")
 		"nobles":
@@ -142,6 +144,16 @@ func key(code: int) -> void:
 						_equip_say("금화가 %d 모자랍니다." % (c - int(Save.data["gold"])))
 				elif back or left:
 					in_list = false
+		"record":
+			var scenes := Dialogue.scene_list()
+			if up and scenes.size() > 0:
+				record_i = (record_i + scenes.size() - 1) % scenes.size()
+			elif down and scenes.size() > 0:
+				record_i = (record_i + 1) % scenes.size()
+			elif ok and scenes.size() > 0 and Save.data["seen"].has(scenes[record_i]):
+				main.play_scene(scenes[record_i], func() -> void: main.to_menu("record"), true)
+			elif back:
+				open("mansion")
 		"domain":
 			if up:
 				domain_i = (domain_i + Domain.LIST.size() - 1) % Domain.LIST.size()
@@ -223,6 +235,8 @@ func _draw() -> void:
 			_draw_nobles()
 		"equip":
 			_draw_equip()
+		"record":
+			_draw_record()
 		"domain":
 			_draw_domain()
 		"stages":
@@ -390,6 +404,56 @@ func _draw_equip() -> void:
 		_text(Vector2(80, 1050), "↑ ↓  장비 선택      Enter  채우기      R  강화      Esc  자리 선택으로", 28, Color.WHITE)
 	else:
 		_text(Vector2(80, 1050), "← →  귀족      ↑ ↓  자리      Enter  장비 고르기      Backspace  벗기기      Esc  귀족 관리", 28, Color.WHITE)
+
+
+func _draw_record() -> void:
+	var scenes := Dialogue.scene_list()
+	var seen: Array = Save.data["seen"]
+	record_i = clampi(record_i, 0, maxi(0, scenes.size() - 1))
+	_text(Vector2(80, 100), "기록", 64, Color("ffd766"))
+	_text(Vector2(80, 150), "지나간 이야기를 다시 볼 수 있습니다. 아직 보지 못한 이야기는 가려져 있습니다.", 28, Color.WHITE)
+	# 왼쪽: 이야기 목록 (고른 줄이 보이도록 9줄씩)
+	var first := clampi(record_i - 4, 0, maxi(0, scenes.size() - 9))
+	for n in range(first, mini(scenes.size(), first + 9)):
+		var known: bool = seen.has(scenes[n])
+		var on := n == record_i
+		var y := 190.0 + (n - first) * 92.0
+		_panel(Rect2(80, y, 1100, 80), Color(0.5, 0.16, 0.3, 0.96) if on and known else Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
+		_text(Vector2(110, y + 52), "%02d" % (n + 1), 28, Color("ffe9a8") if known else Color(0.5, 0.5, 0.58))
+		_text(Vector2(180, y + 54), Dialogue.title_of(scenes[n]) if known else "？？？", 34, Color.WHITE if known else Color(0.5, 0.5, 0.58))
+		if on and known:
+			_text(Vector2(80, y + 52), "Enter 다시 보기", 24, Color("ffe9a8"), HORIZONTAL_ALIGNMENT_RIGHT, 1070.0)
+	if scenes.is_empty():
+		_text(Vector2(80, 260), "아직 기록된 이야기가 없습니다.", 30, Color(0.7, 0.7, 0.8))
+	# 오른쪽: 지금까지의 발자취
+	var known_n := 0
+	for id in scenes:
+		if seen.has(id):
+			known_n += 1
+	var cleared := 0
+	for id in Stages.ORDER:
+		if Save.is_cleared(id):
+			cleared += 1
+	var top_lv := 1
+	for k in Chars.LIST.keys():
+		top_lv = maxi(top_lv, int(Save.char_data(k)["lv"]))
+	var built := 0
+	for f in Domain.LIST:
+		built += Domain.lv(f["id"])
+	_panel(Rect2(1240, 190, 600, 440), Color(0.14, 0.08, 0.3, 0.94), Color("8a7ab8"), false)
+	_text(Vector2(1270, 244), "발자취", 34, Color("ffd766"))
+	var rows := [
+		["본 이야기", "%d / %d" % [known_n, scenes.size()]],
+		["막아 낸 스테이지", "%d / %d" % [cleared, Stages.ORDER.size()]],
+		["가장 높은 레벨", "Lv.%d" % top_lv],
+		["영지 강화", "%d / %d 단계" % [built, Domain.LIST.size() * Domain.MAX_LV]],
+		["가진 장비", "%d 개" % Save.data["items"].size()],
+		["금화", "%d" % int(Save.data["gold"])],
+	]
+	for i in range(rows.size()):
+		_text(Vector2(1270, 304 + i * 54), rows[i][0], 28, Color(0.86, 0.84, 0.96))
+		_text(Vector2(1240, 304 + i * 54), rows[i][1], 30, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 570.0)
+	_text(Vector2(80, 1050), "↑ ↓  선택      Enter  다시 보기      Esc  저택", 28, Color.WHITE)
 
 
 func _draw_domain() -> void:
