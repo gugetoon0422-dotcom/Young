@@ -181,8 +181,9 @@ def main():
         if not os.path.isdir(os.path.join(ART, k)):
             err(f'{k}: game/art/{k}/ 가 없음')
             continue
-        n = check_character(k, sizes, rig)
-        print(f'  --  {k}: {n}색')
+        if any(f.endswith('.png') for f in os.listdir(os.path.join(ART, k))):  # 예전 640 부위가 남아 있을 때만
+            n = check_character(k, sizes, rig)
+            print(f'  --  {k}: {n}색')
         if os.path.exists(os.path.join(ART, k, '960', 'parts.json')):
             check_960(k)
     check_engine()
