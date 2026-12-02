@@ -64,7 +64,7 @@ func key(code: int) -> void:
 	match screen:
 		"title":
 			if ok:
-				open("mansion")
+				main.enter_mansion()
 		"mansion":
 			if up:
 				mansion_sel = (mansion_sel + MANSION.size() - 1) % MANSION.size()
@@ -126,7 +126,7 @@ func key(code: int) -> void:
 			elif ok and row == 5:
 				Save.data["roster"] = {"party": [slots[0], slots[1], slots[2]], "buff": slots[3], "auto": slots[4]}
 				Save.save_file()
-				main.start_battle(Stages.ORDER[stage_sel])
+				main.go_battle(Stages.ORDER[stage_sel])
 			elif ok:
 				row = 5
 			elif back:

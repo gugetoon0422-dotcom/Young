@@ -1,11 +1,12 @@
 extends Node2D
 ## 게임의 뼈대. 화면 흐름: 타이틀 → 영주의 저택 → (출정) 스테이지 선택 → 편성 → 전투 → 결과 → 스테이지 선택 또는 저택
-## 전투 화면은 960×540 도트로 그려 정수 배율(1080p 에서 2배, 4K 에서 4배)로 키우고, 글자 같은 UI 는 그 위에 고해상도로 얹는다.
+## 전투 화면은 1920×1080 도트로 그리고, 글자 같은 UI 와 대화 화면은 그 위에 고해상도로 얹는다.
 ##
 ## 실행 옵션(-- 뒤에, 검증용):
 ##   --screen=mansion|nobles|domain|stages|formation  그 화면에서 시작      --stage=1-1  바로 전투 시작
 ##   --auto 자동 플레이   --fullult 오의 게이지를 채우고 시작   --lead=<키> 선두 캐릭터 지정
 ##   --flow 타이틀부터 1-1 클리어까지 자동으로 진행해 본다 (--auto 와 함께)
+##   --scene=<대본 이름> 그 대화 장면부터 시작 (예: --scene=prologue)   --press=60:enter,120:down 그 프레임에 키 입력
 ##   --sheet=enemies 적 종류 모음   --spawn=archer,shield 그 적들만 내보냄
 ##   --sheet 자세 모음   --shot=<파일> --shot-frame=<n> 화면 저장 후 종료
 
@@ -14,6 +15,7 @@ var hud_layer: CanvasLayer
 var world: World
 var hud: Hud
 var menus: Menus
+var dialogue: Dialogue
 var font: Font
 var illust := {}
 var args := {}
@@ -52,11 +54,46 @@ func _ready() -> void:
 	menus.font = font
 	menus.illust = illust
 	hud_layer.add_child(menus)
+	dialogue = Dialogue.new()
+	dialogue.main = self
+	dialogue.font = font
+	dialogue.font_light = load("res://fonts/NexonLv1Gothic-Regular.otf")
+	dialogue.illust = illust
+	dialogue.visible = false
+	hud_layer.add_child(dialogue)
 
-	if args.has("sheet") or args.has("stage"):
+	if args.has("scene"):
+		play_scene(args["scene"], func() -> void: to_menu("mansion"), true)
+	elif args.has("sheet") or args.has("stage"):
 		start_battle(args.get("stage", "1-1"))
 	else:
 		menus.open(args.get("screen", "title"))
+
+
+## 대화 장면을 보여 주고, 끝나면 done 을 부른다. 이미 본 장면은 건너뛴다(again 이면 다시 본다)
+func play_scene(id: String, done: Callable, again := false) -> void:
+	var seen: Array = Save.data["seen"]
+	if id == "" or (seen.has(id) and not again) or args.has("flow"):
+		done.call()
+		return
+	menus.visible = false
+	var after := func() -> void:
+		if not seen.has(id):
+			seen.append(id)
+			Save.save_file()
+		done.call()
+	if not dialogue.start(id, after):
+		done.call()  # 대본 파일이 아직 없으면 그냥 넘어간다
+
+
+## 타이틀에서 저택으로: 처음이면 프롤로그를 먼저 본다
+func enter_mansion() -> void:
+	play_scene("prologue", func() -> void: to_menu("mansion"))
+
+
+## 편성을 마치고 출전: 스테이지의 전투 전 대화가 있으면 먼저 본다
+func go_battle(id: String) -> void:
+	play_scene(Stages.LIST[id].get("intro", ""), func() -> void: start_battle(id))
 
 
 func start_battle(id: String) -> void:
@@ -111,6 +148,11 @@ func _process(delta: float) -> void:
 			handle_key(flow.pop_front()[1])
 		if world != null and world.phase == "win" and world.banner_t < 97.0:
 			handle_key(KEY_ENTER)
+	if args.has("press"):  # 검증용: --press=60:enter,120:down  그 프레임에 그 키를 누른다
+		for item in args["press"].split(","):
+			var fk: PackedStringArray = item.split(":")
+			if int(fk[0]) == frames:
+				handle_key({"enter": KEY_ENTER, "up": KEY_UP, "down": KEY_DOWN, "left": KEY_LEFT, "right": KEY_RIGHT, "esc": KEY_ESCAPE, "b": KEY_B}.get(fk[1], KEY_ENTER))
 	if args.has("shot") and frames == int(args.get("shot-frame", "20")):
 		get_viewport().get_texture().get_image().save_png(args["shot"])
 		get_tree().quit()
@@ -123,13 +165,19 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func handle_key(code: int) -> void:
+	if dialogue.active:
+		dialogue.key(code)
+		return
 	if world == null:
 		menus.key(code)
 		return
 	var ok := code == KEY_ENTER or code == KEY_KP_ENTER
 	if world.phase == "win":
-		if ok or code == KEY_H:
-			to_menu("stages" if ok else "mansion")
+		if ok or code == KEY_H:  # 전투 뒤 대화가 있으면 보고 나서 돌아간다
+			var dest := "stages" if ok else "mansion"
+			var outro: String = Stages.LIST[stage_id].get("outro", "")
+			end_battle()
+			play_scene(outro, func() -> void: to_menu(dest))
 	elif world.phase == "lose":
 		if ok:
 			start_battle(stage_id)
