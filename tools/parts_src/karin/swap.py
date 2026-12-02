@@ -9,7 +9,8 @@
 가장 많이 나온 색을 그 도트의 색으로 쓴다. 그래서 새 색이 생기지 않고 1도트 선이 끊기지 않는다.
 
   skirt_run_a / skirt_run_b   달리기 0~2장(뒤로 크게 날림) / 3~4장(모였다 처짐)
-  drape_run_a / drape_run_b   드레이프도 같은 박자로
+  drape_run_a / drape_run_b   드레이프도 같은 박자로 (drape_run_<n> 이 없는 캐릭터용 예비)
+  drape_run_0 ~ drape_run_4   달리기 한 걸음 5장. 자락 전체가 일렁이고 물결이 허리에서 밑단으로 흐른다
   torso_front                 가로 베기 마무리: 가슴이 정면으로 더 보이게 돌린 몸통
   arm_lower_fore              화면 앞쪽으로 뻗어 짧아 보이는 아래팔, 주먹이 크게
   weapon_fore                 화면 앞쪽을 향해 짧아 보이는 검, 날 끝이 밝게
@@ -25,7 +26,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
 OUT = os.path.join(ROOT, 'game', 'art', 'karin', '1080')
 Z = 8          # 한 도트를 몇 × 몇 점으로 나눠 볼지
-SWAPS = ('skirt_run_a', 'skirt_run_b', 'drape_run_a', 'drape_run_b', 'torso_front', 'arm_lower_fore', 'weapon_fore')
+RUN_FRAMES = 5
+SWAPS = ('skirt_run_a', 'skirt_run_b', 'drape_run_a', 'drape_run_b', 'torso_front', 'arm_lower_fore', 'weapon_fore') + \
+    tuple(f'drape_run_{i}' for i in range(RUN_FRAMES))
 
 
 def load(name, spec):
@@ -78,6 +81,30 @@ def bend(anchor, theta, length, power, sx=1.0, sy=1.0, hem=0.0, period=40.0, pha
         r = np.clip(d / length, 0, 1) ** 3        # 위쪽은 그대로, 밑단으로 갈수록
         d = d * (1 + hem * r * np.sin(2 * math.pi * u / period + phase))
         return ax + u / sx, ay + d / sy
+    return inv
+
+
+def flutter(anchor, length, phi, theta=50.0, swing=8.0, power=0.95, front=0.62, back=0.95, sy=0.94,
+            amp=6.0, lam=62.0, hem=0.06, period=30.0):
+    """달리는 동안 자락 전체가 일렁이는 천. phi = 한 걸음 안의 위치(0~1, 1 은 0 과 같다).
+    - 물결이 허리에서 밑단 쪽으로 흐른다(phi 가 커지면 물마루가 아래로 내려간다). 허리 쪽도 조금 움직인다.
+    - 뒤로 날리는 각도는 한 걸음에 한 번 오르내린다(체공 때 가장 크게).
+    - 앞자락(관절보다 앞쪽)은 바람에 밀려 front 비율로 모인다. 그래서 다리 앞을 덮지 않는다."""
+    ax, ay = anchor
+    tmax = math.radians(theta + swing * math.cos(2 * math.pi * (phi - 0.2)))
+
+    def inv(X, Y):
+        dx, dy = X - ax, Y - ay
+        u, d = dx.copy(), dy.copy()
+        for _ in range(12):
+            t = tmax * np.clip(d / length, 0, 1) ** power
+            c, s = np.cos(t), np.sin(t)
+            u, d = dx * c + dy * s, -dx * s + dy * c
+        r = np.clip(d / length, 0, 1)
+        u = u - amp * (0.3 + 0.7 * r) * np.sin(2 * math.pi * (d / lam - phi))
+        d = d * (1 + hem * r ** 3 * np.sin(2 * math.pi * (u / period - phi)))
+        u = np.where(u > 0, u / front, u / back)
+        return ax + u, ay + d / sy
     return inv
 
 
@@ -135,6 +162,9 @@ def main():
     top = (0, 0)
     made['drape_run_a'] = warp(a, pv, bend(top, 56, 108, 1.25, sx=0.92, sy=0.94, hem=0.07, period=30))
     made['drape_run_b'] = warp(a, pv, bend(top, 20, 108, 1.5, sx=0.84, hem=0.05, period=26, phase=1.5))
+    # 한 걸음 5장(0 발이 떨어짐 / 1 체공 / 2 착지 / 3 몸이 발 위를 지남 / 4 박차기), 4 다음은 다시 0
+    for i in range(RUN_FRAMES):
+        made[f'drape_run_{i}'] = warp(a, pv, flutter(top, 108, i / RUN_FRAMES))
 
     # 몸통: 가운데 능선을 기준으로 먼 쪽(오른쪽) 가슴을 넓히고 가까운 쪽을 조금 줄여 정면에 가깝게
     a, pv = load('torso', spec)
@@ -175,7 +205,7 @@ def main():
     w = tint(w, np.broadcast_to(rows > guard + short * 0.55, w.shape[:2]), (255, 246, 236), 0.45, pal)
     made['weapon_fore'] = (w, wp)
 
-    for k in ('drape_run_a', 'drape_run_b'):
+    for k in [k for k in made if k.startswith('drape_run')]:
         made[k] = (edge_dark(made[k][0], pal), made[k][1])
     for k, (img, p) in made.items():
         Image.fromarray(img).save(os.path.join(OUT, k + '.png'))
