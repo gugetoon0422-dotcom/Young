@@ -2,6 +2,7 @@ class_name Hud
 extends Node2D
 ## 전투 UI. 도트 화면 위에 고해상도(1920×1080)로 그린다.
 
+var show_keys := false       # 일시 정지 중에 조작 안내를 펼쳤는지
 var world: World
 var font: Font
 var illust := {}   # 컷인에 쓰는 일러스트 (캐릭터 키 → 그림)
@@ -137,12 +138,26 @@ func _draw() -> void:
 		_text(Vector2(0, 910), "Enter  스테이지 선택      H  저택으로 복귀", 36, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	elif world.phase == "lose":
 		_text(Vector2(0, 640), "Enter  다시 도전      Esc  스테이지 선택      H  저택으로 복귀", 36, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
-	if world.paused:
+	if world.tip_t > 0.0 and world.phase == "fight" and not world.paused:  # 전투 도움말
+		var al := clampf(minf(world.tip_t, 7.0 - world.tip_t) * 3.0, 0.0, 1.0)
+		draw_rect(Rect2(260, 930, 1400, 78), Color(0.08, 0.04, 0.2, 0.88 * al))
+		draw_rect(Rect2(260, 930, 1400, 78), Color(1.0, 0.84, 0.4, al), false, 3.0)
+		draw_rect(Rect2(260, 930, 10, 78), Color(1.0, 0.84, 0.4, al))
+		draw_multiline_string(font, Vector2(292, 962), world.tip, HORIZONTAL_ALIGNMENT_LEFT, 1340.0, 24, 2, Color(1, 1, 1, al))
+	if world.paused and show_keys:  # 일시 정지 중의 조작 안내
+		draw_rect(Rect2(0, 0, 1920, 1080), Color(0.04, 0.02, 0.12, 0.92))
+		_text(Vector2(0, 150), "조작 안내", 72, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+		for i in range(Opt.KEYS.size()):
+			_text(Vector2(460, 250.0 + i * 62.0), Opt.KEYS[i][0], 34, Color.WHITE)
+			_text(Vector2(460, 250.0 + i * 62.0), Opt.KEYS[i][1], 34, Color("ffe9a8"), HORIZONTAL_ALIGNMENT_RIGHT, 1000.0)
+		_text(Vector2(0, 1000), "C 또는 Esc  닫기", 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	elif world.paused:
 		draw_rect(Rect2(0, 0, 1920, 1080), Color(0.04, 0.02, 0.12, 0.78))
 		_text(Vector2(0, 430), "일시 정지", 96, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 		_text(Vector2(0, 540), "Esc / Enter  계속", 38, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 		_text(Vector2(0, 600), "R  이 스테이지 다시 시작", 38, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 		_text(Vector2(0, 660), "Q  스테이지 선택으로      H  저택으로 복귀", 38, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+		_text(Vector2(0, 720), "C  조작 안내      O  설정", 38, Color("ffe9a8"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	if not world.cutin.is_empty():
 		_cutin()
 

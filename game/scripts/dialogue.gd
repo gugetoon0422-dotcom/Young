@@ -160,7 +160,7 @@ func _process(delta: float) -> void:
 	t += delta
 	skip_ask -= delta
 	toast_t -= delta
-	shown += SPEED * delta
+	shown += SPEED * float(Opt.value("text")) * delta
 	# Ctrl 을 누르고 있으면 빨리 넘긴다(선택지에서는 멈춘다)
 	if Input.is_key_pressed(KEY_CTRL) and choices.is_empty() and not show_history and int(t * 14.0) != int((t - delta) * 14.0):
 		_run()

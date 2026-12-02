@@ -33,6 +33,10 @@ var noble_i := 0             # 귀족 관리에서 보고 있는 귀족
 var stat_i := 0              # 고른 스테이터스 줄
 var domain_i := 0            # 영지에서 고른 시설
 var record_i := 0            # 기록에서 고른 장면
+var title_i := 0             # 타이틀에서 고른 항목
+var opt_i := 0               # 설정에서 고른 항목
+var opt_msg_t := 0.0
+const TITLE := ["시작", "설정", "조작 안내", "끝내기"]
 var bond_i := 0              # 교류에서 고른 귀족
 var bond_msg := ""
 var bond_msg_t := 0.0
@@ -77,8 +81,40 @@ func key(code: int) -> void:
 	var back := code == KEY_ESCAPE
 	match screen:
 		"title":
-			if ok:
-				main.enter_mansion()
+			if up:
+				title_i = (title_i + TITLE.size() - 1) % TITLE.size()
+			elif down:
+				title_i = (title_i + 1) % TITLE.size()
+			elif ok:
+				match title_i:
+					0:
+						main.enter_mansion()
+					1:
+						open("settings")
+					2:
+						open("keys")
+					3:
+						get_tree().quit()
+		"settings":
+			var it: Dictionary = Opt.ITEMS[opt_i]
+			if up:
+				opt_i = (opt_i + Opt.ITEMS.size() - 1) % Opt.ITEMS.size()
+			elif down:
+				opt_i = (opt_i + 1) % Opt.ITEMS.size()
+			elif (left or right or ok) and it["choices"].size() > 0:
+				Opt.step(it["id"], -1 if left else 1)
+			elif ok and it["id"] == "reset_tips":
+				Save.data["tips_seen"] = []
+				Save.save_file()
+				opt_msg_t = 2.4
+			elif back:
+				if main.world != null:  # 전투의 일시 정지에서 열었으면 그리로 돌아간다
+					visible = false
+				else:
+					open("title")
+		"keys":
+			if back or ok:
+				open("title")
 		"mansion":
 			if up:
 				mansion_sel = (mansion_sel + MANSION.size() - 1) % MANSION.size()
@@ -257,6 +293,10 @@ func _draw() -> void:
 	match screen:
 		"title":
 			_draw_title()
+		"settings":
+			_draw_settings()
+		"keys":
+			_draw_keys()
 		"mansion":
 			_draw_mansion()
 		"nobles":
@@ -285,8 +325,46 @@ func _draw_title() -> void:
 	draw_rect(Rect2(0, 0, 1920, 420), Color(0.06, 0.03, 0.16, 0.6))
 	_text(Vector2(0, 200), "NOBLESSE RAMPART", 130, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	_text(Vector2(0, 290), "성벽의 귀족들", 64, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
-	if int(t * 2.0) % 2 == 0:
-		_text(Vector2(0, 380), "Enter 로 시작", 40, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	draw_rect(Rect2(660, 520, 600, 430), Color(0.06, 0.03, 0.16, 0.72))  # 메뉴가 일러스트에 묻히지 않게 뒤를 어둡게
+	for i in range(TITLE.size()):
+		var on := i == title_i
+		var y := 560.0 + i * 96.0
+		_panel(Rect2(710, y, 500, 78), Color(0.5, 0.16, 0.3, 0.96) if on else Color(0.1, 0.05, 0.22, 0.86), Color("ffd766") if on else Color("8a7ab8"), on)
+		_text(Vector2(710, y + 54), TITLE[i], 40, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 500.0)
+	_text(Vector2(0, 1040), "↑ ↓  선택      Enter  결정", 28, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+
+
+func _draw_settings() -> void:
+	_text(Vector2(80, 100), "설정", 64, Color("ffd766"))
+	for i in range(Opt.ITEMS.size()):
+		var it: Dictionary = Opt.ITEMS[i]
+		var on := i == opt_i
+		var y := 190.0 + i * 130.0
+		_panel(Rect2(80, y, 1760, 112), Color(0.5, 0.16, 0.3, 0.96) if on else Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
+		_text(Vector2(116, y + 54), it["name"], 40, Color.WHITE)
+		_text(Vector2(116, y + 92), it["desc"], 24, Color(0.86, 0.84, 0.96))
+		if it["choices"].size() > 0:
+			var label: String = it["choices"][Opt.index(it["id"])][1]
+			_text(Vector2(80, y + 70), ("◀   %s   ▶" % label) if on else label, 38, Color("ffe9a8"), HORIZONTAL_ALIGNMENT_RIGHT, 1720.0)
+		elif on:
+			_text(Vector2(80, y + 70), "Enter 실행", 34, Color("ffe9a8"), HORIZONTAL_ALIGNMENT_RIGHT, 1720.0)
+	opt_msg_t -= get_process_delta_time()
+	if opt_msg_t > 0.0:
+		_text(Vector2(0, 900), "도움말이 처음부터 다시 나옵니다.", 34, Color("9be37a"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	_text(Vector2(80, 960), "소리는 아직 게임에 없어 음량 설정은 넣지 않았습니다.", 24, Color(0.7, 0.7, 0.8))
+	_text(Vector2(80, 1050), "↑ ↓  항목      ← →  바꾸기      Esc  돌아가기", 28, Color.WHITE)
+
+
+func _draw_keys() -> void:
+	_text(Vector2(80, 100), "조작 안내", 64, Color("ffd766"))
+	for i in range(Opt.KEYS.size()):
+		var y := 180.0 + i * 70.0
+		_panel(Rect2(80, y, 1300, 60), Color(0.14, 0.08, 0.3, 0.94), Color("8a7ab8"), false)
+		_text(Vector2(110, y + 42), Opt.KEYS[i][0], 32, Color.WHITE)
+		_text(Vector2(80, y + 42), Opt.KEYS[i][1], 32, Color("ffe9a8"), HORIZONTAL_ALIGNMENT_RIGHT, 1270.0)
+	_panel(Rect2(1420, 180, 420, 300), Color(0.14, 0.08, 0.3, 0.94), Color("8a7ab8"), false)
+	draw_multiline_string(font, Vector2(1446, 226), "메뉴와 대화\n\n↑ ↓ ← →  고르기\nEnter  결정 · 다음 대사\nEsc  돌아가기\nCtrl  대사 빨리 넘기기\nB  지난 대사", HORIZONTAL_ALIGNMENT_LEFT, 380.0, 26, -1, Color.WHITE)
+	_text(Vector2(80, 1050), "Esc  돌아가기", 28, Color.WHITE)
 
 
 func _draw_mansion() -> void:
