@@ -10,7 +10,7 @@
 
 나눔
   - head   = 민머리 얼굴 + 머리 윗부분 머리카락(두피를 덮는 부분은 얼굴 앞, 나머지는 얼굴 뒤). 목은 칼라 위까지.
-  - hair_1~3 = 턱 아래로 늘어진 머리카락을 세 토막으로 (hair1~3 사슬 뼈). 토막끼리 26px 겹치고 관절은 겹친 곳 한가운데.
+  - hair_1~3 = 턱 아래로 늘어진 머리카락을 세 토막으로 (hair1~3 사슬 뼈). 토막끼리 26px 겹친다. 관절은 머리 옆으로 늘어진 뒷머리 가닥의 가운데 선 위.
   - torso  = 허리 위 가슴 갑옷(가슴판 아래 V 끝 포함), skirt = 허리 갑옷 + 주름치마.
   - arm_upper/arm_lower = 팔 B(가까운 팔, 무기 든 팔), arm_upper_far/arm_lower_far = 팔 A(먼 팔).
     3/4 오른쪽을 보는 자세에서 팔 A 는 어깨 갑옷이 왼쪽으로 벌어지고 브로치가 가슴 쪽을 향해 먼 팔(왼쪽) 자리에 맞다.
@@ -45,7 +45,8 @@ NECK = (613, 262)                 # 목 관절 (민머리 칸 좌표)
 SKULL_BROW, SKULL_EAR_X, SKULL_EAR_Y = 158, 600, 218   # 두피: 눈썹 위, 그리고 귀 뒤
 HAIR_CUT = 150                    # 이 줄 위의 머리카락은 머리 그림에, 아래는 사슬로
 HAIR_BANDS = [(140, 238), (212, 322), (296, 400)]       # 사슬 토막 (위, 아래). 26px 씩 겹쳐 흔들어도 틈이 덜 보인다
-HAIR_X = 190                      # 사슬 관절의 가로 위치: 보이는 뒷머리 덩어리(x 110~243)의 가운데
+HAIR_JOINTS = [(174, 145), (170, 225), (160, 309)]    # 사슬 관절: 머리 옆으로 늘어진 뒷머리 가닥의 가운데 선을 따라
+                                                      # (첫 관절 = 뒷머리가 머리에서 떨어지는 곳, 나머지 = 토막이 겹친 곳 한가운데)
 TORSO_CUT = 214                   # 몸통/치마를 나누는 줄
 TORSO_V = [(1030, 214), (1096, 214), (1070, 278)]       # 가슴판 아래 V 끝 (몸통에 넣는다)
 WAIST = (1044, 212)               # 몸통 관절
@@ -156,8 +157,7 @@ def build(a):
     P = {}
     P['head'] = (head, neck, COLLAR, 'head')
     for k, (y0, _) in enumerate(HAIR_BANDS, 1):
-        joint_y = (HAIR_BANDS[k - 2][1] + y0) // 2 if k > 1 else HAIR_CUT - 5    # 겹친 부분 한가운데
-        P[f'hair_{k}'] = (bands[k - 1], (HAIR_X, joint_y), None, f'hair{k}')
+        P[f'hair_{k}'] = (bands[k - 1], HAIR_JOINTS[k - 1], None, f'hair{k}')
     P['torso'] = (torso, WAIST, WAIST, 'torso')
     P['skirt'] = (skirt, PELVIS, PELVIS, 'skirt')
     P['drape'] = (cell(a, 1, 2), DRAPE_TOP, DRAPE_AT, 'drape')
