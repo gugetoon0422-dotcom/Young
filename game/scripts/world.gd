@@ -55,6 +55,7 @@ var assists: Array = []      # 연계 교대로 마무리 일격을 치는 중�
 var tag_cd := 0.0
 var tag_max := 6.0
 var archer_t := 1.0          # 궁수대의 다음 화살까지 남은 시간
+var save_used := false       # 버프의 "한 번 버팀"을 이미 썼는지
 var shots: Array = []        # 날아가는 적의 화살 {pos, dir, dmg, gate, life}
 var chain_t := 0.0           # 연계 교대 버프 남은 시간
 var cutin := {}              # 오의 컷인: {t, dur, p}
@@ -71,7 +72,7 @@ func setup() -> void:
 		stage["waves"] = [one]
 	wave_count = stage["waves"].size()
 	if args.has("lead") and Chars.LIST.has(args["lead"]):  # 검증용: 선두 캐릭터를 바꿔서 시작 (--lead=isol)
-		var keys: Array = ["adel", "isol", "sera", "brun", "karin"]
+		var keys: Array = ["adel", "karin", "lia", "elli", "rosetta", "isol"]
 		keys.erase(args["lead"])
 		roster = {"party": [args["lead"], keys[0], keys[1]], "buff": keys[2], "auto": keys[3]}
 	buff = {}  # 버프 캐릭터의 "지원" 스테이터스만큼 효과가 커진다
@@ -390,7 +391,7 @@ func on_hurt(p: Player, dmg: float) -> void:
 
 ## 공격력 배율: 캐릭터 고유 × 버프 캐릭터 × 연계 교대
 func atk_mult(from: Player) -> float:
-	return from.cdef["atk"] * from.g["atk"] * (1.0 + buff.get("atk", 0.0)) * (1.0 + Domain.BANNER_PER_LV * Domain.lv("banner")) * (1.25 if chain_t > 0.0 else 1.0)
+	return from.cdef["atk"] * from.g["atk"] * (1.0 + buff.get("atk", 0.0)) * (1.0 + buff.get("vuln", 0.0)) * (1.0 + Domain.BANNER_PER_LV * Domain.lv("banner")) * (1.25 if chain_t > 0.0 else 1.0)
 
 
 func skill_cd_mult() -> float:
@@ -422,6 +423,10 @@ func _update_roster(dt: float) -> void:
 				say(player.position + Vector2(0, -300), m.cdef["name"] + " 복귀", Color(m.cdef["main"]).lightened(0.4), 34)
 		else:
 			m.hp = minf(m.max_hp, m.hp + m.max_hp * 0.025 * m.g["regen"] * dt)
+	if buff.get("regen", 0.0) > 0.0 and phase == "fight":  # 버프: 전투 중 아군 체력을 서서히 회복
+		for c in [player, auto]:
+			if c.alive():
+				c.hp = minf(c.max_hp, c.hp + c.max_hp * buff["regen"] * dt)
 	if phase != "fight" and phase != "intro":
 		return
 	var want := -1
@@ -502,6 +507,16 @@ func assist_done(p: Player) -> void:
 
 ## 쓰러졌을 때. 조종 중인 귀족이면 대기 인원과 긴급 교대한다 (교대했으면 true)
 func on_down(p: Player) -> bool:
+	if buff.get("save", 0.0) > 0.0 and not save_used:  # 버프: 쓰러질 일격을 한 번 버틴다
+		save_used = true
+		p.hp = maxf(1.0, p.max_hp * 0.25)
+		p.inv = 1.5
+		p.state = "hurt"
+		fx.main_col = Color("ffe9a8")
+		fx.sub_col = Color("7fd8ff")
+		fx.ring(p.position + Vector2(0, -120), 300.0, false)
+		say(p.position + Vector2(0, -330), "%s 의 가호" % Chars.LIST[roster["buff"]]["name"], Color("ffe9a8"), 44)
+		return true
 	if p != player:
 		return false
 	var i := _next_ready(active_i)

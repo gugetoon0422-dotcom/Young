@@ -48,7 +48,9 @@ adel: ……걱정해 주시는군요.
 | 키 | 지금 보이는 이름 | 일러스트 |
 | --- | --- | --- |
 | `lord` | 영주 (주인공. 일러스트 없음) | — |
-| `adel` `isol` `sera` `brun` `karin` | 아델하이트 이졸데 세라피나 브루넬라 카린 (모두 임시 이름) | `game/illust/<키>.webp` |
+| `adel` | 아델린 (로웬 아델린) | `game/illust/adel.webp` |
+| `karin` `elli` `bella` `lia` `arcia` `rosetta` | 카린 엘리아나 벨라 리아 아르시아 로제타 | `game/illust/<키>.webp` |
+| `isol` `sera` `brun` | 이졸데 세라피나 브루넬라 (스토리에서 아직 정해지지 않은 임시 인물) | `game/illust/<키>.webp` |
 | `greg` | `@name` 으로 정함 | `game/illust/greg.webp` |
 
 새 인물은 `game/illust/<키>.webp` 로 일러스트를 넣고 개발 스레드에 알리면 키가 생긴다. 일러스트가 없는 키도 대사는 쓸 수 있다(이름만 나온다).

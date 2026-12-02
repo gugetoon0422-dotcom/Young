@@ -232,7 +232,7 @@ func _draw() -> void:
 
 
 func _draw_title() -> void:
-	var keys: Array = illust.keys()
+	var keys: Array = ["adel", "karin", "elli", "lia", "rosetta"].filter(func(k: String) -> bool: return illust.has(k))
 	for i in range(keys.size()):
 		var tex: Texture2D = illust[keys[i]]
 		var h := 900.0
@@ -283,21 +283,28 @@ func _draw_nobles() -> void:
 	var d: Dictionary = Save.char_data(k)
 	var lv := int(d["lv"])
 	var b := Growth.bonus(k)
+	if illust.has(k):
+		var tex: Texture2D = illust[k]
+		var h := 980.0
+		var w := tex.get_width() * h / tex.get_height()
+		draw_texture_rect(tex, Rect2(1440.0 - w * 0.5, 230.0, w * 0.86, h * 0.86), false)
 	_text(Vector2(80, 100), "귀족 관리", 64, Color("ffd766"))
 	# 위쪽: 귀족 고르기
 	for i in range(keys.size()):
 		var kc: Dictionary = Chars.LIST[keys[i]]
 		var on := i == noble_i
-		var x := 80.0 + i * 236.0
-		_panel(Rect2(x, 130, 224, 84), Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
-		draw_rect(Rect2(x, 130, 224, 8), Color(kc["main"]))
-		_text(Vector2(x + 14, 174), kc["name"], 28, Color.WHITE)
-		_text(Vector2(x + 14, 204), "Lv.%d" % int(Save.char_data(keys[i])["lv"]), 22, Color("ffe9a8"))
+		var cw := minf(224.0, (1760.0 - 12.0 * (keys.size() - 1)) / keys.size())  # 인물 수에 맞춘 카드 폭
+		var x := 80.0 + i * (cw + 12.0)
+		_panel(Rect2(x, 130, cw, 84), Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
+		draw_rect(Rect2(x, 130, cw, 8), Color(kc["main"]))
+		_text(Vector2(x + 12, 174), kc["name"], 26, Color.WHITE)
+		_text(Vector2(x + 12, 204), "Lv.%d" % int(Save.char_data(keys[i])["lv"]), 22, Color("ffe9a8"))
 		var fp := Growth.free_points(keys[i])
 		if fp > 0:
-			_text(Vector2(x, 204), "포인트 %d" % fp, 22, Color("9be37a"), HORIZONTAL_ALIGNMENT_RIGHT, 210.0)
+			_text(Vector2(x, 204), "+%d" % fp, 22, Color("9be37a"), HORIZONTAL_ALIGNMENT_RIGHT, cw - 12.0)
 	# 왼쪽: 레벨과 스테이터스
-	_text(Vector2(80, 290), "%s   Lv.%d" % [c["name"], lv], 52, Color.WHITE)
+	_text(Vector2(80, 298), "%s   Lv.%d" % [c["full"], lv], 48, Color.WHITE)
+	_text(Vector2(80, 250), "%s  ·  %s" % [Chars.ROLE_NAMES[c["role"]], c["note"]], 24, Color("ffe9a8"))
 	if lv >= Growth.MAX_LV:
 		_text(Vector2(80, 334), "최대 레벨", 26, Color("ffe9a8"))
 	else:
@@ -321,11 +328,6 @@ func _draw_nobles() -> void:
 	var y2 := 420.0 + Growth.STATS.size() * 108.0 + 30.0
 	_text(Vector2(80, y2), "최대 체력  %d      공격력  ×%.2f      스킬 대기  ×%.2f      오의 획득  ×%.2f" % [roundi(c["hp"] * b["hp"]), c["atk"] * b["atk"], b["cd"], b["ult"]], 26, Color.WHITE)
 	_text(Vector2(80, y2 + 40), "버프 출전 시:  %s  (효과 ×%.2f)" % [c["buff_text"], b["sup"]], 26, Color("ffe9a8"))
-	if illust.has(k):
-		var tex: Texture2D = illust[k]
-		var h := 980.0
-		var w := tex.get_width() * h / tex.get_height()
-		draw_texture_rect(tex, Rect2(1440.0 - w * 0.5, 80.0, w, h), false)
 	_text(Vector2(80, 1050), "← →  귀족      ↑ ↓  스테이터스      Enter  포인트 넣기      Backspace  빼기      E  장비      Esc  저택", 28, Color.WHITE)
 
 
@@ -462,8 +464,10 @@ func _draw_formation() -> void:
 		draw_rect(Rect2(80, y, 12, 96), Color(c["main"]))
 		_text(Vector2(112, y + 40), SLOT_NAMES[i], 26, Color("ffe9a8"))
 		_text(Vector2(112, y + 80), c["name"], 40, Color.WHITE)
+		var fit: bool = c["role"] == ["control", "control", "control", "buff", "auto"][i]
+		_text(Vector2(330, y + 40), Chars.ROLE_NAMES[c["role"]] + ("" if fit else "  (다른 자리에 더 어울림)"), 22, Color("9be37a") if fit else Color("ffb080"))
 		var note: String = c["buff_text"] if i == 3 else "체력 %d   공격 %.1f   속도 %d" % [int(c["hp"]), c["atk"], int(c["speed"])]
-		_text(Vector2(80, y + 78), note, 26, Color("ffe9a8") if i == 3 else Color(0.82, 0.8, 0.95), HORIZONTAL_ALIGNMENT_RIGHT, 730.0)
+		_text(Vector2(80, y + 80), note, 20 if i == 3 else 26, Color("ffe9a8") if i == 3 else Color(0.82, 0.8, 0.95), HORIZONTAL_ALIGNMENT_RIGHT, 730.0)
 		if on:
 			_text(Vector2(80, y + 40), "◀  ▶", 28, Color("ffd766"), HORIZONTAL_ALIGNMENT_RIGHT, 730.0)
 	var go := row == 5
@@ -481,8 +485,9 @@ func _draw_formation() -> void:
 			draw_texture_rect(tex, Rect2(1180.0 - w * 0.5, 60.0, w, h), false)
 		else:
 			_text(Vector2(900, 520), "(일러스트 없음)", 36, Color(0.7, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 560.0)
-		_panel(Rect2(1500, 200, 360, 420), Color(0.14, 0.08, 0.3, 0.9), Color(c["main"]), false)
+		_panel(Rect2(1500, 200, 360, 470), Color(0.14, 0.08, 0.3, 0.9), Color(c["main"]), false)
 		_text(Vector2(1524, 256), c["name"], 44, Color.WHITE)
+		_text(Vector2(1700, 250), Chars.ROLE_NAMES[c["role"]], 24, Color("ffe9a8"))
 		_text(Vector2(1524, 310), "체력  %d" % int(c["hp"]), 28, Color.WHITE)
 		_text(Vector2(1524, 350), "공격  %.1f" % c["atk"], 28, Color.WHITE)
 		_text(Vector2(1524, 390), "속도  %d" % int(c["speed"]), 28, Color.WHITE)
@@ -490,5 +495,5 @@ func _draw_formation() -> void:
 		_text(Vector2(1524, 482), "%s / %s" % [c["skill_names"][0], c["skill_names"][1]], 26, Color.WHITE)
 		_text(Vector2(1524, 530), "오의", 24, Color("ffe9a8"))
 		_text(Vector2(1524, 566), c["ult_name"], 26, Color.WHITE)
-		_text(Vector2(1524, 604), "버프: " + c["buff_text"], 22, Color("ffe9a8"))
+		draw_multiline_string(font, Vector2(1524, 600), "버프: " + c["buff_text"], HORIZONTAL_ALIGNMENT_LEFT, 320.0, 20, 3, Color("ffe9a8"))
 	_text(Vector2(0, 1050), "↑ ↓  자리 선택      ← →  귀족 바꾸기      Enter  출전      Esc  스테이지 선택", 28, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 1860.0)
