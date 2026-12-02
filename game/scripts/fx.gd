@@ -11,6 +11,7 @@ var lines: Array = []
 var beams: Array = []
 var sparks: Array = []
 var rings: Array = []
+var cur_flat := 1.0   # 지금 그리는 참격 궤적의 납작한 정도
 
 
 func use(cdef: Dictionary) -> void:
@@ -18,9 +19,10 @@ func use(cdef: Dictionary) -> void:
 	sub_col = Color(cdef["sub"])
 
 
-func arc(pos: Vector2, face: float, a0: float, a1: float, r: float, big: bool) -> void:
+## flat: 1 이면 세로로 긋는 원호, 작을수록 납작한 가로 베기 궤적
+func arc(pos: Vector2, face: float, a0: float, a1: float, r: float, big: bool, flat := 1.0) -> void:
 	var life := 0.42 if big else 0.3
-	arcs.append({"pos": pos, "face": face, "a0": deg_to_rad(a0), "a1": deg_to_rad(a1), "r": r, "th": r * (0.3 if big else 0.22), "life": life, "max": life, "seed": randi(), "m": main_col, "s": sub_col})
+	arcs.append({"pos": pos, "face": face, "a0": deg_to_rad(a0), "a1": deg_to_rad(a1), "r": r, "th": r * (0.3 if big else 0.22), "life": life, "max": life, "seed": randi(), "m": main_col, "s": sub_col, "flat": flat})
 
 
 ## 한 박자 늦게 그어지는 직선 참격
@@ -73,19 +75,21 @@ func _crescent(c: Vector2, face: float, r: float, a0: float, a1: float, th: floa
 		var k := lerpf(k0, k1, float(i) / n)
 		var b := lerpf(a0, a1, k)
 		var w := th * pow(sin(k * PI), 0.8) * sin(clampf((k - k0) / maxf(0.001, k1 - k0), 0.0, 1.0) * PI + 0.35)
-		var dir := Vector2(cos(b) * face, sin(b))
-		outer.append(c + dir * (r + push))
-		inner.append(c + dir * (r + push - maxf(0.0, w)))
-	inner.reverse()
-	var pts := outer + inner
-	if Geometry2D.triangulate_polygon(pts).size() > 0:
-		draw_colored_polygon(pts, col)
+		var rr := r + push
+		var ww := maxf(0.0, w)
+		# 납작한(가로) 궤적은 세로 반지름만 줄인다. 두께는 화면 앞쪽(아래)에서도 얇아지지 않게 덜 줄인다
+		outer.append(c + Vector2(cos(b) * face * rr, sin(b) * rr * cur_flat))
+		inner.append(c + Vector2(cos(b) * face * (rr - ww), sin(b) * (rr * cur_flat - ww * minf(1.0, cur_flat * 2.2))))
+	var cols := PackedColorArray([col, col, col, col])
+	for i in range(n):  # 조각마다 사각형으로 그린다(끝이 뾰족해도 빠짐없이 그려진다)
+		draw_primitive(PackedVector2Array([outer[i], outer[i + 1], inner[i + 1], inner[i]]), cols, PackedVector2Array())
 
 
 func _draw() -> void:
 	for a in arcs:
 		var k: float = a["life"] / a["max"]
 		var prog := 1.0 - k
+		cur_flat = a["flat"]
 		if prog < 0.4:
 			var grow := minf(1.0, prog / 0.12)
 			_crescent(a["pos"], a["face"], a["r"], a["a0"], a["a1"], a["th"], 0.0, grow, a["m"], 0.0)

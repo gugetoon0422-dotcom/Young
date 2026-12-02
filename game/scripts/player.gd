@@ -168,6 +168,8 @@ func tick(delta: float) -> void:
 	elif state == "atk":
 		var prev := mt
 		mt += delta / cdef["tempo"]
+		if Anims.key_index(move, mt) != Anims.key_index(move, prev):
+			pose_acc = POSE_STEP  # 자세가 한 번에 넘어가는 순간은 바로 보여 준다
 		if move.has("pierce"):
 			vel.x = facing * move["pierce"] if mt > 0.07 and mt < 0.24 else vel.x * 0.7
 			vel.y = 0.0
@@ -189,7 +191,7 @@ func tick(delta: float) -> void:
 			var a: Dictionary = move["arcs"][i]
 			if prev <= a["t"] and mt > a["t"] and not done.has("a%d" % i):
 				done["a%d" % i] = true
-				world.fx.arc(chest, facing, a["a0"], a["a1"], a["r"] * reach, a.get("big", false))
+				world.fx.arc(chest, facing, a["a0"], a["a1"], a["r"] * reach, a.get("big", false), a.get("flat", 1.0))
 				if a.get("big", false):
 					world.ghost(self)
 		for i in range(move.get("thrusts", []).size()):

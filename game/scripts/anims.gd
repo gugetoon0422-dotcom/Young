@@ -31,6 +31,16 @@ const P := {
 	"g2w": {"torso": 24.0, "head": -10.0, "afu": -30.0, "afl": 10.0, "wp": 8.0, "abu": 34.0, "abl": 46.0, "py": 12.0, "lfu": 40.0, "lfl": -40.0, "lbu": -26.0, "lbl": -20.0},
 	"g2h": {"torso": -10.0, "head": 6.0, "afu": 172.0, "afl": 8.0, "wp": 4.0, "abu": -74.0, "abl": 12.0, "px": 21.0, "py": -3.0, "lfu": 42.0, "lfl": -16.0, "lbu": -40.0, "lbl": -4.0},
 	"g2e": {"torso": -6.0, "head": 4.0, "afu": 150.0, "afl": 14.0, "wp": 8.0, "abu": -64.0, "abl": 14.0, "px": 21.0, "lfu": 38.0, "lfl": -16.0, "lbu": -36.0, "lbl": -4.0},
+	# 가로 베기: 등을 보일 만큼 틀었다가(hsw) → 검이 화면 앞쪽을 스치고(hsm) → 가슴을 연 채 앞으로 뻗어 멈춘다(hsh)
+	# 몸통·무기·팔은 그 장면용 그림으로 바꿔 끼운다 ("parts"). 그림이 없는 캐릭터는 기본 그림으로 보인다.
+	"hsw": {"torso": -10.0, "head": 8.0, "afu": -80.0, "afl": -25.0, "wp": -5.0, "abu": 40.0, "abl": 30.0, "px": -6.0, "py": 9.0, "lfu": 30.0, "lfl": -35.0, "lbu": -20.0, "lbl": -15.0,
+		"parts": {"torso": "torso_back"}},
+	"hsm": {"torso": 6.0, "head": -2.0, "afu": 16.0, "afl": 10.0, "wp": 10.0, "abu": -10.0, "abl": 30.0, "px": 6.0, "py": 12.0, "lfu": 42.0, "lfl": -44.0, "lbu": -32.0, "lbl": -8.0,
+		"parts": {"wp": "weapon_fore", "afl": "arm_lower_fore"}},
+	"hsh": {"torso": 16.0, "head": -10.0, "afu": 96.0, "afl": 15.0, "wp": 5.0, "abu": -44.0, "abl": 20.0, "px": 18.0, "py": 12.0, "lfu": 50.0, "lfl": -45.0, "lbu": -42.0, "lbl": -4.0,
+		"parts": {"torso": "torso_front"}},
+	"hse": {"torso": 12.0, "head": -8.0, "afu": 86.0, "afl": 15.0, "wp": 8.0, "abu": -40.0, "abl": 22.0, "px": 18.0, "py": 10.0, "lfu": 48.0, "lfl": -45.0, "lbu": -40.0, "lbl": -4.0,
+		"parts": {"torso": "torso_front"}},
 	# 3타: 찌르기 (당김 → 뻗음)
 	"g3w": {"torso": 12.0, "head": -4.0, "afu": 16.0, "afl": 124.0, "wp": -50.0, "abu": 34.0, "abl": 56.0, "px": -6.0, "py": 12.0, "lfu": 34.0, "lfl": -42.0, "lbu": -22.0, "lbl": -26.0},
 	"g3h": {"torso": 34.0, "head": -26.0, "afu": 122.0, "afl": 2.0, "wp": 0.0, "abu": -84.0, "abl": 6.0, "px": 39.0, "py": 18.0, "lfu": 66.0, "lfl": -52.0, "lbu": -58.0, "lbl": -2.0},
@@ -55,9 +65,10 @@ const MOVES := {
 	"g1": {"len": 0.34, "cancel": 0.17, "lunge": 270.0, "keys": [[0.0, "g1w"], [0.08, "g1h", "snap"], [0.34, "g1e"]],
 		"hits": [{"t": 0.08, "x": 138.0, "y": -132.0, "w": 258.0, "h": 210.0, "dmg": 8, "kb": 180.0, "lift": 0.0, "stop": 0.04}],
 		"arcs": [{"t": 0.08, "a0": -120.0, "a1": 56.0, "r": 222.0}]},
-	"g2": {"len": 0.34, "cancel": 0.17, "lunge": 240.0, "keys": [[0.0, "g2w"], [0.08, "g2h", "snap"], [0.34, "g2e"]],
-		"hits": [{"t": 0.08, "x": 138.0, "y": -156.0, "w": 258.0, "h": 234.0, "dmg": 8, "kb": 150.0, "lift": 0.0, "stop": 0.04}],
-		"arcs": [{"t": 0.08, "a0": 74.0, "a1": -112.0, "r": 234.0}]},
+	# 2타: 가로 베기 (시험). flat 은 참격 궤적을 눕히는 정도(1 = 세로 원, 작을수록 납작한 가로 타원)
+	"g2": {"len": 0.38, "cancel": 0.2, "lunge": 240.0, "keys": [[0.0, "hsw"], [0.07, "hsm", "snap"], [0.12, "hsh", "snap"], [0.38, "hse"]],
+		"hits": [{"t": 0.09, "x": 150.0, "y": -126.0, "w": 330.0, "h": 150.0, "dmg": 8, "kb": 150.0, "lift": 0.0, "stop": 0.04}],
+		"arcs": [{"t": 0.07, "a0": 178.0, "a1": -18.0, "r": 250.0, "flat": 0.3, "big": true}]},
 	"g3": {"len": 0.46, "cancel": 0.30, "lunge": 450.0, "keys": [[0.0, "g3w"], [0.07, "g3h", "snap"], [0.12, "g3m", "snap"], [0.16, "g3h", "snap"], [0.21, "g3m", "snap"], [0.25, "g3h", "snap"], [0.46, "g3h"]],
 		"hits": [{"t": 0.07, "x": 180.0, "y": -144.0, "w": 330.0, "h": 102.0, "dmg": 5, "kb": 72.0, "lift": 0.0, "stop": 0.03},
 			{"t": 0.16, "x": 180.0, "y": -144.0, "w": 330.0, "h": 102.0, "dmg": 5, "kb": 72.0, "lift": 0.0, "stop": 0.03},
@@ -200,7 +211,18 @@ static func blend(a: Dictionary, b: Dictionary, k: float) -> Dictionary:
 	var out := {}
 	for key in BASE.keys():
 		out[key] = lerpf(a[key], b[key], k)
+	if a.has("parts"):  # 바꿔 끼운 그림은 다음 자세로 넘어갈 때까지 유지한다
+		out["parts"] = a["parts"]
 	return out
+
+
+## 기술의 t 시점에 몇 번째 자세 구간인지 (자세가 한 번에 넘어가는 순간을 놓치지 않으려고 쓴다)
+static func key_index(move: Dictionary, t: float) -> int:
+	var keys: Array = move["keys"]
+	for i in range(keys.size() - 1, -1, -1):
+		if t >= keys[i][0]:
+			return i
+	return 0
 
 
 ## 기술의 t 시점 자세

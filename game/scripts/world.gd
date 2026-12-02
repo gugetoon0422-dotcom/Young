@@ -525,6 +525,8 @@ func _draw() -> void:
 # ── 자세 모음 ──
 func _build_sheet() -> void:
 	var names := ["idle", "run", "jump", "fall", "dash", "hurt", "g1w", "g1h", "g2h", "g3h", "g4w", "g4h"]
+	if args.get("sheet", "1").contains(","):  # --sheet=hsw,hsm,hsh : 적은 자세만
+		names = Array(args["sheet"].split(","))
 	if args.get("sheet", "") == "run":  # --sheet=run : 달리기 10장
 		names = ["run0", "run1", "run2", "run3", "run4", "run5", "run6", "run7", "run8", "run9"]
 	for i in range(names.size()):

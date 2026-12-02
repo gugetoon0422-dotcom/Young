@@ -141,7 +141,8 @@ DRAW = [["ribb1", "ribbon_seg", 0.8], ["ribb2", "ribbon_seg", 0.8], ["hair1", "h
         ["head", "head", 1.0], ["wp", "weapon", 1.0], ["afu", "arm_upper", 1.0], ["afl", "arm_lower", 1.0]]
 PIVOTS = {"head": P(10, 17), "torso": P(7, 20), "skirt": P(17, 2), "arm_upper": P(4, 3), "arm_lower": P(3, 2), "leg_upper": P(3.5, 2),
           "leg_lower": P(3, 2), "hair_seg": P(5, 2), "ribbon_seg": P(2.5, 1),
-          "skirt_run_a": P(23, 2), "skirt_run_b": P(23, 2)}
+          "skirt_run_a": P(23, 2), "skirt_run_b": P(23, 2),
+          "torso_back": P(6, 20), "torso_front": P(7, 20), "arm_lower_fore": P(3.5, 2), "weapon_fore": P(4.5, 3)}
 
 
 def make(key, p):
@@ -179,6 +180,39 @@ def make(key, p):
     d.line((6, 6, 6, 18), fill=GOLD)
     d.rectangle((3, 17, 8, 19), fill=shade(top, 0.7))
     save(im, 'torso')
+
+    # 가로 베기용: 등을 보이게 튼 몸통 / 가슴을 연 몸통
+    im, d = canvas(12, 20)
+    d.rectangle((4, 0, 6, 2), fill=SKIN_D)
+    d.polygon([(2, 3), (9, 3), (10, 9), (8, 19), (3, 19), (1, 9)], fill=shade(top, 0.78))
+    d.polygon([(7, 3), (9, 3), (10, 9), (8, 19), (7, 19)], fill=shade(top, 0.6))
+    d.rectangle((3, 3, 8, 4), fill=shade(sleeve, 0.85))
+    d.line((4, 6, 5, 17), fill=shade(top, 0.6))
+    d.rectangle((3, 17, 8, 19), fill=shade(top, 0.6))
+    save(im, 'torso_back')
+    im, d = canvas(13, 20)
+    d.rectangle((6, 0, 8, 2), fill=SKIN_D)
+    d.polygon([(0, 3), (12, 3), (11, 9), (9, 19), (3, 19), (1, 9)], fill=top)
+    d.polygon([(0, 3), (2, 3), (4, 19), (3, 19), (1, 9)], fill=shade(top, 0.7))
+    d.rectangle((2, 3, 10, 5), fill=sleeve)
+    d.line((8, 6, 7, 18), fill=GOLD)
+    d.line((5, 6, 5, 18), fill=shade(top, 1.25))
+    d.rectangle((3, 17, 9, 19), fill=shade(top, 0.7))
+    save(im, 'torso_front')
+
+    # 가로 베기용: 화면 앞쪽을 향해 짧아 보이는 팔과 무기
+    im, d = canvas(5, 7)
+    d.rectangle((0, 0, 4, 1), fill=sleeve)
+    d.rectangle((0, 2, 4, 6), fill=SKIN)
+    d.line((0, 6, 4, 6), fill=SKIN_D)
+    save(im, 'arm_lower_fore')
+    im, d = canvas(7, 15)
+    d.rectangle((3, 0, 3, 3), fill=shade(top, 0.6))
+    d.rectangle((0, 4, 6, 5), fill=GOLD)
+    d.polygon([(2, 6), (4, 6), (5, 12), (3, 14), (1, 12)], fill=STEEL)
+    d.line((2, 6, 1, 12), fill=STEEL_D)
+    d.line((3, 7, 3, 13), fill=(255, 255, 255, 255))
+    save(im, 'weapon_fore')
 
     im, d = canvas(32, 27)
     d.polygon([(12, 0), (19, 0), (26, 9), (31, 23), (31, 26), (0, 26), (0, 23), (5, 9)], fill=skirt)
