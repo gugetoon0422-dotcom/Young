@@ -150,6 +150,12 @@ func apply() -> void:
 				pick = name
 				break
 		_put(i, pick)
+	# 끼운 그림이 다른 자리까지 포함해 그려진 경우(parts.json 의 "hides": [뼈 이름]) 그 자리는 숨긴다
+	var hidden: Array = []
+	for i in range(draw_list.size()):
+		hidden.append_array(parts[shown[i]].get("hides", []))
+	for i in range(draw_list.size()):
+		sprites[i].visible = not hidden.has(draw_list[i][0])
 	for i in range(draw_list.size()):
 		# 그 자세의 기울기대로 미리 그려 둔 그림(baked_deg)은 그 각도만큼 덜 돌려서, 도트가 뭉개지지 않고 그린 그대로 나오게 한다
 		sprites[i].transform = xf[draw_list[i][0]] * Transform2D(-baked[i], Vector2.ZERO)
