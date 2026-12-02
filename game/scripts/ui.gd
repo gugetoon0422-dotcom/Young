@@ -1,0 +1,89 @@
+class_name Ui
+## UI 공통 모양: "문장(紋章)과 금박". 짙은 남보라 판에 가는 금선, 모서리의 작은 문장 장식.
+## 기준은 docs/STANDARDS.md 의 UI 장. 화면을 그리는 스크립트가 여기의 색과 함수를 함께 쓴다.
+
+const BASE := Color("14102a")        # 가장 어두운 바탕
+const PLATE := Color("1b1536")       # 판(패널)의 색
+const PLATE_HI := Color("2a2150")    # 고른 항목의 판
+const GOLD := Color("d9b25f")        # 금선
+const GOLD_HI := Color("f6e2a6")     # 밝은 금(강조, 고른 것)
+const GOLD_DIM := Color("8a7440")    # 어두운 금(속선, 덜 중요한 것)
+const TEXT := Color("f4efe6")        # 본문 글자(따뜻한 흰색)
+const SUB := Color("c9c2dc")         # 덜 중요한 글자, 해설
+const RIFT := Color("c04ad8")        # 균열·적의 색
+
+static var title_font: Font          # 제목·이름표용 명조
+static var body_font: Font           # 본문용 고딕(가는 것)
+static var bold_font: Font           # 수치·버튼용 고딕(굵은 것)
+
+
+static func load_fonts() -> void:
+	if title_font == null:
+		title_font = load("res://fonts/NanumMyeongjoBold.ttf")
+		body_font = load("res://fonts/NexonLv1Gothic-Regular.otf")
+		bold_font = load("res://fonts/NexonLv1Gothic-Bold.otf")
+
+
+## 네 모서리를 비스듬히 깎은 판의 꼭짓점들
+static func cut_rect(r: Rect2, cut: float) -> PackedVector2Array:
+	var a := r.position
+	var b := r.end
+	return PackedVector2Array([
+		Vector2(a.x + cut, a.y), Vector2(b.x - cut, a.y), Vector2(b.x, a.y + cut), Vector2(b.x, b.y - cut),
+		Vector2(b.x - cut, b.y), Vector2(a.x + cut, b.y), Vector2(a.x, b.y - cut), Vector2(a.x, a.y + cut)])
+
+
+static func _loop(ci: CanvasItem, pts: PackedVector2Array, col: Color, w: float) -> void:
+	var closed := pts.duplicate()
+	closed.append(pts[0])
+	ci.draw_polyline(closed, col, w)
+
+
+## 작은 마름모(문장 장식)
+static func diamond(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
+	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)]), col)
+
+
+## 판: 모서리를 깎은 짙은 판 + 금선 + 속선 + 네 모서리의 마름모. on 이면 고른 상태(밝은 금)
+static func plate(ci: CanvasItem, r: Rect2, on := false, alpha := 0.94, cut := 18.0) -> void:
+	var fill := PLATE_HI if on else PLATE
+	ci.draw_colored_polygon(cut_rect(r, cut), Color(fill, alpha))
+	_loop(ci, cut_rect(r, cut), GOLD_HI if on else GOLD, 3.0 if on else 2.0)
+	_loop(ci, cut_rect(r.grow(-9.0), maxf(4.0, cut - 5.0)), Color(GOLD_DIM, 0.7), 1.0)
+	for c in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
+		var inward: Vector2 = (r.get_center() - c).sign()
+		diamond(ci, c + inward * (cut * 0.5), 5.0, GOLD_HI if on else GOLD)
+
+
+## 양 끝이 뾰족한 띠(이름표, 선택지)
+static func ribbon(ci: CanvasItem, r: Rect2, on := false, alpha := 0.96) -> void:
+	var tip := r.size.y * 0.5
+	var pts := PackedVector2Array([
+		Vector2(r.position.x + tip, r.position.y), Vector2(r.end.x - tip, r.position.y), Vector2(r.end.x, r.position.y + tip),
+		Vector2(r.end.x - tip, r.end.y), Vector2(r.position.x + tip, r.end.y), Vector2(r.position.x, r.position.y + tip)])
+	ci.draw_colored_polygon(pts, Color(PLATE_HI if on else PLATE, alpha))
+	_loop(ci, pts, GOLD_HI if on else GOLD, 3.0 if on else 2.0)
+	if on:
+		diamond(ci, Vector2(r.position.x - 16.0, r.position.y + tip), 7.0, GOLD_HI)
+		diamond(ci, Vector2(r.end.x + 16.0, r.position.y + tip), 7.0, GOLD_HI)
+
+
+## 가운데에 마름모가 있는 가는 금선(구분선)
+static func rule(ci: CanvasItem, from: Vector2, width: float, col := GOLD_DIM) -> void:
+	var mid := from + Vector2(width * 0.5, 0)
+	ci.draw_line(from, mid - Vector2(14, 0), col, 1.0)
+	ci.draw_line(mid + Vector2(14, 0), from + Vector2(width, 0), col, 1.0)
+	diamond(ci, mid, 5.0, col)
+
+
+## 위에서 아래로 짙어지는 그늘(글자가 그림에 묻히지 않게)
+static func shade(ci: CanvasItem, r: Rect2, top_alpha: float, bottom_alpha: float) -> void:
+	var a := Color(BASE, top_alpha)
+	var b := Color(BASE, bottom_alpha)
+	ci.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([a, a, b, b]))
+
+
+## 글자. 테두리 없이 옅은 그림자만 둔다(금박 느낌을 살리려고)
+static func text(ci: CanvasItem, font: Font, pos: Vector2, s: String, size: int, col: Color, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
+	ci.draw_string(font, pos + Vector2(0, 2), s, align, width, size, Color(0, 0, 0, 0.55))
+	ci.draw_string(font, pos, s, align, width, size, col)
