@@ -30,6 +30,11 @@ var mansion_sel := 0
 var noble_i := 0             # 귀족 관리에서 보고 있는 귀족
 var stat_i := 0              # 고른 스테이터스 줄
 var domain_i := 0            # 영지에서 고른 시설
+var slot_i := 0              # 장비 화면에서 고른 자리
+var item_i := 0              # 장비 화면에서 고른 장비
+var in_list := false         # 장비 화면: 자리를 고르는 중(false)인지 장비를 고르는 중(true)인지
+var equip_msg := ""
+var equip_msg_t := 0.0
 var domain_msg := ""         # 영지 화면 아래에 잠깐 보이는 알림
 var domain_msg_t := 0.0
 var slots: Array = []       # [조종1, 조종2, 조종3, 버프, 오토] 의 캐릭터 키
@@ -88,8 +93,55 @@ func key(code: int) -> void:
 				Growth.add_point(keys[noble_i], Growth.STATS[stat_i]["id"], 1)
 			elif code == KEY_BACKSPACE or code == KEY_K or code == KEY_X:
 				Growth.add_point(keys[noble_i], Growth.STATS[stat_i]["id"], -1)
+			elif code == KEY_E:
+				slot_i = 0
+				in_list = false
+				open("equip")
 			elif back:
 				open("mansion")
+		"equip":
+			var ekeys: Array = Chars.LIST.keys()
+			var ek: String = ekeys[noble_i]
+			var slot: String = Equip.SLOTS[slot_i][0]
+			var list := Equip.owned(slot)
+			if not in_list:
+				if left:
+					noble_i = (noble_i + ekeys.size() - 1) % ekeys.size()
+				elif right:
+					noble_i = (noble_i + 1) % ekeys.size()
+				elif up:
+					slot_i = (slot_i + Equip.SLOTS.size() - 1) % Equip.SLOTS.size()
+				elif down:
+					slot_i = (slot_i + 1) % Equip.SLOTS.size()
+				elif ok and list.size() > 0:
+					in_list = true
+					item_i = 0
+				elif ok:
+					_equip_say("이 자리에 쓸 장비가 아직 없습니다. 스테이지를 막으면 얻습니다.")
+				elif code == KEY_BACKSPACE:
+					Equip.take_off(ek, slot)
+				elif back:
+					open("nobles")
+			else:
+				item_i = clampi(item_i, 0, maxi(0, list.size() - 1))
+				if up:
+					item_i = (item_i + list.size() - 1) % list.size()
+				elif down:
+					item_i = (item_i + 1) % list.size()
+				elif ok:
+					Equip.put_on(ek, int(list[item_i]["uid"]))
+					_equip_say("%s 에게 %s 을(를) 채웠습니다." % [Chars.LIST[ek]["name"], Equip.label(list[item_i])])
+					in_list = false
+				elif code == KEY_R:
+					var c := Equip.upgrade_cost(list[item_i])
+					if c < 0:
+						_equip_say("이미 최대 단계입니다.")
+					elif Equip.upgrade(int(list[item_i]["uid"])):
+						_equip_say("%s 이(가) 되었습니다." % Equip.label(list[item_i]))
+					else:
+						_equip_say("금화가 %d 모자랍니다." % (c - int(Save.data["gold"])))
+				elif back or left:
+					in_list = false
 		"domain":
 			if up:
 				domain_i = (domain_i + Domain.LIST.size() - 1) % Domain.LIST.size()
@@ -169,6 +221,8 @@ func _draw() -> void:
 			_draw_mansion()
 		"nobles":
 			_draw_nobles()
+		"equip":
+			_draw_equip()
 		"domain":
 			_draw_domain()
 		"stages":
@@ -272,7 +326,68 @@ func _draw_nobles() -> void:
 		var h := 980.0
 		var w := tex.get_width() * h / tex.get_height()
 		draw_texture_rect(tex, Rect2(1440.0 - w * 0.5, 80.0, w, h), false)
-	_text(Vector2(80, 1050), "← →  귀족      ↑ ↓  스테이터스      Enter  포인트 넣기      Backspace  빼기      Esc  저택", 28, Color.WHITE)
+	_text(Vector2(80, 1050), "← →  귀족      ↑ ↓  스테이터스      Enter  포인트 넣기      Backspace  빼기      E  장비      Esc  저택", 28, Color.WHITE)
+
+
+func _equip_say(msg: String) -> void:
+	equip_msg = msg
+	equip_msg_t = 2.4
+
+
+func _draw_equip() -> void:
+	var keys: Array = Chars.LIST.keys()
+	var k: String = keys[noble_i]
+	var c: Dictionary = Chars.LIST[k]
+	var b := Growth.bonus(k)
+	_text(Vector2(80, 100), "장비", 64, Color("ffd766"))
+	_text(Vector2(80, 100), "금화  %d" % int(Save.data["gold"]), 44, Color("ffe45c"), HORIZONTAL_ALIGNMENT_RIGHT, 1760.0)
+	_text(Vector2(260, 100), "◀  %s   Lv.%d  ▶" % [c["name"], int(Save.char_data(k)["lv"])], 44, Color.WHITE)
+	draw_rect(Rect2(80, 124, 760, 8), Color(c["main"]))
+	# 왼쪽: 세 자리
+	for i in range(Equip.SLOTS.size()):
+		var on := i == slot_i
+		var y := 170.0 + i * 170.0
+		var uid := Equip.worn(k, Equip.SLOTS[i][0])
+		_panel(Rect2(80, y, 760, 150), Color(0.5, 0.16, 0.3, 0.96) if on and not in_list else Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
+		_text(Vector2(110, y + 44), Equip.SLOTS[i][1], 26, Color("ffe9a8"))
+		if uid >= 0:
+			var it := Equip.item(uid)
+			_text(Vector2(110, y + 92), Equip.label(it), 40, Color.WHITE)
+			_text(Vector2(110, y + 130), Equip.effect_text(it), 24, Color("9be37a"))
+		else:
+			_text(Vector2(110, y + 96), "비어 있음", 36, Color(0.6, 0.6, 0.68))
+	_text(Vector2(80, 720), "지금 수치", 26, Color("ffe9a8"))
+	_text(Vector2(80, 762), "최대 체력  %d      공격력  ×%.2f" % [roundi(c["hp"] * b["hp"]), c["atk"] * b["atk"]], 28, Color.WHITE)
+	_text(Vector2(80, 802), "스킬 대기  ×%.2f      오의 획득  ×%.2f      지원  ×%.2f" % [b["cd"], b["ult"], b["sup"]], 28, Color.WHITE)
+	# 오른쪽: 그 자리에 쓸 수 있는 장비
+	var list := Equip.owned(Equip.SLOTS[slot_i][0])
+	_text(Vector2(900, 160), "가진 %s  (%d)" % [Equip.SLOTS[slot_i][1], list.size()], 30, Color("ffe9a8"))
+	if list.is_empty():
+		_text(Vector2(900, 240), "아직 없습니다. 스테이지를 막으면 얻습니다.", 28, Color(0.7, 0.7, 0.8))
+	var first := clampi(item_i - 5, 0, maxi(0, list.size() - 7)) if in_list else 0
+	for n in range(first, mini(list.size(), first + 7)):
+		var it: Dictionary = list[n]
+		var on := in_list and n == item_i
+		var y := 180.0 + (n - first) * 108.0
+		_panel(Rect2(900, y, 940, 96), Color(0.5, 0.16, 0.3, 0.96) if on else Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
+		_text(Vector2(926, y + 42), Equip.label(it), 32, Color.WHITE)
+		_text(Vector2(926, y + 80), Equip.effect_text(it), 22, Color("9be37a"))
+		var w := Equip.wearer(int(it["uid"]))
+		if w != "":
+			_text(Vector2(900, y + 42), Chars.LIST[w]["name"] + " 착용", 24, Color("ffe9a8"), HORIZONTAL_ALIGNMENT_RIGHT, 916.0)
+		var cost := Equip.upgrade_cost(it)
+		_text(Vector2(900, y + 80), ("강화  금화 %d" % cost) if cost >= 0 else "최대 강화", 22, Color("ffe45c") if cost >= 0 and int(Save.data["gold"]) >= cost else Color(0.7, 0.7, 0.8), HORIZONTAL_ALIGNMENT_RIGHT, 916.0)
+	if in_list and list.size() > 0:
+		var sel: Dictionary = list[clampi(item_i, 0, list.size() - 1)]
+		if Equip.upgrade_cost(sel) >= 0:
+			_text(Vector2(900, 980), "강화하면:  " + Equip.effect_text(sel, true), 26, Color("9be37a"))
+	equip_msg_t -= get_process_delta_time()
+	if equip_msg_t > 0.0:
+		_text(Vector2(80, 900), equip_msg, 30, Color("ffe9a8"))
+	if in_list:
+		_text(Vector2(80, 1050), "↑ ↓  장비 선택      Enter  채우기      R  강화      Esc  자리 선택으로", 28, Color.WHITE)
+	else:
+		_text(Vector2(80, 1050), "← →  귀족      ↑ ↓  자리      Enter  장비 고르기      Backspace  벗기기      Esc  귀족 관리", 28, Color.WHITE)
 
 
 func _draw_domain() -> void:

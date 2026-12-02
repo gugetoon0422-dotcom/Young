@@ -113,17 +113,19 @@ func _draw() -> void:
 	if world.phase == "win":
 		var rw: Dictionary = world.rewards
 		if not rw.is_empty():
-			draw_rect(Rect2(560, 580, 800, 240), Color(0.1, 0.05, 0.22, 0.86))
-			draw_rect(Rect2(560, 580, 800, 240), Color("ffd766"), false, 4.0)
+			draw_rect(Rect2(560, 580, 800, 270), Color(0.1, 0.05, 0.22, 0.86))
+			draw_rect(Rect2(560, 580, 800, 270), Color("ffd766"), false, 4.0)
 			_text(Vector2(560, 634), "보상" + ("  (첫 방어 1.5배)" if rw["first"] else ""), 30, Color("ffe9a8"), HORIZONTAL_ALIGNMENT_CENTER, 800.0)
 			_text(Vector2(560, 686), "출전한 귀족 전원  경험치 +%d      금화 +%d" % [rw["exp"], rw["gold"]], 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 800.0)
+			if rw.get("item", "") != "":
+				_text(Vector2(560, 728), "장비 획득:  " + rw["item"], 30, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 800.0)
 			var ups: Array = rw["ups"]
 			if ups.size() > 0:
-				_text(Vector2(560, 730), "레벨 업!", 28, Color("9be37a"), HORIZONTAL_ALIGNMENT_CENTER, 800.0)
-				_text(Vector2(560, 760), "   ".join(ups), 20, Color("9be37a"), HORIZONTAL_ALIGNMENT_CENTER, 800.0)
+				_text(Vector2(560, 768), "레벨 업!", 28, Color("9be37a"), HORIZONTAL_ALIGNMENT_CENTER, 800.0)
+				_text(Vector2(560, 796), "   ".join(ups), 20, Color("9be37a"), HORIZONTAL_ALIGNMENT_CENTER, 800.0)
 			if ups.size() > 0:
-				_text(Vector2(560, 790), "저택의 귀족 관리에서 포인트를 나눌 수 있습니다", 24, Color(0.85, 0.83, 0.95), HORIZONTAL_ALIGNMENT_CENTER, 800.0)
-		_text(Vector2(0, 880), "Enter  스테이지 선택      H  저택으로 복귀", 36, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+				_text(Vector2(560, 830), "저택의 귀족 관리에서 포인트를 나눌 수 있습니다", 24, Color(0.85, 0.83, 0.95), HORIZONTAL_ALIGNMENT_CENTER, 800.0)
+		_text(Vector2(0, 910), "Enter  스테이지 선택      H  저택으로 복귀", 36, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	elif world.phase == "lose":
 		_text(Vector2(0, 640), "Enter  다시 도전      Esc  스테이지 선택      H  저택으로 복귀", 36, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	if world.paused:
