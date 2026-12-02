@@ -75,21 +75,22 @@ func _draw() -> void:
 	y += 34.0
 	# 오토와 버프
 	var a := world.auto
-	var ac := Color(a.cdef["main"])
-	draw_rect(Rect2(40, y, 330, 46), Color(0.1, 0.04, 0.18, 0.82))
-	draw_rect(Rect2(40, y, 6, 46), ac)
-	_text(Vector2(58, y + 22), "오토  " + a.cdef["name"], 22, Color.WHITE)
-	if not a.alive():
-		_text(Vector2(40, y + 22), "쓰러짐", 18, Color("ff8a8a"), HORIZONTAL_ALIGNMENT_RIGHT, 318.0)
-	draw_rect(Rect2(58, y + 30, 300, 8), Color(0, 0, 0, 0.5))
-	draw_rect(Rect2(58, y + 30, 300.0 * clampf(a.hp / a.max_hp, 0.0, 1.0), 8), ac)
-	y += 54.0
-	var b: Dictionary = Chars.LIST[world.roster["buff"]]
-	draw_rect(Rect2(40, y, 330, 46), Color(0.1, 0.04, 0.18, 0.82))
-	draw_rect(Rect2(40, y, 6, 46), Color(b["main"]))
-	_text(Vector2(58, y + 22), "버프  " + b["name"], 22, Color.WHITE)
-	_text(Vector2(58, y + 42), b["buff_text"], 18, Color("ffe9a8"))
-
+	if a != null:  # 오토 자리가 비어 있으면 그리지 않는다
+		var ac := Color(a.cdef["main"])
+		draw_rect(Rect2(40, y, 330, 46), Color(0.1, 0.04, 0.18, 0.82))
+		draw_rect(Rect2(40, y, 6, 46), ac)
+		_text(Vector2(58, y + 22), "오토  " + a.cdef["name"], 22, Color.WHITE)
+		if not a.alive():
+			_text(Vector2(40, y + 22), "쓰러짐", 18, Color("ff8a8a"), HORIZONTAL_ALIGNMENT_RIGHT, 318.0)
+		draw_rect(Rect2(58, y + 30, 300, 8), Color(0, 0, 0, 0.5))
+		draw_rect(Rect2(58, y + 30, 300.0 * clampf(a.hp / a.max_hp, 0.0, 1.0), 8), ac)
+		y += 54.0
+	if world.roster["buff"] != "":  # 버프 자리가 비어 있으면 그리지 않는다
+		var b: Dictionary = Chars.LIST[world.roster["buff"]]
+		draw_rect(Rect2(40, y, 330, 46), Color(0.1, 0.04, 0.18, 0.82))
+		draw_rect(Rect2(40, y, 6, 46), Color(b["main"]))
+		_text(Vector2(58, y + 22), "버프  " + b["name"], 22, Color.WHITE)
+		_text(Vector2(58, y + 42), b["buff_text"], 18, Color("ffe9a8"))
 	# 상단 중앙: 스테이지와 성문
 	_text(Vector2(0, 58), "%s  %s   —   제 %d 파 / %d" % [world.stage_id, world.stage["name"], mini(world.wave_i + 1, world.wave_count), world.wave_count], 30, Color("ffe9a8"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	var gk: float = world.gate_hp / world.gate_max

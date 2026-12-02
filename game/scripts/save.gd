@@ -33,9 +33,13 @@ static func save_file() -> void:
 static func _roster_ok(r) -> bool:
 	if not (r is Dictionary) or not r.has("party") or not r.has("buff") or not r.has("auto"):
 		return false
-	var all: Array = r["party"] + [r["buff"], r["auto"]]
-	if r["party"].size() != 3:
+	# 조종은 1~3명, 버프와 오토는 비워 둘 수 있다("")
+	if r["party"].size() < 1 or r["party"].size() > 3:
 		return false
+	var all: Array = r["party"].duplicate()
+	for k in [r["buff"], r["auto"]]:
+		if k != "":
+			all.append(k)
 	for k in all:
 		if not Chars.LIST.has(k) or all.count(k) != 1 or not Chars.joined(k):
 			return false
