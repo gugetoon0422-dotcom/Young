@@ -1,7 +1,7 @@
 extends SceneTree
 ## 캐릭터의 부위 그림을 뼈대에 붙여 둔 작업용 장면을 만든다. 디렉터가 Godot 편집기에서 열어 동작(애니메이션)을 직접 잡는 데 쓴다.
 ## 실행: godot --headless --path game -s ../tools/make_rig_scene.gd -- <캐릭터 키>
-## 출력: game/rigs/<키>.tscn (뼈대와 그림. 실행할 때마다 parts.json 대로 다시 만든다)
+## 출력: game/rigs/<키>.tscn (뼈대와 그림. 이미 있으면 덮어쓰지 않는다. 카린은 디렉터가 직접 리깅하므로 다시 만들지 않는다)
 ##       game/rigs/<키>_anims.tres (동작 모음. 이미 있으면 건드리지 않는다 → 디렉터가 잡은 동작은 장면을 다시 만들어도 남는다)
 ## 사용법은 docs/RIG_GUIDE.md
 
@@ -9,6 +9,11 @@ func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	var key: String = args[0] if args.size() > 0 else "karin"
 	var out := "res://rigs/%s.tscn" % key
+	# 디렉터가 편집기에서 직접 손본 장면을 덮어쓰지 않도록, 이미 있으면 --force 없이는 만들지 않는다
+	if FileAccess.file_exists(out) and not args.has("--force"):
+		print("이미 있음(덮어쓰지 않음). 정말 다시 만들려면 --force: ", out)
+		quit()
+		return
 	var dir := "res://art/%s/1080/" % key
 	var def: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "parts.json"))
 	var root := Node2D.new()

@@ -62,4 +62,4 @@
 
 ## 다른 캐릭터
 
-`godot --headless --path game -s ../tools/make_rig_scene.gd -- <캐릭터 키>` 로 같은 작업용 장면을 만든다(장면은 매번 다시 만들고, 동작 파일은 이미 있으면 그대로 둔다).
+`godot --headless --path game -s ../tools/make_rig_scene.gd -- <캐릭터 키>` 로 같은 작업용 장면을 만든다(장면이 이미 있으면 덮어쓰지 않는다. 카린 장면은 디렉터가 직접 리깅하므로 다시 만들지 않는다).
