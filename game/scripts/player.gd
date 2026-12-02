@@ -377,6 +377,11 @@ func update_rig(delta: float) -> void:
 		pose_acc = fmod(pose_acc, POSE_STEP)
 		rig.pose = target
 	rig.facing = facing
+	var an := _anim()
+	rig.anim_name = an[0]
+	rig.anim_t = an[1]
+	mirror.anim_name = an[0]
+	mirror.anim_t = an[1]
 	rig.update_sway(delta, vel)
 	rig.apply()
 	mirror.pose = rig.pose
@@ -385,6 +390,26 @@ func update_rig(delta: float) -> void:
 	mirror.position.y = (ground_y - position.y) * 2.0 + 6.0
 	mirror.visible = position.y > ground_y - 180.0
 	rig.visible = not (inv > 0.0 and state != "hurt" and state != "atk" and int(t * 20.0) % 2 == 0)  # 피격 뒤 무적 시간에는 깜빡인다
+
+
+## 지금 상태의 동작 이름과 그 동작 안에서의 시간. 편집기에서 같은 이름으로 잡아 둔 애니메이션이 있으면 뼈대가 그것을 쓴다
+func _anim() -> Array:
+	match state:
+		"hurt":
+			return ["hurt", 0.3 - st]
+		"down":
+			return ["down", t]
+		"dash":
+			return ["dash", 0.18 - st]
+		"atk":
+			return [move_name, mt]
+	if not ground:
+		return ["jump" if vel.y < 0.0 else "fall", t]
+	if land_t > 0.0:
+		return ["land", 0.1 - land_t]
+	if absf(vel.x) > 30.0:
+		return ["run", run_phase / TAU * 0.6]
+	return ["idle", t]
 
 
 func _run_pose(ph: float) -> Dictionary:

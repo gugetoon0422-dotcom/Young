@@ -1,0 +1,517 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://art/karin/1080/skirt.png" id="1_sy4dr"]
+[ext_resource type="Texture2D" path="res://art/karin/1080/drape.png" id="2_droxu"]
+[ext_resource type="Texture2D" path="res://art/karin/1080/hair_seg.png" id="3_awfdu"]
+[ext_resource type="Texture2D" path="res://art/karin/1080/head.png" id="4_i4ykl"]
+[ext_resource type="Texture2D" path="res://art/karin/1080/weapon.png" id="5_i17pi"]
+[ext_resource type="Texture2D" path="res://art/karin/1080/arm_lower.png" id="6_27uti"]
+[ext_resource type="Texture2D" path="res://art/karin/1080/arm_upper.png" id="7_tpuit"]
+[ext_resource type="Texture2D" path="res://art/karin/1080/torso.png" id="8_tpmmv"]
+[ext_resource type="Texture2D" path="res://art/karin/1080/leg_lower.png" id="9_qldyd"]
+[ext_resource type="Texture2D" path="res://art/karin/1080/leg_upper.png" id="10_maft0"]
+[ext_resource type="Texture2D" path="res://art/karin/1080/frame_run_0.png" id="11_6yc17"]
+[ext_resource type="Texture2D" path="res://art/karin/1080/frame_run_1.png" id="12_igaap"]
+[ext_resource type="Texture2D" path="res://art/karin/1080/frame_run_2.png" id="13_k40ao"]
+[ext_resource type="Texture2D" path="res://art/karin/1080/frame_run_3.png" id="14_15tv6"]
+[ext_resource type="Texture2D" path="res://art/karin/1080/frame_run_4.png" id="15_moujq"]
+
+[sub_resource type="Animation" id="Animation_nnk8a"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Skeleton/pelvis:rotation")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Skeleton/pelvis:position")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(0, -103.4)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Skeleton/pelvis/skirt:rotation")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Skeleton/pelvis/drape:rotation")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Skeleton/pelvis/torso:rotation")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Skeleton/pelvis/torso/head:rotation")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Skeleton/pelvis/torso/head/hair1:rotation")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Skeleton/pelvis/torso/head/hair1/hair2:rotation")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Skeleton/pelvis/torso/head/hair1/hair2/hair3:rotation")
+tracks/8/interp = 1
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Skeleton/pelvis/torso/afu:rotation")
+tracks/9/interp = 1
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/10/type = "value"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Skeleton/pelvis/torso/afu/afl:rotation")
+tracks/10/interp = 1
+tracks/10/loop_wrap = true
+tracks/10/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/11/type = "value"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("Skeleton/pelvis/torso/afu/afl/wp:rotation")
+tracks/11/interp = 1
+tracks/11/loop_wrap = true
+tracks/11/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/12/type = "value"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("Skeleton/pelvis/torso/abu:rotation")
+tracks/12/interp = 1
+tracks/12/loop_wrap = true
+tracks/12/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/13/type = "value"
+tracks/13/imported = false
+tracks/13/enabled = true
+tracks/13/path = NodePath("Skeleton/pelvis/torso/abu/abl:rotation")
+tracks/13/interp = 1
+tracks/13/loop_wrap = true
+tracks/13/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/14/type = "value"
+tracks/14/imported = false
+tracks/14/enabled = true
+tracks/14/path = NodePath("Skeleton/pelvis/lfu:rotation")
+tracks/14/interp = 1
+tracks/14/loop_wrap = true
+tracks/14/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/15/type = "value"
+tracks/15/imported = false
+tracks/15/enabled = true
+tracks/15/path = NodePath("Skeleton/pelvis/lfu/lfl:rotation")
+tracks/15/interp = 1
+tracks/15/loop_wrap = true
+tracks/15/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/16/type = "value"
+tracks/16/imported = false
+tracks/16/enabled = true
+tracks/16/path = NodePath("Skeleton/pelvis/lbu:rotation")
+tracks/16/interp = 1
+tracks/16/loop_wrap = true
+tracks/16/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/17/type = "value"
+tracks/17/imported = false
+tracks/17/enabled = true
+tracks/17/path = NodePath("Skeleton/pelvis/lbu/lbl:rotation")
+tracks/17/interp = 1
+tracks/17/loop_wrap = true
+tracks/17/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_2lwy2"]
+_data = {
+&"RESET": SubResource("Animation_nnk8a")
+}
+
+[node name="karin" type="Node2D" unique_id=1673003977]
+
+[node name="Skeleton" type="Skeleton2D" parent="." unique_id=1896486265]
+
+[node name="pelvis" type="Bone2D" parent="Skeleton" unique_id=1374930746]
+position = Vector2(0, -103.4)
+rest = Transform2D(1, 0, 0, 1, 0, -103.4)
+auto_calculate_length_and_angle = false
+length = 24.0
+bone_angle = -90.0
+
+[node name="skirt" type="Bone2D" parent="Skeleton/pelvis" unique_id=2085121029]
+rest = Transform2D(1, 0, 0, 1, 0, 0)
+auto_calculate_length_and_angle = false
+length = 24.0
+bone_angle = 90.0
+
+[node name="img" type="Sprite2D" parent="Skeleton/pelvis/skirt" unique_id=1831070661]
+z_index = 10
+z_as_relative = false
+texture = ExtResource("1_sy4dr")
+centered = false
+offset = Vector2(-28, -34)
+
+[node name="drape" type="Bone2D" parent="Skeleton/pelvis" unique_id=1060751146]
+position = Vector2(0, -7.4)
+rest = Transform2D(1, 0, 0, 1, 0, -7.4)
+auto_calculate_length_and_angle = false
+length = 24.0
+bone_angle = 90.0
+
+[node name="img" type="Sprite2D" parent="Skeleton/pelvis/drape" unique_id=1719854750]
+z_index = 3
+z_as_relative = false
+texture = ExtResource("2_droxu")
+centered = false
+offset = Vector2(-62, -4)
+
+[node name="torso" type="Bone2D" parent="Skeleton/pelvis" unique_id=1930310234]
+position = Vector2(3.3, -25.8)
+rest = Transform2D(1, 0, 0, 1, 3.3, -25.8)
+auto_calculate_length_and_angle = false
+length = 24.0
+bone_angle = -90.0
+
+[node name="head" type="Bone2D" parent="Skeleton/pelvis/torso" unique_id=623924184]
+position = Vector2(-1.8, -51.2)
+rest = Transform2D(1, 0, 0, 1, -1.8, -51.2)
+auto_calculate_length_and_angle = false
+length = 24.0
+bone_angle = -90.0
+
+[node name="hair1" type="Bone2D" parent="Skeleton/pelvis/torso/head" unique_id=1582406507]
+position = Vector2(-22.9, -10.6)
+rest = Transform2D(1, 0, 0, 1, -22.9, -10.6)
+auto_calculate_length_and_angle = false
+length = 24.0
+bone_angle = 90.0
+
+[node name="hair2" type="Bone2D" parent="Skeleton/pelvis/torso/head/hair1" unique_id=778820126]
+position = Vector2(0, 20)
+rest = Transform2D(1, 0, 0, 1, 0, 20)
+auto_calculate_length_and_angle = false
+length = 24.0
+bone_angle = 90.0
+
+[node name="hair3" type="Bone2D" parent="Skeleton/pelvis/torso/head/hair1/hair2" unique_id=1861576442]
+position = Vector2(0, 20)
+rest = Transform2D(1, 0, 0, 1, 0, 20)
+auto_calculate_length_and_angle = false
+length = 24.0
+bone_angle = 90.0
+
+[node name="img" type="Sprite2D" parent="Skeleton/pelvis/torso/head/hair1/hair2/hair3" unique_id=2030375737]
+self_modulate = Color(0.86, 0.86, 0.86, 1)
+z_index = 2
+z_as_relative = false
+texture = ExtResource("3_awfdu")
+centered = false
+offset = Vector2(-5, 0)
+
+[node name="img" type="Sprite2D" parent="Skeleton/pelvis/torso/head/hair1/hair2" unique_id=1946457321]
+self_modulate = Color(0.86, 0.86, 0.86, 1)
+z_index = 1
+z_as_relative = false
+texture = ExtResource("3_awfdu")
+centered = false
+offset = Vector2(-5, 0)
+
+[node name="img" type="Sprite2D" parent="Skeleton/pelvis/torso/head/hair1" unique_id=39420307]
+self_modulate = Color(0.86, 0.86, 0.86, 1)
+z_as_relative = false
+texture = ExtResource("3_awfdu")
+centered = false
+offset = Vector2(-5, 0)
+
+[node name="img" type="Sprite2D" parent="Skeleton/pelvis/torso/head" unique_id=2010654648]
+z_index = 12
+z_as_relative = false
+texture = ExtResource("4_i4ykl")
+centered = false
+offset = Vector2(-25, -56)
+
+[node name="afu" type="Bone2D" parent="Skeleton/pelvis/torso" unique_id=396340319]
+position = Vector2(16.6, -38.7)
+rest = Transform2D(1, 0, 0, 1, 16.6, -38.7)
+auto_calculate_length_and_angle = false
+length = 24.0
+bone_angle = 90.0
+
+[node name="afl" type="Bone2D" parent="Skeleton/pelvis/torso/afu" unique_id=1995057885]
+position = Vector2(0, 30.4)
+rest = Transform2D(1, 0, 0, 1, 0, 30.4)
+auto_calculate_length_and_angle = false
+length = 24.0
+bone_angle = 90.0
+
+[node name="wp" type="Bone2D" parent="Skeleton/pelvis/torso/afu/afl" unique_id=638258822]
+position = Vector2(0, 35.6)
+rest = Transform2D(1, 0, 0, 1, 0, 35.6)
+auto_calculate_length_and_angle = false
+length = 24.0
+bone_angle = 90.0
+
+[node name="img" type="Sprite2D" parent="Skeleton/pelvis/torso/afu/afl/wp" unique_id=1920880221]
+z_index = 13
+z_as_relative = false
+texture = ExtResource("5_i17pi")
+centered = false
+offset = Vector2(-10, -13)
+
+[node name="img" type="Sprite2D" parent="Skeleton/pelvis/torso/afu/afl" unique_id=752022306]
+z_index = 15
+z_as_relative = false
+texture = ExtResource("6_27uti")
+centered = false
+offset = Vector2(-10, -4)
+
+[node name="img" type="Sprite2D" parent="Skeleton/pelvis/torso/afu" unique_id=1365387493]
+z_index = 14
+z_as_relative = false
+texture = ExtResource("7_tpuit")
+centered = false
+offset = Vector2(-12, -14)
+
+[node name="abu" type="Bone2D" parent="Skeleton/pelvis/torso" unique_id=2059123912]
+position = Vector2(-26.7, -38.7)
+rest = Transform2D(1, 0, 0, 1, -26.7, -38.7)
+auto_calculate_length_and_angle = false
+length = 24.0
+bone_angle = 90.0
+
+[node name="abl" type="Bone2D" parent="Skeleton/pelvis/torso/abu" unique_id=1362035237]
+position = Vector2(0, 30.4)
+rest = Transform2D(1, 0, 0, 1, 0, 30.4)
+auto_calculate_length_and_angle = false
+length = 24.0
+bone_angle = 90.0
+
+[node name="img" type="Sprite2D" parent="Skeleton/pelvis/torso/abu/abl" unique_id=2078812629]
+self_modulate = Color(0.8, 0.8, 0.8, 1)
+z_index = 5
+z_as_relative = false
+texture = ExtResource("6_27uti")
+centered = false
+offset = Vector2(-10, -4)
+
+[node name="img" type="Sprite2D" parent="Skeleton/pelvis/torso/abu" unique_id=1654217308]
+self_modulate = Color(0.8, 0.8, 0.8, 1)
+z_index = 4
+z_as_relative = false
+texture = ExtResource("7_tpuit")
+centered = false
+offset = Vector2(-12, -14)
+
+[node name="img" type="Sprite2D" parent="Skeleton/pelvis/torso" unique_id=333492300]
+z_index = 11
+z_as_relative = false
+texture = ExtResource("8_tpmmv")
+centered = false
+offset = Vector2(-22, -55)
+
+[node name="lfu" type="Bone2D" parent="Skeleton/pelvis" unique_id=78508734]
+position = Vector2(11.8, 0)
+rest = Transform2D(1, 0, 0, 1, 11.8, 0)
+auto_calculate_length_and_angle = false
+length = 24.0
+bone_angle = 90.0
+
+[node name="lfl" type="Bone2D" parent="Skeleton/pelvis/lfu" unique_id=737521671]
+position = Vector2(0, 42.4)
+rest = Transform2D(1, 0, 0, 1, 0, 42.4)
+auto_calculate_length_and_angle = false
+length = 24.0
+bone_angle = 90.0
+
+[node name="img" type="Sprite2D" parent="Skeleton/pelvis/lfu/lfl" unique_id=382053428]
+z_index = 9
+z_as_relative = false
+texture = ExtResource("9_qldyd")
+centered = false
+offset = Vector2(-10, -6)
+
+[node name="img" type="Sprite2D" parent="Skeleton/pelvis/lfu" unique_id=1630611620]
+z_index = 8
+z_as_relative = false
+texture = ExtResource("10_maft0")
+centered = false
+offset = Vector2(-10, -2)
+
+[node name="lbu" type="Bone2D" parent="Skeleton/pelvis" unique_id=1909648168]
+position = Vector2(-11.4, 0)
+rest = Transform2D(1, 0, 0, 1, -11.4, 0)
+auto_calculate_length_and_angle = false
+length = 24.0
+bone_angle = 90.0
+
+[node name="lbl" type="Bone2D" parent="Skeleton/pelvis/lbu" unique_id=1796200833]
+position = Vector2(0, 42.4)
+rest = Transform2D(1, 0, 0, 1, 0, 42.4)
+auto_calculate_length_and_angle = false
+length = 24.0
+bone_angle = 90.0
+
+[node name="img" type="Sprite2D" parent="Skeleton/pelvis/lbu/lbl" unique_id=2049900089]
+self_modulate = Color(0.8, 0.8, 0.8, 1)
+z_index = 7
+z_as_relative = false
+texture = ExtResource("9_qldyd")
+centered = false
+offset = Vector2(-10, -6)
+
+[node name="img" type="Sprite2D" parent="Skeleton/pelvis/lbu" unique_id=255602408]
+self_modulate = Color(0.8, 0.8, 0.8, 1)
+z_index = 6
+z_as_relative = false
+texture = ExtResource("10_maft0")
+centered = false
+offset = Vector2(-10, -2)
+
+[node name="Ref" type="Node2D" parent="." unique_id=1647208402]
+visible = false
+modulate = Color(1, 1, 1, 0.45)
+
+[node name="frame_run_0" type="Sprite2D" parent="Ref" unique_id=1723566316]
+texture = ExtResource("11_6yc17")
+centered = false
+offset = Vector2(-172, -219)
+
+[node name="frame_run_1" type="Sprite2D" parent="Ref" unique_id=1545700624]
+visible = false
+texture = ExtResource("12_igaap")
+centered = false
+offset = Vector2(-159, -226)
+
+[node name="frame_run_2" type="Sprite2D" parent="Ref" unique_id=2097263809]
+visible = false
+texture = ExtResource("13_k40ao")
+centered = false
+offset = Vector2(-141, -215)
+
+[node name="frame_run_3" type="Sprite2D" parent="Ref" unique_id=353333412]
+visible = false
+texture = ExtResource("14_15tv6")
+centered = false
+offset = Vector2(-136, -222)
+
+[node name="frame_run_4" type="Sprite2D" parent="Ref" unique_id=1757670065]
+visible = false
+texture = ExtResource("15_moujq")
+centered = false
+offset = Vector2(-156, -224)
+
+[node name="Anim" type="AnimationPlayer" parent="." unique_id=273607306]
+libraries/ = SubResource("AnimationLibrary_2lwy2")

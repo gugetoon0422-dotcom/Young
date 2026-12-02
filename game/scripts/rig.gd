@@ -38,6 +38,11 @@ var sway_v := {}
 var frozen := false
 var full: Sprite2D            # 몸 전체를 한 장으로 그린 그림(통짜 그림)을 보여 주는 자리
 var full_name := ""
+# 디렉터가 Godot 편집기에서 직접 잡은 동작(rigs/<키>.tscn 의 애니메이션). 지금 상태의 이름과 같은 애니메이션이 있으면 그것을 최우선으로 보여 준다
+var scene: Node2D
+var ap: AnimationPlayer
+var anim_name := ""          # 지금 상태의 동작 이름 (idle, run, g1 …  docs/RIG_GUIDE.md)
+var anim_t := 0.0            # 그 동작이 시작된 뒤 흐른 시간(초)
 var shin_len := 0.0          # 무릎에서 발바닥까지의 길이
 var clock := 0.0
 
@@ -83,6 +88,15 @@ func _ready() -> void:
 	full.centered = false
 	full.visible = false
 	add_child(full)
+	var scene_path := "res://rigs/%s.tscn" % key
+	if ResourceLoader.exists(scene_path):
+		scene = load(scene_path).instantiate()
+		scene.visible = false
+		add_child(scene)
+		ap = scene.get_node_or_null("Anim")
+		var ref := scene.get_node_or_null("Ref")
+		if ref:
+			ref.visible = false  # 따라 그리기용 참고 그림은 게임에서 숨긴다
 	apply()
 
 
@@ -145,6 +159,20 @@ func apply() -> void:
 		var dy: float = roundf(-pose["lift"] - low)
 		for b in order:
 			xf[b].origin.y += dy
+	# 손으로 잡은 동작이 있으면 그것을 보여 주고 나머지는 숨긴다
+	var use_scene := ap != null and anim_name != "" and ap.has_animation(anim_name)
+	if scene:
+		scene.visible = use_scene
+	if use_scene:
+		var a := ap.get_animation(anim_name)
+		if ap.assigned_animation != anim_name:
+			ap.play(anim_name)
+			ap.pause()
+		ap.seek(fmod(anim_t, a.length) if a.loop_mode != Animation.LOOP_NONE else minf(anim_t, a.length), true)
+		full.visible = false
+		for spr in sprites:
+			spr.visible = false
+		return
 	# 통짜 그림: 자세가 "frame" 으로 몸 전체를 그린 한 장을 지정했고 이 캐릭터에 그 그림이 있으면, 부위를 모두 숨기고 그 한 장만 보여 준다.
 	# pivot 은 두 발 사이의 지면 지점. 후보가 여럿이면 가진 첫 그림을 쓴다
 	var all_parts: Dictionary = load_def(key)["parts"]
@@ -188,12 +216,14 @@ func apply() -> void:
 
 
 func snapshot() -> Dictionary:
-	return {"pose": pose.duplicate(), "sway": sway.duplicate(), "facing": facing}
+	return {"pose": pose.duplicate(), "sway": sway.duplicate(), "facing": facing, "anim": anim_name, "anim_t": anim_t}
 
 
 func restore(s: Dictionary) -> void:
 	pose = s["pose"]
 	sway = s["sway"]
 	facing = s["facing"]
+	anim_name = s["anim"]
+	anim_t = s["anim_t"]
 	frozen = true
 	apply()
