@@ -36,6 +36,8 @@ var rot := {}                # 뼈 이름 → 화면 기준 회전(라디안)
 var sway := {}               # 사슬 뼈의 각도(도, 아래로 늘어진 상태가 0, 뒤로 날리면 -)
 var sway_v := {}
 var frozen := false
+var full: Sprite2D            # 몸 전체를 한 장으로 그린 그림(통짜 그림)을 보여 주는 자리
+var full_name := ""
 var shin_len := 0.0          # 무릎에서 발바닥까지의 길이
 var clock := 0.0
 
@@ -75,8 +77,12 @@ func _ready() -> void:
 		shown.append("")
 		baked.append(0.0)
 		_put(sprites.size() - 1, d[1])
+	full = Sprite2D.new()
+	full.centered = false
+	full.visible = false
 		spr.self_modulate = Color(d[2], d[2], d[2])
 		add_child(spr)
+	add_child(full)
 	apply()
 
 
@@ -139,6 +145,26 @@ func apply() -> void:
 		var dy: float = roundf(-pose["lift"] - low)
 		for b in order:
 			xf[b].origin.y += dy
+	# 통짜 그림: 자세가 "frame" 으로 몸 전체를 그린 한 장을 지정했고 이 캐릭터에 그 그림이 있으면, 부위를 모두 숨기고 그 한 장만 보여 준다.
+	# pivot 은 두 발 사이의 지면 지점. 후보가 여럿이면 가진 첫 그림을 쓴다
+	var all_parts: Dictionary = load_def(key)["parts"]
+	var frame_pick := ""
+	var want_frame = pose.get("frame", "")
+	for name in (want_frame if want_frame is Array else [want_frame]):
+		if name != "" and all_parts.has(name):
+			frame_pick = name
+			break
+	full.visible = frame_pick != ""
+	if frame_pick != "":
+		if full_name != frame_pick:
+			full_name = frame_pick
+			if not tex.has(frame_pick):
+				tex[frame_pick] = load(ART + key + SIZE + frame_pick + ".png")
+			full.texture = tex[frame_pick]
+			full.offset = -Vector2(all_parts[frame_pick]["pivot"][0], all_parts[frame_pick]["pivot"][1])
+		for spr in sprites:
+			spr.visible = false
+		return
 	# 자세가 바꿔 끼울 그림을 정했으면 끼운다. 이 캐릭터에 그 그림이 없으면 기본 그림 그대로 둔다
 	var swap: Dictionary = pose.get("parts", {})
 	var parts: Dictionary = load_def(key)["parts"]

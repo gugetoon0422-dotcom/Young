@@ -201,6 +201,8 @@ static func run_pose(frame: int) -> Dictionary:
 	p["afl"] = 0.0
 	p["wp"] = -84.0 - sw   # 검은 늘 뒤로 눕힌다
 	p["offs"] = RUN_SHOULDER
+	# 통짜 그림이 있는 캐릭터는 그 장면을 한 장 그림으로 보여 준다(한 바퀴 10장, 없으면 한 걸음 5장을 되풀이)
+	p["frame"] = ["frame_run_%d" % frame, "frame_run_%d" % (frame % 5)]
 	# 덧자락(망토)은 한 걸음 5장 동안 전체가 일렁이는 그림 5장을 차례로 쓴다. 없으면 예전 2장(a/b)으로 대신한다
 	p["parts"] = {"skirt": k["skirt"], "drape": ["drape_run_%d" % (frame % 5), k["skirt"].replace("skirt", "drape")],
 		"torso": "torso_run", "afu": "arm_run_back", "abu": "arm_upper_run", "abl": "arm_lower_run"}   # 이 자세에서 바꿔 끼우는 부위 그림 (그 캐릭터에 없으면 기본 그림을 쓴다)
@@ -219,6 +221,8 @@ static func blend(a: Dictionary, b: Dictionary, k: float) -> Dictionary:
 		out[key] = lerpf(a[key], b[key], k)
 	if a.has("parts"):  # 바꿔 끼운 그림은 다음 자세로 넘어갈 때까지 유지한다
 		out["parts"] = a["parts"]
+	if a.has("frame"):
+		out["frame"] = a["frame"]
 	if a.has("offs"):
 		out["offs"] = a["offs"]
 	return out
