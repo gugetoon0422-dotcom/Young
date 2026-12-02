@@ -1,6 +1,6 @@
 class_name Fx
 extends Node2D
-## 전투 이펙트. 단위는 도트. 색은 캐릭터의 주색·보조색·흰 심 세 가지만 쓴다.
+## 전투 이펙트. 단위는 1920×1080 화면의 도트. 색은 캐릭터의 주색·보조색·흰 심 세 가지만 쓴다.
 ## 참격 궤적은 옅어지지 않고 조각으로 부서지며 사라진다.
 ## 이펙트를 내기 전에 main_col / sub_col 을 그 캐릭터의 색으로 맞춘다(만들 때의 색이 이펙트에 남는다).
 
@@ -59,7 +59,7 @@ func tick(delta: float) -> void:
 		if s["life"] <= 0.0:
 			sparks.remove_at(i)
 			continue
-		s["vel"] = s["vel"] * exp(-3.0 * delta) + Vector2(0, 420.0 * delta)
+		s["vel"] = s["vel"] * exp(-3.0 * delta) + Vector2(0, 1260.0 * delta)
 		s["pos"] += s["vel"] * delta
 	queue_redraw()
 
@@ -89,7 +89,7 @@ func _draw() -> void:
 		if prog < 0.4:
 			var grow := minf(1.0, prog / 0.12)
 			_crescent(a["pos"], a["face"], a["r"], a["a0"], a["a1"], a["th"], 0.0, grow, a["m"], 0.0)
-			_crescent(a["pos"], a["face"], a["r"] - 1.0, a["a0"], a["a1"], a["th"] * 0.45, 0.12, grow, Color.WHITE, 0.0)
+			_crescent(a["pos"], a["face"], a["r"] - 3.0, a["a0"], a["a1"], a["th"] * 0.45, 0.12, grow, Color.WHITE, 0.0)
 		else:
 			var q := (prog - 0.4) / 0.6
 			var rng := RandomNumberGenerator.new()
@@ -101,18 +101,18 @@ func _draw() -> void:
 				if s1 <= s0:
 					continue
 				var col: Color = a["m"] if (i + int(q * 3.0)) % 2 == 0 and q < 0.5 else a["s"]
-				_crescent(a["pos"], a["face"], a["r"], a["a0"], a["a1"], a["th"] * (1.0 - q * 0.75), s0, s1, col, q * rng.randf_range(4.0, 16.0))
+				_crescent(a["pos"], a["face"], a["r"], a["a0"], a["a1"], a["th"] * (1.0 - q * 0.75), s0, s1, col, q * rng.randf_range(12.0, 48.0))
 	for l in lines:
 		var k: float = l["life"] / l["max"]
 		var a: Vector2 = l["a"]
 		var b: Vector2 = l["b"]
 		if k > 0.6:
-			draw_line(a, b, l["s"], 5.0)
-			draw_line(a, b, Color.WHITE, 3.0)
+			draw_line(a, b, l["s"], 15.0)
+			draw_line(a, b, Color.WHITE, 9.0)
 		else:
 			var mid := (a + b) * 0.5
 			var half := (b - a) * 0.5 * (0.4 + k)
-			draw_line(mid - half, mid + half, l["s"], maxf(1.0, 4.0 * k))
+			draw_line(mid - half, mid + half, l["s"], maxf(3.0, 12.0 * k))
 	for bm in beams:
 		var k: float = bm["life"] / bm["max"]
 		var p: Vector2 = bm["pos"]
@@ -122,19 +122,19 @@ func _draw() -> void:
 		if bm["v"]:
 			draw_rect(Rect2(p.x - th, p.y - length, th * 2.0, length), col)
 			if k > 0.45:
-				draw_rect(Rect2(p.x - th * 0.4, p.y - length, maxf(1.0, th * 0.8), length), Color.WHITE)
+				draw_rect(Rect2(p.x - th * 0.4, p.y - length, maxf(3.0, th * 0.8), length), Color.WHITE)
 		else:
 			var x := minf(p.x, p.x + length * bm["face"])
 			draw_rect(Rect2(x, p.y - th, length, th * 2.0), col)
 			if k > 0.45:
-				draw_rect(Rect2(x, p.y - th * 0.4, length, maxf(1.0, th * 0.8)), Color.WHITE)
+				draw_rect(Rect2(x, p.y - th * 0.4, length, maxf(3.0, th * 0.8)), Color.WHITE)
 	for s in sparks:
 		var k: float = s["life"] / s["max"]
-		var sz := 2.0 if k > 0.4 else 1.0
+		var sz := 6.0 if k > 0.4 else 3.0
 		draw_rect(Rect2(s["pos"].floor(), Vector2(sz, sz)), s["color"])
 	for r in rings:
 		var k: float = r["life"] / r["max"]
 		var rr: float = r["r"] * (1.0 - pow(k, 3.0))
 		draw_set_transform(r["pos"], 0.0, Vector2(1.0, 0.25 if r["flat"] else 1.0))
-		draw_arc(Vector2.ZERO, rr, 0.0, TAU, 40, Color.WHITE if k > 0.5 else r["s"], 2.0 if k > 0.4 else 1.0)
+		draw_arc(Vector2.ZERO, rr, 0.0, TAU, 40, Color.WHITE if k > 0.5 else r["s"], 6.0 if k > 0.4 else 3.0)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

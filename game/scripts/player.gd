@@ -1,11 +1,11 @@
 class_name Player
 extends Node2D
-## 귀족 한 명. 상태에 따라 목표 자세를 정하고 뼈대(rig)에 넘긴다. 단위는 도트.
+## 귀족 한 명. 상태에 따라 목표 자세를 정하고 뼈대(rig)에 넘긴다. 단위는 1920×1080 화면의 도트.
 ## mode: active 조종 중 / bench 대기 / auto 필드에서 자동 전투 / assist 연계 교대의 마무리 일격
 
-const JUMP := 430.0
-const GRAV := 1150.0
-const DASH := 640.0
+const JUMP := 1290.0
+const GRAV := 3450.0
+const DASH := 1920.0
 const POSE_STEP := 1.0 / 20.0   # 몸의 자세는 초당 20번만 바뀐다(손으로 그린 그림처럼 끊어서)
 
 var world: Node
@@ -36,7 +36,7 @@ var land_t := 0.0
 var ghost_t := 0.0
 var t := 0.0
 var hover := 0.8
-var ground_y := 290.0
+var ground_y := 870.0
 var pose_acc := 0.0
 var target: Dictionary = Anims.pose("idle")
 var max_hp := 100.0
@@ -58,7 +58,7 @@ func setup(w: Node, char_key: String, hp_mult: float) -> void:
 func _ready() -> void:
 	mirror = NobleRig.new()
 	mirror.key = key
-	mirror.flip = -1.0
+	mirror.scale.y = -1.0   # 바닥에 비친 모습은 위아래를 뒤집는다
 	mirror.modulate = Color(0.7, 0.6, 0.9, 0.22)
 	add_child(mirror)
 	rig = NobleRig.new()
@@ -79,7 +79,7 @@ func hurt(dmg: float, dir: float) -> void:
 	inv = 0.7
 	state = "hurt"
 	st = 0.3
-	vel = Vector2(dir * 150.0, -130.0)
+	vel = Vector2(dir * 450.0, -390.0)
 	ground = false
 	pose_acc = POSE_STEP
 	world.on_hurt(self, dmg)
@@ -111,7 +111,7 @@ func start_move(name: String, ci: int) -> void:
 func use_skill(i: int) -> void:
 	var name: String = cdef["skills"][i]
 	skill_cds[i] = Anims.MOVES[name]["cd"] * world.skill_cd_mult() * g["cd"]
-	world.say(position + Vector2(0, -92), cdef["skill_names"][i], Color(cdef["main"]).lightened(0.5), 38)
+	world.say(position + Vector2(0, -276), cdef["skill_names"][i], Color(cdef["main"]).lightened(0.5), 38)
 	start_move(name, 0)
 
 
@@ -138,7 +138,7 @@ func tick(delta: float) -> void:
 	var speed: float = cdef["speed"]
 	var reach: float = cdef["reach"]
 	var dir := 0.0 if assist else (1.0 if inp.down("right") else 0.0) - (1.0 if inp.down("left") else 0.0)
-	var chest := position + Vector2(facing * 6.0, -44.0)
+	var chest := position + Vector2(facing * 18.0, -132.0)
 
 	if state == "hurt":
 		st -= delta
@@ -151,7 +151,7 @@ func tick(delta: float) -> void:
 		target = Anims.pose("down")
 		if st <= 0.0:  # 성문 앞에서 다시 일어선다
 			revive(0.6)
-			position = Vector2(world.GATE_X + 60.0, ground_y)
+			position = Vector2(world.GATE_X + 180.0, ground_y)
 	elif state == "dash":
 		st -= delta
 		vel.y = 0.0
@@ -182,8 +182,8 @@ func tick(delta: float) -> void:
 			vel.x = facing * move["lunge"] * (1.0 if mt >= hit_t - 0.02 and mt < hit_t + 0.1 else 0.0)
 		else:
 			vel.x = dir * speed * 0.55
-			if hover > 0.0 and vel.y > 30.0 and not move.has("rise"):
-				vel.y = 30.0
+			if hover > 0.0 and vel.y > 90.0 and not move.has("rise"):
+				vel.y = 90.0
 				hover -= delta
 		for i in range(move.get("arcs", []).size()):
 			var a: Dictionary = move["arcs"][i]
@@ -196,17 +196,17 @@ func tick(delta: float) -> void:
 			var tt: float = move["thrusts"][i]
 			if prev <= tt and mt > tt and not done.has("t%d" % i):
 				done["t%d" % i] = true
-				world.fx.beam(chest + Vector2(facing * 14.0, randf_range(-5.0, 5.0)), facing, 120.0 * reach, 3.0, 0.16)
+				world.fx.beam(chest + Vector2(facing * 42.0, randf_range(-15.0, 15.0)), facing, 360.0 * reach, 9.0, 0.16)
 		if move.has("beam") and prev <= move["beam"] and mt > move["beam"]:
-			world.fx.beam(chest + Vector2(-facing * 40.0, -2.0), facing, 620.0, 5.0, 0.34)
+			world.fx.beam(chest + Vector2(-facing * 120.0, -6.0), facing, 1860.0, 15.0, 0.34)
 			world.shake(4.0, 0.2)
 		for i in range(move.get("lines", []).size()):
 			var l: Array = move["lines"][i]
 			if prev <= l[0] and mt > l[0] and not done.has("l%d" % i):
 				done["l%d" % i] = true
-				var c := position + Vector2(facing * (70.0 if not move.has("pierce") else -110.0), -46.0)
+				var c := position + Vector2(facing * (210.0 if not move.has("pierce") else -330.0), -138.0)
 				world.fx.cut_line(c, l[1] * facing, l[2])
-				world.hit_box(c, Vector2(200.0, 120.0), {"dmg": 6, "kb": 20.0, "lift": 60.0, "stop": 0.03}, facing, self)
+				world.hit_box(c, Vector2(600.0, 360.0), {"dmg": 6, "kb": 60.0, "lift": 180.0, "stop": 0.03}, facing, self)
 		for i in range(move["hits"].size()):
 			var h: Dictionary = move["hits"][i]
 			if prev <= h["t"] and mt > h["t"] and not done.has("h%d" % i):
@@ -250,7 +250,7 @@ func tick(delta: float) -> void:
 				jumps -= 1
 			vel.y = -JUMP
 			ground = false
-			world.fx.ring(position, 26.0, true)
+			world.fx.ring(position, 78.0, true)
 		if not auto and inp.hit("dash") and dash_cd <= 0.0:
 			state = "dash"
 			st = 0.18
@@ -277,12 +277,12 @@ func tick(delta: float) -> void:
 				target = Anims.pose("jump" if vel.y < 0.0 else "fall")
 			elif land_t > 0.0:
 				target = Anims.pose("land")
-			elif absf(vel.x) > 10.0:
+			elif absf(vel.x) > 30.0:
 				run_phase += delta * 16.0
 				target = _run_pose(run_phase)
 			else:
 				target = Anims.pose("idle")
-				target["py"] += 1.0 if sin(t * 2.6) > 0.3 else 0.0
+				target["py"] += 3.0 if sin(t * 2.6) > 0.3 else 0.0
 				target["afu"] += sin(t * 2.6) * 3.0
 		elif state == "atk":
 			target = Anims.sample(move, mt)
@@ -292,10 +292,10 @@ func tick(delta: float) -> void:
 		vel.y += GRAV * delta
 	position += vel * delta
 	if position.y >= ground_y:
-		if not ground and vel.y > 200.0:
+		if not ground and vel.y > 600.0:
 			land_t = 0.1
 			pose_acc = POSE_STEP
-			world.fx.ring(position, 22.0, true)
+			world.fx.ring(position, 66.0, true)
 		position.y = ground_y
 		vel.y = 0.0
 		ground = true
@@ -303,7 +303,7 @@ func tick(delta: float) -> void:
 		hover = 0.8
 	else:
 		ground = false
-	position.x = clampf(position.x, world.GATE_X + 24.0, world.WORLD_W - 30.0)
+	position.x = clampf(position.x, world.GATE_X + 72.0, world.WORLD_W - 90.0)
 	update_rig(delta)
 
 
@@ -316,43 +316,43 @@ func _event(ev: Dictionary, reach: float) -> void:
 			var bx: float = position.x + facing * ev["x"] * reach
 			_pillar(bx, ev["dmg"], ev["lift"], big)
 		"rain":
-			var e = world.random_enemy_near(position.x, 420.0)
-			var bx: float = e.position.x if e != null else position.x + randf_range(-300.0, 300.0)
-			_pillar(bx, ev["dmg"], 160.0, false)
+			var e = world.random_enemy_near(position.x, 1260.0)
+			var bx: float = e.position.x if e != null else position.x + randf_range(-900.0, 900.0)
+			_pillar(bx, ev["dmg"], 480.0, false)
 		"ring":
-			fx.ring(position + Vector2(0, -40), ev["r"], false)
+			fx.ring(position + Vector2(0, -120), ev["r"], false)
 			fx.ring(position, ev["r"] * 1.2, true)
-			fx.burst(position + Vector2(0, -40), 20, 320.0)
+			fx.burst(position + Vector2(0, -120), 20, 960.0)
 		"rline":
-			var c := position + Vector2(randf_range(-150.0, 150.0), randf_range(-110.0, -20.0))
-			fx.cut_line(c, randf_range(-70.0, 70.0), 440.0)
+			var c := position + Vector2(randf_range(-450.0, 450.0), randf_range(-330.0, -60.0))
+			fx.cut_line(c, randf_range(-70.0, 70.0), 1320.0)
 			world.shake(2.0, 0.08)
-			world.hit_all(position.x, 330.0, {"dmg": ev["dmg"], "kb": 10.0, "lift": 50.0, "stop": 0.0}, self)
+			world.hit_all(position.x, 990.0, {"dmg": ev["dmg"], "kb": 30.0, "lift": 150.0, "stop": 0.0}, self)
 		"cross":
-			var c := position + Vector2(0, -50)
-			fx.cut_line(c, -38.0, 760.0)
-			fx.cut_line(c, 38.0, 760.0)
-			fx.ring(c, 200.0, false)
-			fx.burst(c, 40, 420.0)
+			var c := position + Vector2(0, -150)
+			fx.cut_line(c, -38.0, 2280.0)
+			fx.cut_line(c, 38.0, 2280.0)
+			fx.ring(c, 600.0, false)
+			fx.burst(c, 40, 1260.0)
 			world.shake(6.0, 0.35)
 			world.ghost(self)
-			world.hit_all(position.x, 380.0, {"dmg": ev["dmg"], "kb": 220.0, "lift": 230.0, "stop": 0.14, "heavy": true}, self)
+			world.hit_all(position.x, 1140.0, {"dmg": ev["dmg"], "kb": 660.0, "lift": 690.0, "stop": 0.14, "heavy": true}, self)
 		"wave":
 			fx.ring(position, ev["r"], true)
-			fx.ring(position + Vector2(0, -40), ev["r"] * 0.5, false)
+			fx.ring(position + Vector2(0, -120), ev["r"] * 0.5, false)
 			world.shake(4.0, 0.25)
-			world.hit_all(position.x, ev["r"], {"dmg": ev["dmg"], "kb": 180.0, "lift": 170.0, "stop": 0.04, "heavy": true}, self)
+			world.hit_all(position.x, ev["r"], {"dmg": ev["dmg"], "kb": 540.0, "lift": 510.0, "stop": 0.04, "heavy": true}, self)
 		"heal":
 			world.heal_team(ev["gate"], ev["hp"])
 
 
 func _pillar(bx: float, dmg: float, lift: float, big: bool) -> void:
 	var fx: Fx = world.fx
-	fx.beam(Vector2(bx, ground_y + 2.0), 1.0, 320.0, 12.0 if big else 7.0, 0.32, true)
-	fx.ring(Vector2(bx, ground_y), 46.0 if big else 30.0, true)
-	fx.burst(Vector2(bx, ground_y - 10.0), 10, 260.0)
+	fx.beam(Vector2(bx, ground_y + 6.0), 1.0, 960.0, 36.0 if big else 21.0, 0.32, true)
+	fx.ring(Vector2(bx, ground_y), 138.0 if big else 90.0, true)
+	fx.burst(Vector2(bx, ground_y - 30.0), 10, 780.0)
 	world.shake(4.0 if big else 2.0, 0.14)
-	world.hit_box(Vector2(bx, ground_y - 110.0), Vector2(70.0 if big else 50.0, 280.0), {"dmg": dmg, "kb": 50.0, "lift": lift, "stop": 0.03, "heavy": true}, facing, self)
+	world.hit_box(Vector2(bx, ground_y - 330.0), Vector2(210.0 if big else 150.0, 840.0), {"dmg": dmg, "kb": 150.0, "lift": lift, "stop": 0.03, "heavy": true}, facing, self)
 
 
 func revive(ratio: float) -> void:
@@ -362,7 +362,7 @@ func revive(ratio: float) -> void:
 	vel = Vector2.ZERO
 	pose_acc = POSE_STEP
 	world.fx.use(cdef)
-	world.fx.ring(position + Vector2(0, -40), 60.0, false)
+	world.fx.ring(position + Vector2(0, -120), 180.0, false)
 
 
 ## 몸의 자세는 끊어서, 천의 흔들림은 매 프레임 갱신한다
@@ -377,8 +377,8 @@ func update_rig(delta: float) -> void:
 	mirror.pose = rig.pose
 	mirror.facing = facing
 	mirror.apply()
-	mirror.position.y = (ground_y - position.y) * 2.0 + 2.0
-	mirror.visible = position.y > ground_y - 60.0
+	mirror.position.y = (ground_y - position.y) * 2.0 + 6.0
+	mirror.visible = position.y > ground_y - 180.0
 	rig.visible = not (inv > 0.0 and state != "hurt" and state != "atk" and int(t * 20.0) % 2 == 0)  # 피격 뒤 무적 시간에는 깜빡인다
 
 
@@ -386,7 +386,7 @@ func _run_pose(ph: float) -> Dictionary:
 	var p := Anims.pose("idle")
 	p["torso"] = 20.0
 	p["head"] = -12.0
-	p["py"] = 2.0 - absf(sin(ph)) * 3.0
+	p["py"] = 6.0 - absf(sin(ph)) * 9.0
 	p["lfu"] = sin(ph) * 52.0
 	p["lfl"] = -(12.0 + 72.0 * maxf(0.0, cos(ph)))
 	p["lbu"] = sin(ph + PI) * 52.0

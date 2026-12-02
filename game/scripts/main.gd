@@ -36,7 +36,7 @@ func _ready() -> void:
 	var box := SubViewportContainer.new()
 	box.size = Vector2(1920, 1080)
 	box.stretch = true
-	box.stretch_shrink = 2
+	box.stretch_shrink = 1
 	box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(box)
 	vp = SubViewport.new()

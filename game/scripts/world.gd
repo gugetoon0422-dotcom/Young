@@ -2,14 +2,12 @@ class_name World
 extends Node2D
 ## 전투 화면. 스테이지 진행, 판정, 이펙트가 여기서 돈다.
 ##
-## 단위에 대하여: 화면은 960×540 도트로 그리지만, 이 안의 위치·속도·판정 수치는 640×360 기준의 '논리 단위'다.
-## 이 노드 전체를 1.5배로 키워서 그리므로 논리 단위 1 = 화면 1.5도트다.
-## 캐릭터 부위 그림만은 960 기준 도트 그대로라서, 뼈대(rig)가 스스로 1/1.5로 줄여 도트가 어긋나지 않게 한다.
+## 단위: 전투 화면은 1920×1080 도트이고, 이 안의 위치·속도·판정 수치는 모두 그 화면의 도트 단위다.
+## 배율을 바꾸는 코드는 두지 않는다(좌우 뒤집기만 허용). 규격: docs/ART_RULES.md
 
-const WORLD_W := 1300.0
-const GROUND_Y := 290.0
-const GATE_X := 96.0
-const UNIT := 1.5             # 논리 단위 1 = 화면 1.5도트
+const WORLD_W := 3900.0
+const GROUND_Y := 870.0
+const GATE_X := 288.0
 
 var main: Node
 var inp := GameInput.new()
@@ -61,7 +59,6 @@ var cutin := {}              # 오의 컷인: {t, dur, p}
 
 
 func setup() -> void:
-	scale = Vector2(UNIT, UNIT)
 	stage = Stages.LIST[stage_id]
 	wave_count = stage["waves"].size()
 	if args.has("lead") and Chars.LIST.has(args["lead"]):  # 검증용: 선두 캐릭터를 바꿔서 시작 (--lead=isol)
@@ -87,13 +84,13 @@ func setup() -> void:
 	auto.inp = GameInput.new()
 	auto.inp.use_keys = false
 	auto.mode = "auto"
-	auto.position = Vector2(GATE_X + 50.0, GROUND_Y)
+	auto.position = Vector2(GATE_X + 150.0, GROUND_Y)
 	add_child(auto)
 	for i in range(roster["party"].size()):
 		var m := Player.new()
 		m.setup(self, roster["party"][i], hp_mult)
 		m.inp = inp
-		m.position = Vector2(GATE_X + 100.0, GROUND_Y)
+		m.position = Vector2(GATE_X + 300.0, GROUND_Y)
 		m.mode = "active" if i == 0 else "bench"
 		m.visible = i == 0
 		add_child(m)
@@ -105,7 +102,7 @@ func setup() -> void:
 	fx = Fx.new()
 	add_child(fx)
 	cam = Camera2D.new()
-	cam.position = Vector2(320, 180)
+	cam.position = Vector2(960, 540)
 	add_child(cam)
 	cam.make_current()
 	_start_wave(0)
@@ -170,7 +167,7 @@ func _process(delta: float) -> void:
 		wave_t += dt
 		while spawn_q.size() > 0 and spawn_q[0][0] <= wave_t:
 			var e := Enemy.new()
-			e.setup(self, spawn_q.pop_front()[1], WORLD_W + randf_range(20.0, 60.0))
+			e.setup(self, spawn_q.pop_front()[1], WORLD_W + randf_range(60.0, 180.0))
 			enemy_layer.add_child(e)
 			enemies.append(e)
 		if enemies.is_empty() and spawn_q.size() > 0 and spawn_q[0][0] > wave_t + 1.0:
@@ -213,11 +210,11 @@ func _process(delta: float) -> void:
 	if combo_t <= 0.0:
 		combo = 0
 
-	var target_x := clampf(player.position.x + player.facing * 50.0, 320.0, WORLD_W - 320.0)
+	var target_x := clampf(player.position.x + player.facing * 150.0, 960.0, WORLD_W - 960.0)
 	cam.position.x = lerpf(cam.position.x, target_x, 1.0 - exp(-6.0 * delta))
 	if shake_t > 0.0:
 		shake_t -= delta
-		cam.offset = Vector2(randi_range(-1, 1), randi_range(-1, 1)) * shake_mag
+		cam.offset = Vector2(randi_range(-1, 1), randi_range(-1, 1)) * shake_mag * 3.0
 	else:
 		cam.offset = Vector2.ZERO
 	queue_redraw()
@@ -244,9 +241,9 @@ func _apply_hit(e: Enemy, h: Dictionary, dir: float, from: Player) -> void:
 	var heavy: bool = h.get("heavy", false)
 	var dmg := roundf(h["dmg"] * atk_mult(from))
 	e.hurt(dmg, dir, h["kb"], h["lift"])
-	fx.burst(c, 16 if heavy else 7, 300.0 if heavy else 190.0)
-	fx.ring(c, 44.0 if heavy else 24.0, false)
-	say(c + Vector2(randf_range(-10, 10), -30), str(int(dmg)), Color.WHITE, 66 if heavy else 44)
+	fx.burst(c, 16 if heavy else 7, 900.0 if heavy else 570.0)
+	fx.ring(c, 132.0 if heavy else 72.0, false)
+	say(c + Vector2(randf_range(-30, 30), -90), str(int(dmg)), Color.WHITE, 66 if heavy else 44)
 	combo += 1
 	combo_t = 2.4
 	stop_t = maxf(stop_t, h.get("stop", 0.0))
@@ -281,15 +278,15 @@ func heal_team(gate: float, hp_ratio: float) -> void:
 	for m in party + [auto]:
 		if m.hp > 0.0:
 			m.hp = minf(m.max_hp, m.hp + m.max_hp * hp_ratio)
-	say(player.position + Vector2(0, -110), "성문 수리 +%d · 아군 회복" % int(gate), Color("9be37a"), 40)
-	fx.ring(Vector2(GATE_X, GROUND_Y - 60.0), 120.0, false)
+	say(player.position + Vector2(0, -330), "성문 수리 +%d · 아군 회복" % int(gate), Color("9be37a"), 40)
+	fx.ring(Vector2(GATE_X, GROUND_Y - 180.0), 360.0, false)
 
 
 func enemy_died(e: Enemy) -> void:
 	kills += 1
 	var c: Vector2 = e.position + Vector2(0, -e.def["h"] * 0.5)
-	fx.burst(c, 22, 260.0)
-	fx.ring(c, 50.0, false)
+	fx.burst(c, 22, 780.0)
+	fx.ring(c, 150.0, false)
 
 
 func hurt_gate(dmg: float) -> void:
@@ -298,15 +295,15 @@ func hurt_gate(dmg: float) -> void:
 	gate_hp = maxf(0.0, gate_hp - dmg)
 	gate_flash = 0.2
 	shake(2.0, 0.12)
-	fx.burst(Vector2(GATE_X + 6.0, GROUND_Y - 40.0), 6, 140.0)
+	fx.burst(Vector2(GATE_X + 18.0, GROUND_Y - 120.0), 6, 420.0)
 
 
 func on_hurt(p: Player, dmg: float) -> void:
 	if p == player:
 		combo = 0
 		shake(3.0, 0.18)
-	fx.burst(p.position + Vector2(0, -40), 10, 220.0)
-	say(p.position + Vector2(0, -84), str(int(dmg)), Color("ff8a8a"), 48)
+	fx.burst(p.position + Vector2(0, -120), 10, 660.0)
+	say(p.position + Vector2(0, -252), str(int(dmg)), Color("ff8a8a"), 48)
 
 
 # ── 전투 명단 ──
@@ -342,7 +339,7 @@ func _update_roster(dt: float) -> void:
 			m.bench_t -= dt
 			if m.bench_t <= 0.0:
 				m.hp = m.max_hp * 0.5
-				say(player.position + Vector2(0, -100), m.cdef["name"] + " 복귀", Color(m.cdef["main"]).lightened(0.4), 34)
+				say(player.position + Vector2(0, -300), m.cdef["name"] + " 복귀", Color(m.cdef["main"]).lightened(0.4), 34)
 		else:
 			m.hp = minf(m.max_hp, m.hp + m.max_hp * 0.025 * m.g["regen"] * dt)
 	if phase != "fight" and phase != "intro":
@@ -359,9 +356,9 @@ func _update_roster(dt: float) -> void:
 	if player.state == "down" or player.state == "hurt":
 		return
 	if tag_cd > 0.0:
-		say(player.position + Vector2(0, -92), "교대 대기 %d초" % ceili(tag_cd), Color("ff8a8a"), 30)
+		say(player.position + Vector2(0, -276), "교대 대기 %d초" % ceili(tag_cd), Color("ff8a8a"), 30)
 	elif q.hp <= 0.0 or q.bench_t > 0.0 or q.mode != "bench":
-		say(player.position + Vector2(0, -92), q.cdef["name"] + " 회복 중", Color("ff8a8a"), 30)
+		say(player.position + Vector2(0, -276), q.cdef["name"] + " 회복 중", Color("ff8a8a"), 30)
 	else:
 		_tag(want, false)
 
@@ -407,12 +404,12 @@ func _tag(i: int, emergency: bool) -> void:
 	tag_max = 6.0 * (1.0 - buff.get("tag", 0.0)) * (0.7 if chain else 1.0)
 	tag_cd = tag_max
 	fx.use(q.cdef)
-	fx.beam(q.position + Vector2(0, 4), 1.0, 360.0, 9.0, 0.3, true)
-	fx.ring(q.position + Vector2(0, -40), 70.0, false)
-	fx.burst(q.position + Vector2(0, -40), 18, 260.0)
+	fx.beam(q.position + Vector2(0, 12), 1.0, 1080.0, 27.0, 0.3, true)
+	fx.ring(q.position + Vector2(0, -120), 210.0, false)
+	fx.burst(q.position + Vector2(0, -120), 18, 780.0)
 	stop_t = maxf(stop_t, 0.07)
 	var label := "긴급 교대 — " if emergency else ("연계 교대 — " if chain else "교대 — ")
-	say(q.position + Vector2(0, -104), label + q.cdef["name"], Color(q.cdef["main"]).lightened(0.5), 48 if chain else 40)
+	say(q.position + Vector2(0, -312), label + q.cdef["name"], Color(q.cdef["main"]).lightened(0.5), 48 if chain else 40)
 	q.start_move("tag", 0)
 
 
@@ -445,10 +442,10 @@ func _drive_auto() -> void:
 			if not e.dead and (best == null or absf(e.position.x - auto.position.x) < absf(best.position.x - auto.position.x)):
 				best = e
 		var f := Engine.get_process_frames()
-		if best != null and absf(best.position.x - auto.position.x) < 240.0:
+		if best != null and absf(best.position.x - auto.position.x) < 720.0:
 			var dx := best.position.x - auto.position.x
 			var side := "right" if dx > 0.0 else "left"
-			if absf(dx) > 40.0 * auto.cdef["reach"]:
+			if absf(dx) > 120.0 * auto.cdef["reach"]:
 				v[side] = true
 			else:
 				if (dx > 0.0) != (auto.facing > 0.0) and auto.state == "idle":
@@ -456,8 +453,8 @@ func _drive_auto() -> void:
 				v["skill"] = auto.skill_cds[0] <= 0.0 and f % 12 < 3
 				v["attack"] = f % 12 < 3
 		else:
-			var home := player.position.x - player.facing * 44.0
-			if absf(home - auto.position.x) > 60.0:
+			var home := player.position.x - player.facing * 132.0
+			if absf(home - auto.position.x) > 180.0:
 				v["right" if home > auto.position.x else "left"] = true
 	auto.inp.poll()
 
@@ -477,17 +474,23 @@ func ghost(p: Player) -> void:
 
 
 func say(world_pos: Vector2, text: String, color: Color, size: int) -> void:
-	main.say(get_viewport().get_canvas_transform() * to_global(world_pos) * 2.0, text, color, size)
+	main.say(get_viewport().get_canvas_transform() * to_global(world_pos), text, color, size)
 
 
 func _draw() -> void:
 	# 임시 배경. 캐릭터와 이펙트가 돋보이도록 채도와 대비를 낮춘 저녁 성벽.
+	# 작게(1/3 크기로) 그린 것을 3배로 키워 보여 준다. 실제 배경 그림이 들어오면 이 함수째로 바꾼다.
+	var k := 3.0
+	var ww := WORLD_W / k
+	var gy := GROUND_Y / k
+	var gx := GATE_X / k
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(k, k))
 	var x0 := -40.0
-	var w := WORLD_W + 80.0
+	var w := ww + 80.0
 	var bands := [Color("4a4a78"), Color("5a5488"), Color("70609a"), Color("8c6ea6"), Color("a87fa8"), Color("c394a6")]
 	for i in range(bands.size()):
 		draw_rect(Rect2(x0, i * 36.0, w, 37.0), bands[i])
-	var cx := cam.position.x if cam else 320.0
+	var cx := cam.position.x / k if cam else 320.0
 	draw_circle(Vector2(cx + 150.0 - (cx - 320.0) * 0.06, 150.0), 46.0, Color("f2c4b0"))
 	var far := Color("5c4f86")
 	for i in range(9):
@@ -498,25 +501,25 @@ func _draw() -> void:
 	for i in range(int(w / 26.0)):
 		draw_rect(Rect2(x0 + i * 26.0, 204.0, 14.0, 10.0), Color("4b416f"))
 	# 바닥
-	draw_rect(Rect2(x0, GROUND_Y, w, 80.0), Color("2e2a4a"))
-	draw_rect(Rect2(x0, GROUND_Y, w, 2.0), Color("6a5f98"))
+	draw_rect(Rect2(x0, gy, w, 80.0), Color("2e2a4a"))
+	draw_rect(Rect2(x0, gy, w, 2.0), Color("6a5f98"))
 	for i in range(int(w / 64.0)):
-		draw_rect(Rect2(x0 + i * 64.0 + 10.0, GROUND_Y + 18.0 + (i % 3) * 14.0, 40.0, 1.0), Color("3b3660"))
+		draw_rect(Rect2(x0 + i * 64.0 + 10.0, gy + 18.0 + (i % 3) * 14.0, 40.0, 1.0), Color("3b3660"))
 	# 성문 (지켜야 할 것)
 	var stone := Color("c9bcd6")
 	var stone_d := Color("9c8fb4")
-	draw_rect(Rect2(x0, 120.0, GATE_X - x0 - 30.0, GROUND_Y - 120.0), stone_d)
-	draw_rect(Rect2(GATE_X - 44.0, 96.0, 56.0, GROUND_Y - 96.0), stone)
-	draw_rect(Rect2(GATE_X - 44.0, 96.0, 8.0, GROUND_Y - 96.0), stone_d)
+	draw_rect(Rect2(x0, 120.0, gx - x0 - 30.0, gy - 120.0), stone_d)
+	draw_rect(Rect2(gx - 44.0, 96.0, 56.0, gy - 96.0), stone)
+	draw_rect(Rect2(gx - 44.0, 96.0, 8.0, gy - 96.0), stone_d)
 	for i in range(4):
-		draw_rect(Rect2(GATE_X - 46.0 + i * 16.0, 86.0, 10.0, 10.0), stone)
-	draw_colored_polygon(PackedVector2Array([Vector2(GATE_X - 50.0, 86.0), Vector2(GATE_X - 16.0, 40.0), Vector2(GATE_X + 18.0, 86.0)]), Color("5a6fc8"))
-	draw_rect(Rect2(GATE_X - 30.0, GROUND_Y - 70.0, 36.0, 70.0), Color("5a3a2a"))
-	draw_rect(Rect2(GATE_X - 30.0, GROUND_Y - 70.0, 36.0, 3.0), Color("e8c36a"))
-	draw_rect(Rect2(GATE_X - 30.0, GROUND_Y - 40.0, 36.0, 3.0), Color("e8c36a"))
-	draw_rect(Rect2(GATE_X - 13.0, GROUND_Y - 70.0, 2.0, 70.0), Color("3a2418"))
+		draw_rect(Rect2(gx - 46.0 + i * 16.0, 86.0, 10.0, 10.0), stone)
+	draw_colored_polygon(PackedVector2Array([Vector2(gx - 50.0, 86.0), Vector2(gx - 16.0, 40.0), Vector2(gx + 18.0, 86.0)]), Color("5a6fc8"))
+	draw_rect(Rect2(gx - 30.0, gy - 70.0, 36.0, 70.0), Color("5a3a2a"))
+	draw_rect(Rect2(gx - 30.0, gy - 70.0, 36.0, 3.0), Color("e8c36a"))
+	draw_rect(Rect2(gx - 30.0, gy - 40.0, 36.0, 3.0), Color("e8c36a"))
+	draw_rect(Rect2(gx - 13.0, gy - 70.0, 2.0, 70.0), Color("3a2418"))
 	if gate_flash > 0.0:
-		draw_rect(Rect2(GATE_X - 44.0, 96.0, 56.0, GROUND_Y - 96.0), Color(1.0, 0.25, 0.35, minf(0.6, gate_flash * 3.0)))
+		draw_rect(Rect2(gx - 44.0, 96.0, 56.0, gy - 96.0), Color(1.0, 0.25, 0.35, minf(0.6, gate_flash * 3.0)))
 
 
 # ── 자세 모음 ──
@@ -525,7 +528,7 @@ func _build_sheet() -> void:
 	for i in range(names.size()):
 		var r := NobleRig.new()
 		r.key = args.get("lead", "adel")
-		r.position = Vector2(60.0 + (i % 6) * 104.0, 150.0 + (i / 6) * 150.0)
+		r.position = Vector2(180.0 + (i % 6) * 312.0, 450.0 + (i / 6) * 450.0)
 		add_child(r)
 		if names[i] == "run":
 			var p := Player.new()
@@ -534,7 +537,7 @@ func _build_sheet() -> void:
 		else:
 			r.pose = Anims.pose(names[i])
 		r.apply()
-		main.label_at(r.position * 3.0 + Vector2(-40, 20), names[i])
+		main.label_at(r.position + Vector2(-40, 20), names[i])
 
 
 # ── 자동 플레이(검증용): 가장 가까운 적에게 다가가 공격한다 ──
@@ -548,7 +551,7 @@ func _auto_play() -> void:
 		if e.position.x < best.position.x:
 			best = e
 	var dx := best.position.x - player.position.x
-	if absf(dx) > 46.0:
+	if absf(dx) > 138.0:
 		inp.virtual["right" if dx > 0.0 else "left"] = true
 	else:
 		if (dx > 0.0) != (player.facing > 0.0) and player.state == "idle":

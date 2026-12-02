@@ -1,13 +1,13 @@
 class_name NobleRig
 extends Node2D
 ## 부위별 도트 그림을 뼈대에 붙여 움직이는 캐릭터.
-## 부위 크기·관절 위치·뼈 위치·그리는 순서는 캐릭터마다 다르며 `art/<키>/960/parts.json` 에서 읽는다
-## (규격: docs/ART_PARTS_960.md). 몸의 뼈대는 자세(Anims 의 관절 각도)로 정하고,
+## 부위 크기·관절 위치·뼈 위치·그리는 순서는 캐릭터마다 다르며 `art/<키>/1080/parts.json` 에서 읽는다
+## (규격: docs/ART_PARTS_1080.md). 몸의 뼈대는 자세(Anims 의 관절 각도)로 정하고,
 ## 머리카락·치마·리본·드레이프 같은 사슬 뼈는 몸의 움직임을 한 박자 늦게 따라오도록 따로 흔든다.
 
 const ART := "res://art/"
-const SHRINK := 1.0 / 1.5    # 그림은 960 기준 도트, 전투 화면은 1.5배로 키운 논리 단위라서 되돌려 준다
-const POSE_SHIFT := 1.5      # 자세의 골반 이동(px, py)은 640 기준이라 1.5배로 적용한다
+const SIZE := "/1080/"       # 1920×1080 화면 규격의 그림 폴더. 그림은 늘이거나 줄이지 않고 도트 그대로 쓴다
+const SWAY_VEL := 1.0 / 3.0  # 사슬 뼈의 흔들림 값은 예전(640 기준) 속도에 맞춰져 있어 속도를 1/3로 읽는다
 
 # 사슬 뼈의 흔들림: [몸의 좌우 속도에 끌리는 정도, 상하 속도에 끌리는 정도, 되돌아오는 힘, 최대 각도]
 const CHAIN := {
@@ -22,7 +22,6 @@ const CHAIN_DEFAULT := [0.2, 0.08, 100.0, 80.0]
 static var defs := {}        # 캐릭터 키 → 읽어 둔 parts.json
 
 var key := "adel"            # 어느 캐릭터의 그림을 쓸지. 트리에 넣기 전에 정한다
-var flip := 1.0              # 바닥에 비친 모습은 -1
 var pose: Dictionary = Anims.pose("idle")
 var facing := 1.0
 var bones := {}              # 이름 → [부모, 위치, 종류]
@@ -39,7 +38,7 @@ var clock := 0.0
 
 static func load_def(char_key: String) -> Dictionary:
 	if not defs.has(char_key):
-		var path := ART + char_key + "/960/parts.json"
+		var path := ART + char_key + SIZE + "parts.json"
 		var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
 		assert(parsed is Dictionary, "부위 정보를 읽지 못했습니다: " + path)
 		defs[char_key] = parsed
@@ -66,7 +65,7 @@ func _ready() -> void:
 	for d in draw_list:
 		var part: Dictionary = def["parts"][d[1]]
 		var spr := Sprite2D.new()
-		spr.texture = load(ART + key + "/960/" + d[1] + ".png")
+		spr.texture = load(ART + key + SIZE + d[1] + ".png")
 		spr.centered = false
 		spr.offset = -Vector2(part["pivot"][0], part["pivot"][1])
 		spr.self_modulate = Color(d[2], d[2], d[2])
@@ -80,6 +79,7 @@ func update_sway(delta: float, vel: Vector2) -> void:
 	if frozen or delta <= 0.0:
 		return
 	clock += delta
+	vel *= SWAY_VEL
 	var local_vx := vel.x * facing
 	var i := 0
 	for k in sway.keys():
@@ -93,7 +93,7 @@ func update_sway(delta: float, vel: Vector2) -> void:
 
 
 func apply() -> void:
-	scale = Vector2(facing * SHRINK, flip * SHRINK)
+	scale.x = facing
 	for b in order:
 		var def: Array = bones[b]
 		var parent: String = def[0]
@@ -102,7 +102,7 @@ func apply() -> void:
 		var pos: Vector2 = def[1]
 		match def[2]:
 			"root":
-				pos += Vector2(pose["px"], pose["py"]) * POSE_SHIFT
+				pos += Vector2(pose["px"], pose["py"])
 			"up":
 				world_rot = parent_rot + deg_to_rad(pose[b])
 			"down":

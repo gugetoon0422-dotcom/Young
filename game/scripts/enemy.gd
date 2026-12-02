@@ -1,12 +1,14 @@
 class_name Enemy
 extends Node2D
-## 적. 성문을 향해 걸어오고, 가까운 플레이어를 노린다. 그림은 임시(도트 단위).
+## 적. 성문을 향해 걸어오고, 가까운 플레이어를 노린다. 수치는 1920×1080 화면의 도트 단위. 그림은 임시라서 작게 그린 것을 3배로 키워 보여 준다.
 
 const TYPES := {
 	# speed 도트/초, range 공격 거리, aggro 플레이어를 쫓는 거리(0 이면 성문만 노림), wind 공격 예고 시간
-	"grunt": {"name": "황혼병", "hp": 60.0, "speed": 44.0, "w": 20.0, "h": 60.0, "dmg": 8.0, "gate_dmg": 6.0, "range": 30.0, "aggro": 110.0, "wind": 0.5},
-	"runner": {"name": "그림자 이리", "hp": 34.0, "speed": 104.0, "w": 34.0, "h": 30.0, "dmg": 0.0, "gate_dmg": 5.0, "range": 26.0, "aggro": 0.0, "wind": 0.35},
+	"grunt": {"name": "황혼병", "hp": 60.0, "speed": 132.0, "w": 60.0, "h": 180.0, "dmg": 8.0, "gate_dmg": 6.0, "range": 90.0, "aggro": 330.0, "wind": 0.5},
+	"runner": {"name": "그림자 이리", "hp": 34.0, "speed": 312.0, "w": 102.0, "h": 90.0, "dmg": 0.0, "gate_dmg": 5.0, "range": 78.0, "aggro": 0.0, "wind": 0.35},
 }
+
+const DRAW_K := 3.0   # 임시 그림을 키우는 배수 (실제 그림이 들어오면 없앤다)
 
 var world: Node
 var kind := "grunt"
@@ -62,11 +64,11 @@ func tick(delta: float) -> void:
 	elif on_ground:
 		var p: Player = world.nearest_target(position)
 		var pdx := (p.position.x - position.x) if p != null else 9999.0
-		var gate_x: float = world.GATE_X + 16.0 + def["w"] * 0.5
+		var gate_x: float = world.GATE_X + 48.0 + def["w"] * 0.5
 		match state:
 			"move":
 				face = -1.0
-				if def["aggro"] > 0.0 and p != null and absf(pdx) < def["aggro"] and p.position.y > ground_y - 80.0 and position.x > gate_x + 40.0:
+				if def["aggro"] > 0.0 and p != null and absf(pdx) < def["aggro"] and p.position.y > ground_y - 240.0 and position.x > gate_x + 120.0:
 					face = 1.0 if pdx > 0.0 else -1.0
 					if absf(pdx) < def["range"]:
 						vel.x = 0.0
@@ -90,12 +92,12 @@ func tick(delta: float) -> void:
 				if st <= 0.0:
 					state = "move"
 	if not on_ground or vel.y < 0.0:
-		vel.y += 900.0 * delta
+		vel.y += 2700.0 * delta
 	position += vel * delta
 	if position.y >= ground_y:
 		position.y = ground_y
 		vel.y = 0.0
-	position.x = maxf(position.x, world.GATE_X + 10.0)
+	position.x = maxf(position.x, world.GATE_X + 30.0)
 	queue_redraw()
 
 
@@ -112,8 +114,8 @@ func _strike() -> void:
 	elif p != null:
 		world.fx.main_col = Color("ff3fa4")
 		world.fx.sub_col = Color("6a4fd0")
-		world.fx.arc(position + Vector2(0, -34), face, -70.0, 50.0, def["range"] + 12.0, false)
-		if absf(p.position.x - (position.x + face * def["range"] * 0.6)) < def["range"] * 0.8 + 8.0 and p.position.y > position.y - 70.0:
+		world.fx.arc(position + Vector2(0, -102), face, -70.0, 50.0, def["range"] + 36.0, false)
+		if absf(p.position.x - (position.x + face * def["range"] * 0.6)) < def["range"] * 0.8 + 24.0 and p.position.y > position.y - 210.0:
 			p.hurt(def["dmg"], face)
 	state = "recover"
 	st = 0.7
@@ -125,7 +127,7 @@ func _draw() -> void:
 	var dark := Color.WHITE if white else Color("15112a")
 	var rim := Color.WHITE if white else Color("5a4fb0")
 	var eye := Color.WHITE if white else Color("ff3fa4")
-	draw_set_transform(Vector2.ZERO, (0.22 * -face) if stun > 0.0 else 0.0, Vector2(face, 1.0))
+	draw_set_transform(Vector2.ZERO, (0.22 * -face) if stun > 0.0 else 0.0, Vector2(face * DRAW_K, DRAW_K))
 	if kind == "runner":
 		var g := sin(t * 18.0) * (1.0 if state == "move" else 0.0)
 		draw_rect(Rect2(-14 + g * 3.0, -12, 4, 12), dark)
@@ -151,11 +153,12 @@ func _draw() -> void:
 		var out := 8.0 if state == "recover" else 0.0
 		draw_rect(Rect2(-6 - back + out, -40, 34, 2), Color("8a7ad8") if not white else Color.WHITE)
 		draw_colored_polygon(PackedVector2Array([Vector2(28 - back + out, -43), Vector2(36 - back + out, -39), Vector2(28 - back + out, -35)]), eye)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(DRAW_K, DRAW_K))
+	var top: float = -def["h"] / DRAW_K
 	if state == "wind":  # 공격 예고
 		if int(t * 16.0) % 2 == 0:
-			draw_rect(Rect2(-1, -def["h"] - 18.0, 3, 8), Color("ff3f5a"))
-			draw_rect(Rect2(-1, -def["h"] - 8.0, 3, 3), Color("ff3f5a"))
+			draw_rect(Rect2(-1, top - 18.0, 3, 8), Color("ff3f5a"))
+			draw_rect(Rect2(-1, top - 8.0, 3, 3), Color("ff3f5a"))
 	if hp < max_hp and not dead:
-		draw_rect(Rect2(-12, -def["h"] - 6.0, 24, 3), Color(0, 0, 0, 0.6))
-		draw_rect(Rect2(-11, -def["h"] - 5.0, 22.0 * clampf(hp / max_hp, 0.0, 1.0), 1), Color("ff5a8a"))
+		draw_rect(Rect2(-12, top - 6.0, 24, 3), Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(-11, top - 5.0, 22.0 * clampf(hp / max_hp, 0.0, 1.0), 1), Color("ff5a8a"))

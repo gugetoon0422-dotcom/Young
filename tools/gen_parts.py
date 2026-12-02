@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""실제 그림이 아직 없는 전투 캐릭터의 임시 부위 그림을 만든다 (960×540 규격, docs/ART_PARTS_960.md).
+"""실제 그림이 아직 없는 전투 캐릭터의 임시 부위 그림을 만든다 (1920×1080 규격, docs/ART_PARTS_1080.md).
 
 일러스트 스레드가 그린 부위 그림이 들어온 캐릭터는 아래 CHARS 에서 뺀다. (카린은 실제 그림이 있어 빠져 있다.)
-여기서 만드는 그림은 체형과 색만 다른 임시 그림이다. 640 기준으로 그린 것을 1.5배로 키워 쓴다.
-출력: game/art/<캐릭터 키>/960/*.png 와 parts.json
+여기서 만드는 그림은 체형과 색만 다른 임시 그림이다. 작게 그린 것을 키워 쓴다. 실제 그림이 들어 있는 폴더는 덮어쓰지 않는다.
+출력: game/art/<캐릭터 키>/1080/*.png 와 parts.json
 """
 import json
 import os
@@ -117,11 +117,11 @@ def weapon(kind, c):
     return im
 
 
-K = 1.62  # 640 기준 그림(키 73) → 960 기준(키 118 안팎)
+K = 3.24  # 작게 그린 그림(키 73) → 1920×1080 기준(키 236 안팎)
 
 
 def P(x, y):
-    """640 기준(외곽선 포함) 관절 위치를 960 기준으로 옮긴다."""
+    """작게 그린 그림(외곽선 포함)의 관절 위치를 1080 기준으로 옮긴다."""
     return [(x - 1) * K + 1, (y - 1) * K + 1]
 
 
@@ -144,7 +144,11 @@ PIVOTS = {"head": P(10, 17), "torso": P(7, 20), "skirt": P(17, 2), "arm_upper": 
 
 
 def make(key, p):
-    out = os.path.join(ROOT, key, '960')
+    out = os.path.join(ROOT, key, '1080')
+    mf = os.path.join(out, 'parts.json')
+    if os.path.exists(mf) and 'tools/gen_parts.py' not in open(mf, encoding='utf-8').read():
+        print('skip', key, '(실제 그림이 있음)')
+        return
     os.makedirs(out, exist_ok=True)
     sizes = {}
     hair, top, skirt, band = rgb(p['hair']), rgb(p['top']), rgb(p['skirt']), rgb(p['band'])
@@ -225,8 +229,8 @@ def make(key, p):
     parts = {n: {"size": sizes[n], "pivot": PIVOTS[n]} for n in PIVOTS}
     parts["weapon"] = {"size": sizes["weapon"], "pivot": [sizes["weapon"][0] / 2.0, 1 + 2 * K]}
     bones = {b: [v[0], [v[1][0] * K, v[1][1] * K], v[2]] for b, v in BONES.items()}
-    bones["pelvis"][1][1] += 1.0  # 발이 지면(0)에 닿도록
-    manifest = {"resolution": [960, 540], "standing_height": 118, "note": "임시 그림 (tools/gen_parts.py 가 만든 것). 단위 도트.",
+    bones["pelvis"][1][1] += 2.0  # 발이 지면(0)에 닿도록
+    manifest = {"resolution": [1920, 1080], "standing_height": 236, "note": "임시 그림 (tools/gen_parts.py 가 만든 것). 단위 도트.",
                 "parts": parts, "bones": bones, "draw_order": DRAW}
     with open(os.path.join(out, 'parts.json'), 'w', encoding='utf-8') as f:
         json.dump(manifest, f, ensure_ascii=False, indent=1)
