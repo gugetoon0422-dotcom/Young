@@ -20,7 +20,7 @@ const LIST := {
 		"skills": ["pillars", "pierce"], "skill_names": ["대지의 가시", "돌파"], "ult": "ult_bloom", "ult_name": "풍요의 대지", "ult_sub": "豊穣大地", "face": [482, 222, 118],
 		"buff": {"gate": 0.25}, "buff_text": "성문 내구도 +25%"},
 	"karin": {"name": "카린", "hp": 110.0, "speed": 190.0, "atk": 1.1, "tempo": 1.05, "reach": 1.0, "main": "5aa8ff", "sub": "e8f4ff",
-		"skills": ["pierce", "flurry"], "skill_names": ["돌격", "연격"], "ult": "ult_flurry", "ult_name": "섬광 난무", "ult_sub": "閃光亂舞",
+		"skills": ["pierce", "flurry"], "skill_names": ["돌격", "연격"], "ult": "ult_flurry", "ult_name": "섬광 난무", "ult_sub": "閃光亂舞", "face": [512, 150, 132],
 		"buff": {"tag": 0.25}, "buff_text": "교대 대기 -25%"},
 }
 
