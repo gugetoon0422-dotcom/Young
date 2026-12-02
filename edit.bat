@@ -3,9 +3,8 @@ rem Noblesse Rampart editor: update from GitHub, then open the project in the Go
 setlocal
 cd /d "%~dp0"
 echo [1/3] Updating...
-rem Godot rewrites some project files when it runs. Set those local changes aside so the update never gets blocked.
-git stash push --include-untracked --quiet
-git pull
+rem Keep local changes (your animations, files Godot rewrites): set them aside, update, then put them back.
+git pull --autostash
 
 rem --- find Godot: a remembered path first, then nearby folders, Downloads and Desktop (one folder deep) ---
 set "GODOT="

@@ -1,17 +1,14 @@
 extends SceneTree
 ## 캐릭터의 부위 그림을 뼈대에 붙여 둔 작업용 장면을 만든다. 디렉터가 Godot 편집기에서 열어 동작(애니메이션)을 직접 잡는 데 쓴다.
 ## 실행: godot --headless --path game -s ../tools/make_rig_scene.gd -- <캐릭터 키>
-## 출력: game/rigs/<키>.tscn  (이미 있으면 덮어쓰지 않는다. 다시 만들려면 --force 를 붙인다)
+## 출력: game/rigs/<키>.tscn (뼈대와 그림. 실행할 때마다 parts.json 대로 다시 만든다)
+##       game/rigs/<키>_anims.tres (동작 모음. 이미 있으면 건드리지 않는다 → 디렉터가 잡은 동작은 장면을 다시 만들어도 남는다)
 ## 사용법은 docs/RIG_GUIDE.md
 
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	var key: String = args[0] if args.size() > 0 else "karin"
 	var out := "res://rigs/%s.tscn" % key
-	if FileAccess.file_exists(out) and not args.has("--force"):
-		print("이미 있음(덮어쓰지 않음): ", out)
-		quit()
-		return
 	var dir := "res://art/%s/1080/" % key
 	var def: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "parts.json"))
 	var root := Node2D.new()
@@ -90,11 +87,14 @@ func _init() -> void:
 			var tp := reset.add_track(Animation.TYPE_VALUE)
 			reset.track_set_path(tp, path + ":position")
 			reset.track_insert_key(tp, 0.0, nodes[b].position)
-	var lib := AnimationLibrary.new()
-	lib.add_animation("RESET", reset)
-	ap.add_animation_library("", lib)
+	var lib_path := "res://rigs/%s_anims.tres" % key
+	DirAccess.make_dir_recursive_absolute("res://rigs")
+	if not ResourceLoader.exists(lib_path):
+		var fresh := AnimationLibrary.new()
+		fresh.add_animation("RESET", reset)
+		ResourceSaver.save(fresh, lib_path)
+	ap.add_animation_library("", load(lib_path))
 	var packed := PackedScene.new()
 	packed.pack(root)
-	DirAccess.make_dir_recursive_absolute("res://rigs")
 	print("저장: ", out, " → ", ResourceSaver.save(packed, out))
 	quit()
