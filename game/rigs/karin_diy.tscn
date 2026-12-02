@@ -1,0 +1,195 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://rigs/karin_diy/head.png" id="1_8if73"]
+[ext_resource type="Texture2D" path="res://rigs/karin_diy/hair.png" id="2_dcgd8"]
+[ext_resource type="Texture2D" path="res://rigs/karin_diy/drape.png" id="3_i2j75"]
+[ext_resource type="Texture2D" path="res://rigs/karin_diy/arm_a.png" id="4_pv8fa"]
+[ext_resource type="Texture2D" path="res://rigs/karin_diy/leg_a.png" id="5_jymek"]
+[ext_resource type="Texture2D" path="res://rigs/karin_diy/leg_b.png" id="6_pof78"]
+[ext_resource type="Texture2D" path="res://rigs/karin_diy/body.png" id="7_xfarw"]
+[ext_resource type="Texture2D" path="res://rigs/karin_diy/sword.png" id="8_d6ne6"]
+[ext_resource type="Texture2D" path="res://rigs/karin_diy/arm_b.png" id="9_yaflg"]
+
+[node name="karin_diy" type="Node2D" unique_id=32260473]
+
+[node name="Skeleton" type="Skeleton2D" parent="." unique_id=344369850]
+
+[node name="pelvis" type="Bone2D" parent="Skeleton" unique_id=1897120332]
+position = Vector2(0, -113)
+rest = Transform2D(1, 0, 0, 1, 0, -113)
+auto_calculate_length_and_angle = false
+length = 26.706741
+bone_angle = -88.71266
+
+[node name="skirt" type="Bone2D" parent="Skeleton/pelvis" unique_id=744172025]
+rest = Transform2D(1, 0, 0, 1, 0, 0)
+auto_calculate_length_and_angle = false
+length = 22.203604
+bone_angle = 97.76516
+
+[node name="drape" type="Bone2D" parent="Skeleton/pelvis" unique_id=74830957]
+position = Vector2(-0.6, -4.5)
+rest = Transform2D(1, 0, 0, 1, -0.6, -4.5)
+auto_calculate_length_and_angle = false
+length = 107.31374
+bone_angle = 94.382324
+
+[node name="torso" type="Bone2D" parent="Skeleton/pelvis" unique_id=14337994]
+position = Vector2(0.6, -26.7)
+rest = Transform2D(1, 0, 0, 1, 0.6, -26.7)
+auto_calculate_length_and_angle = false
+length = 49.231796
+bone_angle = -94.1934
+
+[node name="head" type="Bone2D" parent="Skeleton/pelvis/torso" unique_id=984813303]
+position = Vector2(-3.6, -49.1)
+rest = Transform2D(1, 0, 0, 1, -3.6, -49.1)
+auto_calculate_length_and_angle = false
+length = 44.34242
+bone_angle = -82.87498
+
+[node name="hair1" type="Bone2D" parent="Skeleton/pelvis/torso/head" unique_id=2130481868]
+position = Vector2(-0.3, -27.9)
+rest = Transform2D(1, 0, 0, 1, -0.3, -27.9)
+auto_calculate_length_and_angle = false
+length = 94.881035
+bone_angle = 97.81412
+
+[node name="afu" type="Bone2D" parent="Skeleton/pelvis/torso" unique_id=1472796261]
+position = Vector2(14.5, -33.9)
+rest = Transform2D(1, 0, 0, 1, 14.5, -33.9)
+auto_calculate_length_and_angle = false
+length = 40.60788
+bone_angle = 80.07375
+
+[node name="afl" type="Bone2D" parent="Skeleton/pelvis/torso/afu" unique_id=716037857]
+position = Vector2(7, 40)
+rest = Transform2D(1, 0, 0, 1, 7, 40)
+auto_calculate_length_and_angle = false
+length = 42.253757
+bone_angle = 72.50845
+
+[node name="wp" type="Bone2D" parent="Skeleton/pelvis/torso/afu/afl" unique_id=96735421]
+position = Vector2(12.7, 40.3)
+rest = Transform2D(1, 0, 0, 1, 12.7, 40.3)
+auto_calculate_length_and_angle = false
+length = 102.00123
+bone_angle = 89.71913
+
+[node name="abu" type="Bone2D" parent="Skeleton/pelvis/torso" unique_id=1122170167]
+position = Vector2(-17.9, -33.9)
+rest = Transform2D(1, 0, 0, 1, -17.9, -33.9)
+auto_calculate_length_and_angle = false
+length = 41.022068
+bone_angle = 102.81664
+
+[node name="abl" type="Bone2D" parent="Skeleton/pelvis/torso/abu" unique_id=291027280]
+position = Vector2(-9.1, 40)
+rest = Transform2D(1, 0, 0, 1, -9.1, 40)
+auto_calculate_length_and_angle = false
+length = 59.625916
+bone_angle = 107.0674
+
+[node name="lfu" type="Bone2D" parent="Skeleton/pelvis" unique_id=227352905]
+position = Vector2(9.7, 0)
+rest = Transform2D(1, 0, 0, 1, 9.7, 0)
+auto_calculate_length_and_angle = false
+length = 40.310047
+bone_angle = 88.72065
+
+[node name="lfl" type="Bone2D" parent="Skeleton/pelvis/lfu" unique_id=1137129789]
+position = Vector2(0.9, 40.3)
+rest = Transform2D(1, 0, 0, 1, 0.9, 40.3)
+auto_calculate_length_and_angle = false
+length = 71.39503
+bone_angle = 83.969986
+
+[node name="lbu" type="Bone2D" parent="Skeleton/pelvis" unique_id=1804903573]
+position = Vector2(-9.7, 0)
+rest = Transform2D(1, 0, 0, 1, -9.7, 0)
+auto_calculate_length_and_angle = false
+length = 40.903423
+bone_angle = 99.8538
+
+[node name="lbl" type="Bone2D" parent="Skeleton/pelvis/lbu" unique_id=1742014178]
+position = Vector2(-7, 40.3)
+rest = Transform2D(1, 0, 0, 1, -7, 40.3)
+auto_calculate_length_and_angle = false
+length = 72.06247
+bone_angle = 92.38594
+
+[node name="Parts" type="Node2D" parent="." unique_id=1027170162]
+
+[node name="head" type="Polygon2D" parent="Parts" unique_id=868274695]
+editor_description = "민머리"
+position = Vector2(-19, -234)
+texture = ExtResource("1_8if73")
+skeleton = NodePath("../../Skeleton")
+polygon = PackedVector2Array(0, 0, 38, 0, 38, 49, 0, 49)
+uv = PackedVector2Array(0, 0, 38, 0, 38, 49, 0, 49)
+
+[node name="hair" type="Polygon2D" parent="Parts" unique_id=2012291751]
+editor_description = "머리카락"
+position = Vector2(-41, -237)
+texture = ExtResource("2_dcgd8")
+skeleton = NodePath("../../Skeleton")
+polygon = PackedVector2Array(0, 0, 68, 0, 68, 116, 0, 116)
+uv = PackedVector2Array(0, 0, 68, 0, 68, 116, 0, 116)
+
+[node name="drape" type="Polygon2D" parent="Parts" unique_id=1843528860]
+editor_description = "긴 치마"
+position = Vector2(-57, -119)
+texture = ExtResource("3_i2j75")
+skeleton = NodePath("../../Skeleton")
+polygon = PackedVector2Array(0, 0, 103, 0, 103, 110, 0, 110)
+uv = PackedVector2Array(0, 0, 103, 0, 103, 110, 0, 110)
+
+[node name="arm_a" type="Polygon2D" parent="Parts" unique_id=869098962]
+editor_description = "팔A(먼 팔, 브로치)"
+position = Vector2(-51, -188)
+texture = ExtResource("4_pv8fa")
+skeleton = NodePath("../../Skeleton")
+polygon = PackedVector2Array(0, 0, 55, 0, 55, 112, 0, 112)
+uv = PackedVector2Array(0, 0, 55, 0, 55, 112, 0, 112)
+
+[node name="leg_a" type="Polygon2D" parent="Parts" unique_id=495451920]
+editor_description = "다리A(먼 다리)"
+position = Vector2(-31, -116)
+texture = ExtResource("5_jymek")
+skeleton = NodePath("../../Skeleton")
+polygon = PackedVector2Array(0, 0, 31, 0, 31, 117, 0, 117)
+uv = PackedVector2Array(0, 0, 31, 0, 31, 117, 0, 117)
+
+[node name="leg_b" type="Polygon2D" parent="Parts" unique_id=1177881046]
+editor_description = "다리B(가까운 다리)"
+position = Vector2(-1, -116)
+texture = ExtResource("6_pof78")
+skeleton = NodePath("../../Skeleton")
+polygon = PackedVector2Array(0, 0, 35, 0, 35, 115, 0, 115)
+uv = PackedVector2Array(0, 0, 35, 0, 35, 115, 0, 115)
+
+[node name="body" type="Polygon2D" parent="Parts" unique_id=1417874345]
+editor_description = "몸통+치마"
+position = Vector2(-34, -193)
+texture = ExtResource("7_xfarw")
+skeleton = NodePath("../../Skeleton")
+polygon = PackedVector2Array(0, 0, 63, 0, 63, 104, 0, 104)
+uv = PackedVector2Array(0, 0, 63, 0, 63, 104, 0, 104)
+
+[node name="sword" type="Polygon2D" parent="Parts" unique_id=413421244]
+editor_description = "검"
+position = Vector2(21, -104)
+texture = ExtResource("8_d6ne6")
+skeleton = NodePath("../../Skeleton")
+polygon = PackedVector2Array(0, 0, 29, 0, 29, 115, 0, 115)
+uv = PackedVector2Array(0, 0, 29, 0, 29, 115, 0, 115)
+
+[node name="arm_b" type="Polygon2D" parent="Parts" unique_id=168713219]
+editor_description = "팔B(무기 든 팔)"
+position = Vector2(3, -188)
+texture = ExtResource("9_yaflg")
+skeleton = NodePath("../../Skeleton")
+polygon = PackedVector2Array(0, 0, 40, 0, 40, 109, 0, 109)
+uv = PackedVector2Array(0, 0, 40, 0, 40, 109, 0, 109)
+
+[node name="Anim" type="AnimationPlayer" parent="." unique_id=1323941504]
