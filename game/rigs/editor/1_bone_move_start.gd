@@ -9,8 +9,8 @@ const BoneOnly := preload("res://rigs/editor/bone_only.gd")
 func _run() -> void:
 	var root := EditorInterface.get_edited_scene_root()
 	if root == null:
-		push_warning("열려 있는 장면이 없습니다.")
+		BoneOnly.tell("열려 있는 장면이 없습니다.\n2D 화면에서 장면(karin.tscn 등)을 연 뒤 다시 실행하세요.")
 		return
 	Engine.set_meta("bone_only_scene", root.scene_file_path)
 	Engine.set_meta("bone_only_snap", BoneOnly.snapshot(root))
-	print("[뼈만 옮기기] 시작: %s 의 위치를 기억했습니다. 이제 뼈를 옮기고 2_bone_move_finish.gd 를 실행하세요." % root.scene_file_path)
+	BoneOnly.tell("시작: %s 의 위치를 기억했습니다.\n이제 2D 화면에서 뼈를 옮기고, 다 옮기면 2_bone_move_finish.gd 를 실행하세요." % root.scene_file_path)

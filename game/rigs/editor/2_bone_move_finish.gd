@@ -9,7 +9,7 @@ const BoneOnly := preload("res://rigs/editor/bone_only.gd")
 func _run() -> void:
 	var root := EditorInterface.get_edited_scene_root()
 	if root == null or not Engine.has_meta("bone_only_snap") or Engine.get_meta("bone_only_scene") != root.scene_file_path:
-		push_warning("[뼈만 옮기기] 먼저 이 장면에서 1_bone_move_start.gd 를 실행하세요.")
+		BoneOnly.tell("먼저 이 장면에서 1_bone_move_start.gd 를 실행하세요.")
 		return
 	var snap: Dictionary = Engine.get_meta("bone_only_snap")
 	var moved := BoneOnly.moved_bones(root, snap)
@@ -21,4 +21,4 @@ func _run() -> void:
 		ur.add_undo_property(t[0], t[1], t[2])
 	ur.commit_action()
 	Engine.remove_meta("bone_only_snap")
-	print("[뼈만 옮기기] 끝: 옮긴 뼈 %s. 그림과 다른 뼈는 제자리로 되돌렸습니다. Ctrl+S 로 저장하세요." % [moved])
+	BoneOnly.tell(("끝: 옮긴 뼈 %s.\n그림과 다른 뼈는 제자리로 되돌렸습니다. Ctrl+S 로 저장하세요." % [moved]) if moved.size() > 0 else "옮긴 뼈가 없습니다. 시작 뒤에 뼈를 옮기고 다시 실행하세요.")

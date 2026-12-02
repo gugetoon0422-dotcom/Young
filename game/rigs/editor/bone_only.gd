@@ -9,6 +9,17 @@ extends RefCounted
 const EPS := 0.01
 
 
+## 편집기 한가운데에 알림 창을 띄운다(출력 창이 닫혀 있어도 보이게). 출력 창에도 같은 글을 남긴다
+static func tell(text: String) -> void:
+	print("[뼈만 옮기기] " + text)
+	var d := AcceptDialog.new()
+	d.title = "뼈만 옮기기"
+	d.dialog_text = text
+	d.confirmed.connect(d.queue_free)
+	d.canceled.connect(d.queue_free)
+	EditorInterface.popup_dialog_centered(d)
+
+
 static func snapshot(root: Node) -> Dictionary:
 	var snap := {}
 	for n in _all(root):
