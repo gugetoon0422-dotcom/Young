@@ -197,7 +197,7 @@ static func run_pose(frame: int) -> Dictionary:
 	p["afu"] = RUN_LEAN + sw
 	p["afl"] = -14.0
 	p["wp"] = -78.0 - (sw - 14.0)   # 검은 늘 뒤로 눕힌다
-	p["parts"] = {"skirt": k["skirt"]}   # 이 자세에서 바꿔 끼우는 부위 그림 (그 캐릭터에 없으면 기본 그림을 쓴다)
+	p["parts"] = {"skirt": k["skirt"], "drape": k["skirt"].replace("skirt", "drape")}   # 이 자세에서 바꿔 끼우는 부위 그림 (그 캐릭터에 없으면 기본 그림을 쓴다)
 	return p
 
 
