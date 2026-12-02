@@ -135,7 +135,7 @@ def check_960(key):
     ll = spec['parts']['leg_lower']
     feet = b['pelvis'][1][1] + b['lfu'][1][1] + b['lfl'][1][1] + (ll['size'][1] - ll['pivot'][1])
     lo, hi = HEIGHT_RANGE
-    msg = f'{key}/960: 똑바로 선 키 {height}도트, 발끝 {feet:+g}도트'
+    msg = f'{key}/960: 똑바로 선 키 {height}도트, 발끝 {round(feet, 1):+g}도트'
     if not lo <= height <= hi:
         err(f'{msg} — 규격 {lo}~{hi}도트')
     elif abs(feet) > 1:
