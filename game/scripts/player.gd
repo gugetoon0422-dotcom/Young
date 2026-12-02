@@ -278,7 +278,10 @@ func tick(delta: float) -> void:
 			elif land_t > 0.0:
 				target = Anims.pose("land")
 			elif absf(vel.x) > 30.0:
-				run_phase += delta * 16.0
+				var frame_was := int(run_phase / TAU * 8.0)
+				run_phase += delta * 13.0   # 한 바퀴 8장, 한 장에 0.06초
+				if int(run_phase / TAU * 8.0) != frame_was:
+					pose_acc = POSE_STEP  # 달리기 그림이 바뀌는 순간 바로 보여 준다
 				target = _run_pose(run_phase)
 			else:
 				target = Anims.pose("idle")
@@ -383,17 +386,4 @@ func update_rig(delta: float) -> void:
 
 
 func _run_pose(ph: float) -> Dictionary:
-	var p := Anims.pose("idle")
-	p["torso"] = 20.0
-	p["head"] = -12.0
-	p["py"] = 6.0 - absf(sin(ph)) * 9.0
-	p["lfu"] = sin(ph) * 52.0
-	p["lfl"] = -(12.0 + 72.0 * maxf(0.0, cos(ph)))
-	p["lbu"] = sin(ph + PI) * 52.0
-	p["lbl"] = -(12.0 + 72.0 * maxf(0.0, cos(ph + PI)))
-	p["abu"] = sin(ph) * 50.0
-	p["abl"] = 50.0
-	p["afu"] = -40.0 - sin(ph) * 14.0
-	p["afl"] = 24.0
-	p["wp"] = -30.0
-	return p
+	return Anims.run_pose(int(ph / TAU * 8.0))

@@ -33,6 +33,7 @@ var rot := {}                # 뼈 이름 → 화면 기준 회전(라디안)
 var sway := {}               # 사슬 뼈의 각도(도, 아래로 늘어진 상태가 0, 뒤로 날리면 -)
 var sway_v := {}
 var frozen := false
+var shin_len := 0.0          # 무릎에서 발바닥까지의 길이
 var clock := 0.0
 
 
@@ -62,6 +63,8 @@ func _ready() -> void:
 				order.append(b)
 				left.erase(b)
 	draw_list = def["draw_order"]
+	var shin: Dictionary = def["parts"]["leg_lower"]
+	shin_len = shin["size"][1] - shin["pivot"][1] - 1.0
 	for d in draw_list:
 		var part: Dictionary = def["parts"][d[1]]
 		var spr := Sprite2D.new()
@@ -112,6 +115,11 @@ func apply() -> void:
 		rot[b] = world_rot
 		var local := Transform2D(world_rot - parent_rot, pos)
 		xf[b] = local if parent == "" else xf[parent] * local
+	if pose.has("lift"):  # 낮은 쪽 발이 지면(0)에서 lift 만큼 뜨도록 몸 전체의 높이를 맞춘다
+		var low: float = maxf((xf["lfl"] * Vector2(0, shin_len)).y, (xf["lbl"] * Vector2(0, shin_len)).y)
+		var dy: float = roundf(-pose["lift"] - low)
+		for b in order:
+			xf[b].origin.y += dy
 	for i in range(draw_list.size()):
 		sprites[i].transform = xf[draw_list[i][0]]
 

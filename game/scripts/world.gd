@@ -525,15 +525,15 @@ func _draw() -> void:
 # ── 자세 모음 ──
 func _build_sheet() -> void:
 	var names := ["idle", "run", "jump", "fall", "dash", "hurt", "g1w", "g1h", "g2h", "g3h", "g4w", "g4h"]
+	if args.get("sheet", "") == "run":  # --sheet=run : 달리기 8장
+		names = ["run0", "run1", "run2", "run3", "run4", "run5", "run6", "run7"]
 	for i in range(names.size()):
 		var r := NobleRig.new()
 		r.key = args.get("lead", "adel")
 		r.position = Vector2(180.0 + (i % 6) * 312.0, 450.0 + (i / 6) * 450.0)
 		add_child(r)
-		if names[i] == "run":
-			var p := Player.new()
-			r.pose = p._run_pose(0.9)
-			p.free()
+		if names[i].begins_with("run"):
+			r.pose = Anims.run_pose(int(names[i].substr(3)) if names[i].length() > 3 else 1)
 		else:
 			r.pose = Anims.pose(names[i])
 		r.apply()

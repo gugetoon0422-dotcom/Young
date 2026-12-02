@@ -140,6 +140,41 @@ static func events(move: Dictionary) -> Array:
 	return out
 
 
+## 달리기 한 걸음(4장). 앞다리 기준으로 적고, 나머지 반 바퀴는 좌우 팔다리를 바꿔서 쓴다 → 한 바퀴 8장.
+##   0 착지(앞발이 멀리 닿음) → 1 눌림(몸이 가장 낮음) → 2 박차기(뒷발로 밀어냄) → 3 체공(두 발이 모두 뜸)
+## lift 는 낮은 쪽 발이 지면에서 뜬 높이. 몸의 높낮이는 따로 적지 않고 발이 땅에 닿도록 뼈대가 맞춘다.
+## f=앞으로 나가는 다리, b=뒤에 남는 다리, sf/sb=같은 쪽 팔(다리와 반대로 흔든다)
+const RUN := [
+	{"lift": 0.0, "torso": 34.0, "f": [62.0, -12.0], "b": [-52.0, -78.0], "arm_f": [-72.0, 18.0], "arm_b": [58.0, 86.0]},
+	{"lift": 0.0, "torso": 38.0, "f": [22.0, -46.0], "b": [-6.0, -118.0], "arm_f": [-38.0, 40.0], "arm_b": [22.0, 92.0]},
+	{"lift": 0.0, "torso": 32.0, "f": [-42.0, -6.0], "b": [66.0, -104.0], "arm_f": [36.0, 84.0], "arm_b": [-52.0, 30.0]},
+	{"lift": 30.0, "torso": 28.0, "f": [-64.0, -40.0], "b": [78.0, -52.0], "arm_f": [60.0, 88.0], "arm_b": [-78.0, 14.0]},
+]
+
+
+static func run_pose(frame: int) -> Dictionary:
+	var k: Dictionary = RUN[frame % 4]
+	var swap := (frame % 8) >= 4
+	var p: Dictionary = BASE.duplicate()
+	p["lift"] = k["lift"]   # 낮은 쪽 발끝을 지면에서 이만큼 띄운다(뼈대가 발 높이를 맞춘다). 0 이면 발이 땅에 닿는다
+	p["torso"] = k["torso"]
+	p["head"] = -k["torso"] * 0.72
+	var lf: Array = k["b"] if swap else k["f"]
+	var lb: Array = k["f"] if swap else k["b"]
+	var af: Array = k["arm_b"] if swap else k["arm_f"]
+	var ab: Array = k["arm_f"] if swap else k["arm_b"]
+	p["lfu"] = lf[0]
+	p["lfl"] = lf[1]
+	p["lbu"] = lb[0]
+	p["lbl"] = lb[1]
+	p["afu"] = af[0]
+	p["afl"] = af[1]
+	p["abu"] = ab[0]
+	p["abl"] = ab[1]
+	p["wp"] = k["torso"] - af[0] - af[1] - 72.0   # 무기는 팔이 어디 있든 늘 뒤로 눕혀 끌고 달린다
+	return p
+
+
 static func pose(name: String) -> Dictionary:
 	var p: Dictionary = BASE.duplicate()
 	p.merge(P[name], true)
