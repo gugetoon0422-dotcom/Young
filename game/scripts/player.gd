@@ -58,7 +58,7 @@ func setup(w: Node, char_key: String, hp_mult: float) -> void:
 func _ready() -> void:
 	mirror = NobleRig.new()
 	mirror.key = key
-	mirror.scale.y = -1.0
+	mirror.flip = -1.0
 	mirror.modulate = Color(0.7, 0.6, 0.9, 0.22)
 	add_child(mirror)
 	rig = NobleRig.new()
@@ -111,7 +111,7 @@ func start_move(name: String, ci: int) -> void:
 func use_skill(i: int) -> void:
 	var name: String = cdef["skills"][i]
 	skill_cds[i] = Anims.MOVES[name]["cd"] * world.skill_cd_mult() * g["cd"]
-	world.say(global_position + Vector2(0, -92), cdef["skill_names"][i], Color(cdef["main"]).lightened(0.5), 38)
+	world.say(position + Vector2(0, -92), cdef["skill_names"][i], Color(cdef["main"]).lightened(0.5), 38)
 	start_move(name, 0)
 
 
@@ -138,7 +138,7 @@ func tick(delta: float) -> void:
 	var speed: float = cdef["speed"]
 	var reach: float = cdef["reach"]
 	var dir := 0.0 if assist else (1.0 if inp.down("right") else 0.0) - (1.0 if inp.down("left") else 0.0)
-	var chest := global_position + Vector2(facing * 6.0, -44.0)
+	var chest := position + Vector2(facing * 6.0, -44.0)
 
 	if state == "hurt":
 		st -= delta
@@ -204,14 +204,14 @@ func tick(delta: float) -> void:
 			var l: Array = move["lines"][i]
 			if prev <= l[0] and mt > l[0] and not done.has("l%d" % i):
 				done["l%d" % i] = true
-				var c := global_position + Vector2(facing * (70.0 if not move.has("pierce") else -110.0), -46.0)
+				var c := position + Vector2(facing * (70.0 if not move.has("pierce") else -110.0), -46.0)
 				world.fx.cut_line(c, l[1] * facing, l[2])
 				world.hit_box(c, Vector2(200.0, 120.0), {"dmg": 6, "kb": 20.0, "lift": 60.0, "stop": 0.03}, facing, self)
 		for i in range(move["hits"].size()):
 			var h: Dictionary = move["hits"][i]
 			if prev <= h["t"] and mt > h["t"] and not done.has("h%d" % i):
 				done["h%d" % i] = true
-				world.hit_box(global_position + Vector2(facing * h["x"] * reach, h["y"]), Vector2(h["w"] * reach, h["h"]), h, facing, self)
+				world.hit_box(position + Vector2(facing * h["x"] * reach, h["y"]), Vector2(h["w"] * reach, h["h"]), h, facing, self)
 		for i in range(events.size()):
 			var ev: Dictionary = events[i]
 			if prev <= ev["t"] and mt > ev["t"] and not done.has("e%d" % i):
@@ -250,7 +250,7 @@ func tick(delta: float) -> void:
 				jumps -= 1
 			vel.y = -JUMP
 			ground = false
-			world.fx.ring(global_position, 26.0, true)
+			world.fx.ring(position, 26.0, true)
 		if not auto and inp.hit("dash") and dash_cd <= 0.0:
 			state = "dash"
 			st = 0.18
@@ -295,7 +295,7 @@ func tick(delta: float) -> void:
 		if not ground and vel.y > 200.0:
 			land_t = 0.1
 			pose_acc = POSE_STEP
-			world.fx.ring(global_position, 22.0, true)
+			world.fx.ring(position, 22.0, true)
 		position.y = ground_y
 		vel.y = 0.0
 		ground = true
@@ -313,35 +313,35 @@ func _event(ev: Dictionary, reach: float) -> void:
 	var big: bool = ev.get("big", false)
 	match ev["type"]:
 		"vbeam":
-			var bx: float = global_position.x + facing * ev["x"] * reach
+			var bx: float = position.x + facing * ev["x"] * reach
 			_pillar(bx, ev["dmg"], ev["lift"], big)
 		"rain":
-			var e = world.random_enemy_near(global_position.x, 420.0)
-			var bx: float = e.position.x if e != null else global_position.x + randf_range(-300.0, 300.0)
+			var e = world.random_enemy_near(position.x, 420.0)
+			var bx: float = e.position.x if e != null else position.x + randf_range(-300.0, 300.0)
 			_pillar(bx, ev["dmg"], 160.0, false)
 		"ring":
-			fx.ring(global_position + Vector2(0, -40), ev["r"], false)
-			fx.ring(global_position, ev["r"] * 1.2, true)
-			fx.burst(global_position + Vector2(0, -40), 20, 320.0)
+			fx.ring(position + Vector2(0, -40), ev["r"], false)
+			fx.ring(position, ev["r"] * 1.2, true)
+			fx.burst(position + Vector2(0, -40), 20, 320.0)
 		"rline":
-			var c := global_position + Vector2(randf_range(-150.0, 150.0), randf_range(-110.0, -20.0))
+			var c := position + Vector2(randf_range(-150.0, 150.0), randf_range(-110.0, -20.0))
 			fx.cut_line(c, randf_range(-70.0, 70.0), 440.0)
 			world.shake(2.0, 0.08)
-			world.hit_all(global_position.x, 330.0, {"dmg": ev["dmg"], "kb": 10.0, "lift": 50.0, "stop": 0.0}, self)
+			world.hit_all(position.x, 330.0, {"dmg": ev["dmg"], "kb": 10.0, "lift": 50.0, "stop": 0.0}, self)
 		"cross":
-			var c := global_position + Vector2(0, -50)
+			var c := position + Vector2(0, -50)
 			fx.cut_line(c, -38.0, 760.0)
 			fx.cut_line(c, 38.0, 760.0)
 			fx.ring(c, 200.0, false)
 			fx.burst(c, 40, 420.0)
 			world.shake(6.0, 0.35)
 			world.ghost(self)
-			world.hit_all(global_position.x, 380.0, {"dmg": ev["dmg"], "kb": 220.0, "lift": 230.0, "stop": 0.14, "heavy": true}, self)
+			world.hit_all(position.x, 380.0, {"dmg": ev["dmg"], "kb": 220.0, "lift": 230.0, "stop": 0.14, "heavy": true}, self)
 		"wave":
-			fx.ring(global_position, ev["r"], true)
-			fx.ring(global_position + Vector2(0, -40), ev["r"] * 0.5, false)
+			fx.ring(position, ev["r"], true)
+			fx.ring(position + Vector2(0, -40), ev["r"] * 0.5, false)
 			world.shake(4.0, 0.25)
-			world.hit_all(global_position.x, ev["r"], {"dmg": ev["dmg"], "kb": 180.0, "lift": 170.0, "stop": 0.04, "heavy": true}, self)
+			world.hit_all(position.x, ev["r"], {"dmg": ev["dmg"], "kb": 180.0, "lift": 170.0, "stop": 0.04, "heavy": true}, self)
 		"heal":
 			world.heal_team(ev["gate"], ev["hp"])
 

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""전투 캐릭터의 부위별 임시 도트 그림을 만든다 (docs/ART_PARTS.md 규격).
+"""실제 그림이 아직 없는 전투 캐릭터의 임시 부위 그림을 만든다 (960×540 규격, docs/ART_PARTS_960.md).
 
-본 제작에서는 일러스트 스레드가 그린 부위 그림이 이 자리에 들어간다.
-여기서 만드는 그림은 체형과 색만 다른 임시 그림이다.
-출력: game/art/<캐릭터 키>/*.png
+일러스트 스레드가 그린 부위 그림이 들어온 캐릭터는 아래 CHARS 에서 뺀다. (카린은 실제 그림이 있어 빠져 있다.)
+여기서 만드는 그림은 체형과 색만 다른 임시 그림이다. 640 기준으로 그린 것을 1.5배로 키워 쓴다.
+출력: game/art/<캐릭터 키>/960/*.png 와 parts.json
 """
+import json
 import os
 from PIL import Image, ImageDraw
 
@@ -30,7 +31,6 @@ CHARS = {
     'isol': dict(hair='#23232c', eye='#7fb0a8', top='#16464a', skirt='#1b5257', band='#c9d0d0', sleeve='#16464a', leg='#9a9aa6', shoe='#16464a', ribbon='#c9d0d0', weapon='greatsword'),
     'sera': dict(hair='#3a2b55', eye='#b79bff', top='#b79be8', skirt='#d6c2f4', band='#8b6fcf', sleeve='#f6f0ff', leg='#f2ecf8', shoe='#b79be8', ribbon='#6b3fd1', weapon='staff'),
     'brun': dict(hair='#7a5236', eye='#a8704a', top='#7a5238', skirt='#8a6044', band='#f3ead8', sleeve='#f3ead8', leg='#2e2622', shoe='#3a2a22', ribbon='#e0c080', weapon='halberd'),
-    'karin': dict(hair='#d8b45a', eye='#5aa8ff', top='#2f4f9a', skirt='#e8ecf4', band='#2f4f9a', sleeve='#c8d0e0', leg='#c8d0e0', shoe='#2a3560', ribbon='#5aa8ff', weapon='sword'),
 }
 
 HEAD = [
@@ -117,15 +117,45 @@ def weapon(kind, c):
     return im
 
 
+K = 1.62  # 640 기준 그림(키 73) → 960 기준(키 118 안팎)
+
+
+def P(x, y):
+    """640 기준(외곽선 포함) 관절 위치를 960 기준으로 옮긴다."""
+    return [(x - 1) * K + 1, (y - 1) * K + 1]
+
+
+BONES = {
+    "pelvis": ["", [0, -36], "root"], "torso": ["pelvis", [0, -1], "up"], "head": ["torso", [1, -19], "up"],
+    "afu": ["torso", [4, -15], "down"], "afl": ["afu", [0, 8], "down"], "wp": ["afl", [0, 9], "down"],
+    "abu": ["torso", [-3, -15], "down"], "abl": ["abu", [0, 8], "down"],
+    "lfu": ["pelvis", [3, 0], "down"], "lfl": ["lfu", [0, 16], "down"], "lbu": ["pelvis", [-2, 0], "down"], "lbl": ["lbu", [0, 16], "down"],
+    "skirt": ["pelvis", [0, -4], "chain"],
+    "hair1": ["head", [-6, -8], "chain"], "hair2": ["hair1", [0, 10], "chain"], "hair3": ["hair2", [0, 10], "chain"],
+    "rib1": ["pelvis", [-4, -5], "chain"], "rib2": ["rib1", [0, 7], "chain"], "rib3": ["rib2", [0, 7], "chain"],
+    "ribb1": ["pelvis", [-6, -4], "chain"], "ribb2": ["ribb1", [0, 7], "chain"],
+}
+DRAW = [["ribb1", "ribbon_seg", 0.8], ["ribb2", "ribbon_seg", 0.8], ["hair1", "hair_seg", 0.86], ["hair2", "hair_seg", 0.86], ["hair3", "hair_seg", 0.86],
+        ["abu", "arm_upper", 0.8], ["abl", "arm_lower", 0.8], ["lbu", "leg_upper", 0.8], ["lbl", "leg_lower", 0.8], ["lfu", "leg_upper", 1.0], ["lfl", "leg_lower", 1.0],
+        ["torso", "torso", 1.0], ["skirt", "skirt", 1.0], ["rib1", "ribbon_seg", 1.0], ["rib2", "ribbon_seg", 1.0], ["rib3", "ribbon_seg", 1.0],
+        ["head", "head", 1.0], ["wp", "weapon", 1.0], ["afu", "arm_upper", 1.0], ["afl", "arm_lower", 1.0]]
+PIVOTS = {"head": P(10, 17), "torso": P(7, 20), "skirt": P(17, 2), "arm_upper": P(4, 3), "arm_lower": P(3, 2), "leg_upper": P(3.5, 2),
+          "leg_lower": P(3, 2), "hair_seg": P(5, 2), "ribbon_seg": P(2.5, 1)}
+
+
 def make(key, p):
-    out = os.path.join(ROOT, key)
+    out = os.path.join(ROOT, key, '960')
     os.makedirs(out, exist_ok=True)
+    sizes = {}
     hair, top, skirt, band = rgb(p['hair']), rgb(p['top']), rgb(p['skirt']), rgb(p['band'])
     sleeve, leg, shoe, ribbon, eye = rgb(p['sleeve']), rgb(p['leg']), rgb(p['shoe']), rgb(p['ribbon']), rgb(p['eye'])
     line = shade(hair, 0.28) if sum(hair[:3]) > 200 else (24, 18, 30, 255)
 
     def save(im, name):
-        outline(im, line).save(os.path.join(out, name + '.png'))
+        big = im.resize((round(im.size[0] * K), round(im.size[1] * K)), Image.NEAREST)
+        res = outline(big, line)
+        res.save(os.path.join(out, name + '.png'))
+        sizes[name] = list(res.size)
 
     pal = {'.': (0, 0, 0, 0), 'h': hair, 'H': shade(hair, 1.35), 'd': shade(hair, 0.66), 's': SKIN, 'S': SKIN_D,
            'e': shade(eye, 0.45), 'p': eye, 'w': (255, 255, 255, 255), 'm': (196, 70, 92, 255), 'b': (255, 164, 176, 255)}
@@ -191,6 +221,15 @@ def make(key, p):
     save(im, 'ribbon_seg')
 
     save(weapon(p['weapon'], rgb(p['top'])), 'weapon')
+
+    parts = {n: {"size": sizes[n], "pivot": PIVOTS[n]} for n in PIVOTS}
+    parts["weapon"] = {"size": sizes["weapon"], "pivot": [sizes["weapon"][0] / 2.0, 1 + 2 * K]}
+    bones = {b: [v[0], [v[1][0] * K, v[1][1] * K], v[2]] for b, v in BONES.items()}
+    bones["pelvis"][1][1] += 1.0  # 발이 지면(0)에 닿도록
+    manifest = {"resolution": [960, 540], "standing_height": 118, "note": "임시 그림 (tools/gen_parts.py 가 만든 것). 단위 도트.",
+                "parts": parts, "bones": bones, "draw_order": DRAW}
+    with open(os.path.join(out, 'parts.json'), 'w', encoding='utf-8') as f:
+        json.dump(manifest, f, ensure_ascii=False, indent=1)
 
 
 for k, v in CHARS.items():

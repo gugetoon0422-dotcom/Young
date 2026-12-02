@@ -1,10 +1,15 @@
 class_name World
 extends Node2D
-## 전투 화면(640×360 도트). 스테이지 진행, 판정, 이펙트가 여기서 돈다.
+## 전투 화면. 스테이지 진행, 판정, 이펙트가 여기서 돈다.
+##
+## 단위에 대하여: 화면은 960×540 도트로 그리지만, 이 안의 위치·속도·판정 수치는 640×360 기준의 '논리 단위'다.
+## 이 노드 전체를 1.5배로 키워서 그리므로 논리 단위 1 = 화면 1.5도트다.
+## 캐릭터 부위 그림만은 960 기준 도트 그대로라서, 뼈대(rig)가 스스로 1/1.5로 줄여 도트가 어긋나지 않게 한다.
 
 const WORLD_W := 1300.0
 const GROUND_Y := 290.0
 const GATE_X := 96.0
+const UNIT := 1.5             # 논리 단위 1 = 화면 1.5도트
 
 var main: Node
 var inp := GameInput.new()
@@ -56,6 +61,7 @@ var cutin := {}              # 오의 컷인: {t, dur, p}
 
 
 func setup() -> void:
+	scale = Vector2(UNIT, UNIT)
 	stage = Stages.LIST[stage_id]
 	wave_count = stage["waves"].size()
 	if args.has("lead") and Chars.LIST.has(args["lead"]):  # 검증용: 선두 캐릭터를 바꿔서 시작 (--lead=isol)
@@ -471,7 +477,7 @@ func ghost(p: Player) -> void:
 
 
 func say(world_pos: Vector2, text: String, color: Color, size: int) -> void:
-	main.say(get_viewport().get_canvas_transform() * world_pos * 3.0, text, color, size)
+	main.say(get_viewport().get_canvas_transform() * to_global(world_pos) * 2.0, text, color, size)
 
 
 func _draw() -> void:
@@ -518,6 +524,7 @@ func _build_sheet() -> void:
 	var names := ["idle", "run", "jump", "fall", "dash", "hurt", "g1w", "g1h", "g2h", "g3h", "g4w", "g4h"]
 	for i in range(names.size()):
 		var r := NobleRig.new()
+		r.key = args.get("lead", "adel")
 		r.position = Vector2(60.0 + (i % 6) * 104.0, 150.0 + (i / 6) * 150.0)
 		add_child(r)
 		if names[i] == "run":
