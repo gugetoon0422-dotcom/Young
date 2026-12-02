@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""카린 전투 부위를 생성 원본(source.png)에서 잘라 도트 부위로 만든다.
+"""[v1, 예전 원본] 카린 전투 부위를 생성 원본(source.png)에서 잘라 도트 부위로 만든다.
 
     python3 tools/parts_src/karin/cut.py          # 1920×1080 → game/art/karin/1080/*.png, parts.json
     python3 tools/parts_src/karin/cut.py 960      # 예전 960×540 규격 → game/art/karin/960/
@@ -29,7 +29,9 @@ RES = {
     '960': dict(body=93, head=25, ncol=48, smooth=True, flatten=2, k=1, plain=False),   # 키 118, 약 4.7등신
     '1080': dict(body=186, head=50, ncol=64, smooth=False, flatten=0, k=2, plain=True),  # 키 236, 약 4.7등신
 }
-RK = sys.argv[1] if len(sys.argv) > 1 else '1080'
+RK = sys.argv[1] if len(sys.argv) > 1 else '960'
+if RK == '1080' and '--old' not in sys.argv:   # 1080 기본 부위는 v2 시트에서 만든다 (cut_v2.py)
+    sys.exit('1080 부위는 tools/parts_src/karin/cut_v2.py 로 만듭니다 (예전 원본으로 덮어쓰려면 --old)')
 CFG = RES[RK]
 OUT = os.path.join(ROOT, 'game', 'art', 'karin', RK)
 SOLE, CHIN, TOP = 1264, 255, 10         # 원본 y: 앞발 바닥, 턱, 정수리

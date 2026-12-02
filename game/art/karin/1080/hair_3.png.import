@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dwd3vxk1u30f8"
-path="res://.godot/imported/hair_seg.png-76a1c3e02291ed2b32379577f3bc885f.ctex"
+uid="uid://cstvjc61jhjvf"
+path="res://.godot/imported/hair_3.png-cc2c63bcf72c08e312a7d5671991a392.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/karin/1080/hair_seg.png"
-dest_files=["res://.godot/imported/hair_seg.png-76a1c3e02291ed2b32379577f3bc885f.ctex"]
+source_file="res://art/karin/1080/hair_3.png"
+dest_files=["res://.godot/imported/hair_3.png-cc2c63bcf72c08e312a7d5671991a392.ctex"]
 
 [params]
 

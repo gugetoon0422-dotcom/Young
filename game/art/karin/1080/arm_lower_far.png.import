@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bmu2kpcgddyo8"
-path="res://.godot/imported/drape_run_a.png-6b771ef33e6bad9335d3f6807e088a38.ctex"
+uid="uid://d0jbkykakrlbw"
+path="res://.godot/imported/arm_lower_far.png-c33061d41d8cb58686f819ed4ae4c6b0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/karin/1080/drape_run_a.png"
-dest_files=["res://.godot/imported/drape_run_a.png-6b771ef33e6bad9335d3f6807e088a38.ctex"]
+source_file="res://art/karin/1080/arm_lower_far.png"
+dest_files=["res://.godot/imported/arm_lower_far.png-c33061d41d8cb58686f819ed4ae4c6b0.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bqupknxv3s1x6"
-path="res://.godot/imported/drape_run_1.png-98fd7208885f803d02cfcd0a60176952.ctex"
+uid="uid://buirihnlsvuun"
+path="res://.godot/imported/hair_1.png-92bd556ad4c47d0695401873ed28ffa5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/karin/1080/drape_run_1.png"
-dest_files=["res://.godot/imported/drape_run_1.png-98fd7208885f803d02cfcd0a60176952.ctex"]
+source_file="res://art/karin/1080/hair_1.png"
+dest_files=["res://.godot/imported/hair_1.png-92bd556ad4c47d0695401873ed28ffa5.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d3255l67eue55"
-path="res://.godot/imported/skirt_run_a.png-cf51b52ce5399158712d66d6fa654157.ctex"
+uid="uid://chysnjaiqv5pi"
+path="res://.godot/imported/leg_upper_far.png-19b4efc5366592b1f0042432522391b7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/karin/1080/skirt_run_a.png"
-dest_files=["res://.godot/imported/skirt_run_a.png-cf51b52ce5399158712d66d6fa654157.ctex"]
+source_file="res://art/karin/1080/leg_upper_far.png"
+dest_files=["res://.godot/imported/leg_upper_far.png-19b4efc5366592b1f0042432522391b7.ctex"]
 
 [params]
 

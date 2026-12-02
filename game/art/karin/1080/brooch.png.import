@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dmd5rpchkasr2"
-path="res://.godot/imported/torso_back.png-efb6396722cc7e69fab4a58d263c4993.ctex"
+uid="uid://b5cfnmofurw4e"
+path="res://.godot/imported/brooch.png-eaabe4b62db298a7aff8bef6b1062b9f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/karin/1080/torso_back.png"
-dest_files=["res://.godot/imported/torso_back.png-efb6396722cc7e69fab4a58d263c4993.ctex"]
+source_file="res://art/karin/1080/brooch.png"
+dest_files=["res://.godot/imported/brooch.png-eaabe4b62db298a7aff8bef6b1062b9f.ctex"]
 
 [params]
 

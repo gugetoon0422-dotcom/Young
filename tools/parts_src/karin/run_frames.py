@@ -8,7 +8,7 @@
   윗줄 3장 = 0 발이 떨어짐 / 1 체공 / 2 착지, 아랫줄 2장 = 3 몸이 발 위를 지남 / 4 박차기.
 
 도트로 옮기는 방법 (서 있는 카린과 같게)
-  - 밀도: 머리(정수리~턱) 50도트. 서 있는 카린 머리와 같은 크기다.
+  - 밀도: 머리(머리카락 꼭대기~턱)를 서 있는 카린(v2 부위)과 같은 크기로.
   - 칸마다 원본 색의 중앙값, 색은 카린 팔레트(기본 부위가 쓰는 64색)에서 가장 가까운 색. 그래서 캐릭터 전체가 64색 안에 머문다.
   - 관절(pivot) = 캐릭터 위치 = 골반 아래 지면. 장마다 가슴 보석 위치에서 같은 거리만큼 뒤로 잡아 몸이 좌우로 흔들리지 않는다.
     지면은 그 줄의 발이 닿는 선이라, 체공 장면은 발이 지면 위로 뜬다.
@@ -24,8 +24,8 @@ from scipy import ndimage
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
 OUT = os.path.join(ROOT, 'game', 'art', 'karin', '1080')
-HEAD_PX = 146            # 원본에서 머리 높이(정수리~턱). 첫 장에서 잰 값
-HEAD_DOTS = 50           # 서 있는 카린의 머리 높이
+HEAD_PX = 146            # 원본에서 머리 높이(머리카락 꼭대기~턱). 첫 장에서 잰 값
+HEAD_DOTS = 39.7         # 서 있는 카린(v2)의 머리카락 꼭대기~턱: 시트 131px ÷ 3.301px
 S = HEAD_PX / HEAD_DOTS  # 원본 픽셀 / 도트
 HIP_BEHIND_GEM = 110     # 골반은 가슴 보석보다 이만큼(원본 픽셀) 뒤에 있다
 
@@ -33,8 +33,8 @@ HIP_BEHIND_GEM = 110     # 골반은 가슴 보석보다 이만큼(원본 픽셀
 def palette():
     cols = set()
     spec = json.load(open(os.path.join(OUT, 'parts.json'), encoding='utf-8'))
-    for name in ('head', 'torso', 'arm_upper', 'arm_lower', 'skirt', 'leg_upper', 'leg_lower', 'drape', 'hair_seg', 'weapon'):
-        if name in spec['parts']:
+    for name in spec['parts']:
+        if not name.startswith('frame_'):
             im = np.asarray(Image.open(os.path.join(OUT, name + '.png')).convert('RGBA'))
             cols |= {tuple(c) for c in im[..., :3][im[..., 3] > 0]}
     return np.array(sorted(cols), np.float32)
