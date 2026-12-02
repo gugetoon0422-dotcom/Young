@@ -9,7 +9,7 @@
 - 수치: `game/art/karin/1080/parts.json` (부위 크기·관절, 뼈 위치, 그리는 순서)
 - 만드는 스크립트: `python3 tools/parts_src/karin/cut_v2.py` (원본 해상도 조립 확인: `--preview <결과.png>`)
 - Aseprite 파일: `game/art/karin/1080/karin.aseprite`
-- Godot 작업용 뼈대 장면: `game/rigs/karin.tscn` (`godot --headless --path game -s ../tools/make_rig_scene.gd -- karin`로 다시 만든다. 동작 파일 `karin_anims.tres`는 그대로 둔다)
+- Godot 작업용 뼈대 장면: `game/rigs/karin.tscn` — 디렉터가 직접 리깅한다. 자동으로 다시 만들지 않는다(`make_rig_scene.gd`는 `--force`일 때만 덮어쓴다)
 
 ![카린 부위](img/karin_1080_parts.png)
 
@@ -24,10 +24,8 @@
 
 | 그림 | 뼈 | 크기 | 관절 | 내용 |
 | --- | --- | --- | --- | --- |
-| `head` | head | 55×49 | (-3.6, -49.1) | 민머리 얼굴 + 머리 윗부분 머리카락 (목은 칼라 위까지) |
-| `hair_1` | hair1 | 61×31 | (-10, -8.8) | 턱 아래 머리카락 위 토막 |
-| `hair_2` | hair2 | 69×34 | (-1.2, 24.2) | 가운데 토막 |
-| `hair_3` | hair3 | 67×31 | (-3, 25.4) | 아래 토막 |
+| `head` | head | 38×49 | (16, 45) | 민머리 얼굴만 (목 포함) |
+| `hair_1` | hair1 | 68×116 | (38, 20) | 머리카락 한 장 전체 (관절 = 머리 한가운데) |
 | `torso` | torso | 44×75 | (0.6, -26.7) | 가슴 갑옷 (가슴판 아래 V 끝 포함) |
 | `skirt` | skirt | 63×51 | (0, 0) | 허리 갑옷 + 주름치마 |
 | `drape` | drape | 103×110 | (-0.6, -4.5) | 앞이 열린 긴 치마 |
@@ -45,8 +43,10 @@
 - 팔·다리는 시트에서 한 장이라 팔꿈치·무릎에서 잘랐다. 아래 토막은 관절 둘레를 둥글게 남겨 위 토막을 덮는다.
 - 팔 A(브로치)는 어깨 갑옷이 왼쪽으로 벌어지고 브로치가 가슴 쪽을 향해, 3/4 오른쪽을 보는 자세의 **먼 팔**에 맞다. 그래서 무기 든 가까운 팔은 팔 B다.
   먼 팔은 몸통 뒤에 그려져 브로치가 가려지므로, 브로치만 떼어 같은 뼈(abu)로 몸통 앞에 그린다.
-- 머리: 민머리 얼굴을 머리카락 안에 맞춰 넣고, 두피를 덮는 머리카락만 얼굴 앞에, 나머지는 얼굴 뒤에 합쳤다.
-  턱 아래로 늘어진 머리카락은 hair1~3 사슬 세 토막이다. 관절은 얼굴 옆으로 늘어진 뒷머리 가닥의 가운데 선 위에 있다(편집기에서 뼈가 실제 머리카락을 따라간다). 토막끼리 크게 겹쳐 10° 안팎으로 흔들어도 틈이 거의 안 보인다.
+- 머리(디렉터 지시): 민머리 얼굴(`head`)과 머리카락 한 장(`hair_1`)을 따로 둔다.
+  얼굴을 먼저 그리고 그 위에 머리카락을 덮는다. 얼굴은 머리카락의 빈 자리로 보이고, 목 아래는 칼라가 덮는다.
+  그래서 그리는 순서가 head → hair_1 → 몸 전체다. 기본 조립 위치는 머리카락이 두피를 다 가리면서 얼굴이 가장 많이 보이는 자리다.
+  `hair_2.png`·`hair_3.png`는 예전 작업용 장면(`rigs/karin.tscn`)이 참조하고 있어 파일만 남겼다(부위 목록에는 없음). 디렉터 장면으로 바뀌면 지운다.
 - 몸통 덩이는 허리에서 torso와 skirt로 나눴다. 몸통이 숙여질 때 드러나는 가슴판 V 자리는 둘레 색으로 채웠다.
 
 ## 카린 뼈 (모든 관절 0도일 때, 부모 기준 위치)
@@ -58,9 +58,7 @@
 | drape | pelvis | (-0.6, -4.5) | 흔들리는 사슬 |
 | torso | pelvis | (0.6, -26.7) | 위로 선 뼈 |
 | head | torso | (-3.6, -49.1) | 위로 선 뼈 |
-| hair1 | head | (-10, -8.8) | 흔들리는 사슬 |
-| hair2 | hair1 | (-1.2, 24.2) | 흔들리는 사슬 |
-| hair3 | hair2 | (-3, 25.4) | 흔들리는 사슬 |
+| hair1 | head | (-0.3, -27.9) | 흔들리는 사슬 |
 | afu | torso | (14.5, -33.9) | 아래로 늘어진 뼈 |
 | afl | afu | (7, 40) | 아래로 늘어진 뼈 |
 | wp | afl | (12.7, 40.3) | 아래로 늘어진 뼈 |
@@ -73,7 +71,7 @@
 
 - `bone_tips`(parts.json): 뼈마다 끝점. Godot 작업용 장면에서 뼈 모양이 팔·다리를 따라가게 해 고르기 쉽다(다음 관절, 마지막 뼈는 그림 끝).
 
-그리는 순서(뒤 → 앞, 괄호는 밝기): hair_1(0.86) → hair_2(0.86) → hair_3(0.86) → drape → arm_upper_far(0.8) → arm_lower_far(0.8) → leg_upper_far(0.8) → leg_lower_far(0.8) → leg_upper → leg_lower → skirt → torso → brooch → head → weapon → arm_upper → arm_lower
+그리는 순서(뒤 → 앞, 괄호는 밝기): head → hair_1 → drape → arm_upper_far(0.8) → arm_lower_far(0.8) → leg_upper_far(0.8) → leg_lower_far(0.8) → leg_upper → leg_lower → skirt → torso → brooch → weapon → arm_upper → arm_lower
 
 ![카린 자세 확인](img/karin_1080_poses.png)
 

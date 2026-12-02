@@ -9,8 +9,9 @@
           다리 A / 다리 B / 검
 
 나눔
-  - head   = 민머리 얼굴 + 머리 윗부분 머리카락(두피를 덮는 부분은 얼굴 앞, 나머지는 얼굴 뒤). 목은 칼라 위까지.
-  - hair_1~3 = 턱 아래로 늘어진 머리카락을 세 토막으로 (hair1~3 사슬 뼈). 토막끼리 26px 겹친다. 관절은 머리 옆으로 늘어진 뒷머리 가닥의 가운데 선 위.
+  - head   = 민머리 얼굴만 (목 포함). 디렉터 지시: 머리카락과 붙이지 않는다.
+  - hair_1 = 머리카락 한 장 전체 (hair1 뼈, head 의 자식). 얼굴 위에 덮어 그리고 얼굴은 머리카락의 빈 자리로 보인다.
+    그래서 그리는 순서는 head → hair_1 → (몸 전체) 이고, 목 아래는 칼라가 덮는다.
   - torso  = 허리 위 가슴 갑옷(가슴판 아래 V 끝 포함), skirt = 허리 갑옷 + 주름치마.
   - arm_upper/arm_lower = 팔 B(가까운 팔, 무기 든 팔), arm_upper_far/arm_lower_far = 팔 A(먼 팔).
     3/4 오른쪽을 보는 자세에서 팔 A 는 어깨 갑옷이 왼쪽으로 벌어지고 브로치가 가슴 쪽을 향해 먼 팔(왼쪽) 자리에 맞다.
@@ -39,14 +40,9 @@ NCOL = 64
 
 # ── 시트 좌표 (픽셀) ──
 CELL = 418
-HEAD_SHIFT = (-406, -88)          # 민머리 칸 → 머리카락 칸 좌표로 옮기는 양 (얼굴이 머리카락 안에 들어가는 자리)
-NECK_CUT = 262                    # 민머리 칸에서 목을 자르는 줄 (칼라에 닿는 곳)
-NECK = (613, 262)                 # 목 관절 (민머리 칸 좌표)
-SKULL_BROW, SKULL_EAR_X, SKULL_EAR_Y = 158, 600, 218   # 두피: 눈썹 위, 그리고 귀 뒤
-HAIR_CUT = 150                    # 이 줄 위의 머리카락은 머리 그림에, 아래는 사슬로
-HAIR_BANDS = [(140, 238), (212, 322), (296, 400)]       # 사슬 토막 (위, 아래). 26px 씩 겹쳐 흔들어도 틈이 덜 보인다
-HAIR_JOINTS = [(174, 145), (170, 225), (160, 309)]    # 사슬 관절: 머리 옆으로 늘어진 뒷머리 가닥의 가운데 선을 따라
-                                                      # (첫 관절 = 뒷머리가 머리에서 떨어지는 곳, 나머지 = 토막이 겹친 곳 한가운데)
+HEAD_SHIFT = (-380, -88)          # 민머리 칸 → 머리카락 칸 좌표. 머리카락을 위에 덮었을 때 두피는 다 가리고 얼굴이 가장 많이 보이는 자리
+NECK = (613, 262)                 # 목 관절 (민머리 칸 좌표, 칼라에 닿는 곳)
+HAIR_PIVOT = (232, 82)            # 머리카락 관절 (머리카락 칸 좌표) = 머리(두개골) 한가운데. 머리카락을 돌리면 머리를 축으로 돈다
 TORSO_CUT = 214                   # 몸통/치마를 나누는 줄
 TORSO_V = [(1030, 214), (1096, 214), (1070, 278)]       # 가슴판 아래 V 끝 (몸통에 넣는다)
 WAIST = (1044, 212)               # 몸통 관절
@@ -88,23 +84,9 @@ def keep(a, mask):
     return b
 
 
-def head_parts(a):
-    """머리 그림(머리카락 칸 좌표)과 사슬 토막 셋."""
-    hair = cell(a, 0, 0)
-    head = np.zeros_like(a)
-    dx, dy = HEAD_SHIFT
-    src = cell(a, 0, 1)
-    src[NECK_CUT + 1:] = 0
-    head = np.roll(np.roll(src, dy, 0), dx, 1)
-    yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
-    hm = head[..., 3] > 0
-    skull = hm & ((yy < SKULL_BROW + dy) | ((xx < SKULL_EAR_X + dx) & (yy < SKULL_EAR_Y + dy)))
-    front = (hair[..., 3] > 0) & ndimage.binary_dilation(skull, iterations=4)
-    img = keep(hair, yy < HAIR_CUT)                      # 얼굴 뒤 머리카락 (턱 위)
-    img[hm] = head[hm]
-    img[front] = hair[front]
-    bands = [keep(hair, (yy >= y0) & (yy < y1)) for y0, y1 in HAIR_BANDS]
-    return img, bands, (NECK[0] + dx, NECK[1] + dy)
+def neck_in_hair():
+    """목 관절을 머리카락 칸 좌표로."""
+    return NECK[0] + HEAD_SHIFT[0], NECK[1] + HEAD_SHIFT[1]
 
 
 def split_limb(a, joint, r, upper_extra=10):
@@ -152,12 +134,10 @@ def to_dots(img, pivot, s):
 
 def build(a):
     """부위 그림(시트 좌표), 관절, 몸통 좌표에서 붙는 자리."""
-    head, bands, neck = head_parts(a)
     torso, skirt = body_parts(a)
     P = {}
-    P['head'] = (head, neck, COLLAR, 'head')
-    for k, (y0, _) in enumerate(HAIR_BANDS, 1):
-        P[f'hair_{k}'] = (bands[k - 1], HAIR_JOINTS[k - 1], None, f'hair{k}')
+    P['head'] = (cell(a, 0, 1), NECK, COLLAR, 'head')
+    P['hair_1'] = (cell(a, 0, 0), HAIR_PIVOT, None, 'hair1')
     P['torso'] = (torso, WAIST, WAIST, 'torso')
     P['skirt'] = (skirt, PELVIS, PELVIS, 'skirt')
     P['drape'] = (cell(a, 1, 2), DRAPE_TOP, DRAPE_AT, 'drape')
@@ -182,17 +162,13 @@ def bones(s, P, ground):
         return [round((q[0] - p[0]) / s, 1), round((q[1] - p[1]) / s, 1)]
     an, af = ARM['near'], ARM['far']
     ln, lf = LEG['near'], LEG['far']
-    neck = P['head'][1]
-    h1 = P['hair_1'][1]
     b = {
         'pelvis': ['', [0, round(-(ground - PELVIS[1]) / s, 1)], 'root'],
         'skirt': ['pelvis', [0, 0], 'chain'],
         'drape': ['pelvis', d(PELVIS, DRAPE_AT), 'chain'],
         'torso': ['pelvis', d(PELVIS, WAIST), 'up'],
         'head': ['torso', d(WAIST, COLLAR), 'up'],
-        'hair1': ['head', d(neck, h1), 'chain'],
-        'hair2': ['hair1', d(h1, P['hair_2'][1]), 'chain'],
-        'hair3': ['hair2', d(P['hair_2'][1], P['hair_3'][1]), 'chain'],
+        'hair1': ['head', d(neck_in_hair(), HAIR_PIVOT), 'chain'],   # 사슬 뼈 (게임 코드가 흔들림을 준다)
         'afu': ['torso', d(WAIST, SHOULDER_NEAR), 'down'],
         'afl': ['afu', d(an['shoulder'], an['elbow']), 'down'],
         'wp': ['afl', d(an['elbow'], an['hand']), 'down'],
@@ -206,9 +182,9 @@ def bones(s, P, ground):
     return b
 
 
-NEXT = {'pelvis': 'torso', 'torso': 'head', 'hair1': 'hair2', 'hair2': 'hair3', 'afu': 'afl', 'afl': 'wp',
+NEXT = {'pelvis': 'torso', 'torso': 'head', 'afu': 'afl', 'afl': 'wp',
         'abu': 'abl', 'lfu': 'lfl', 'lbu': 'lbl'}
-END_PART = {'head': 'head', 'hair3': 'hair_3', 'wp': 'weapon', 'abl': 'arm_lower_far', 'lfl': 'leg_lower',
+END_PART = {'head': 'head', 'hair1': 'hair_1', 'wp': 'weapon', 'abl': 'arm_lower_far', 'lfl': 'leg_lower',
             'lbl': 'leg_lower_far', 'skirt': 'skirt', 'drape': 'drape'}
 
 
@@ -230,10 +206,10 @@ def bone_tips(b, parts):
     return tips
 
 
-DRAW_ORDER = [['hair1', 'hair_1', 0.86], ['hair2', 'hair_2', 0.86], ['hair3', 'hair_3', 0.86], ['drape', 'drape', 1.0],
+DRAW_ORDER = [['head', 'head', 1.0], ['hair1', 'hair_1', 1.0], ['drape', 'drape', 1.0],
               ['abu', 'arm_upper_far', 0.8], ['abl', 'arm_lower_far', 0.8], ['lbu', 'leg_upper_far', 0.8],
               ['lbl', 'leg_lower_far', 0.8], ['lfu', 'leg_upper', 1.0], ['lfl', 'leg_lower', 1.0], ['skirt', 'skirt', 1.0],
-              ['torso', 'torso', 1.0], ['abu', 'brooch', 1.0], ['head', 'head', 1.0], ['wp', 'weapon', 1.0], ['afu', 'arm_upper', 1.0],
+              ['torso', 'torso', 1.0], ['abu', 'brooch', 1.0], ['wp', 'weapon', 1.0], ['afu', 'arm_upper', 1.0],
               ['afl', 'arm_lower', 1.0]]
 
 
@@ -242,10 +218,8 @@ def standing(P):
     an, ln, lf = ARM['near'], LEG['near'], LEG['far']
     where = {'head': COLLAR, 'torso': WAIST, 'skirt': PELVIS, 'drape': DRAPE_AT,
              'arm_upper': SHOULDER_NEAR, 'arm_upper_far': SHOULDER_FAR, 'brooch': SHOULDER_FAR, 'leg_upper': HIP_NEAR, 'leg_upper_far': HIP_FAR}
-    neck = P['head'][1]
-    for k in (1, 2, 3):
-        hx, hy = P[f'hair_{k}'][1]
-        where[f'hair_{k}'] = (COLLAR[0] + hx - neck[0], COLLAR[1] + hy - neck[1])
+    nx, ny = neck_in_hair()
+    where['hair_1'] = (COLLAR[0] + HAIR_PIVOT[0] - nx, COLLAR[1] + HAIR_PIVOT[1] - ny)
     for suf, side, at in (('', 'near', SHOULDER_NEAR), ('_far', 'far', SHOULDER_FAR)):
         c = ARM[side]
         where['arm_lower' + suf] = (at[0] + c['elbow'][0] - c['shoulder'][0], at[1] + c['elbow'][1] - c['shoulder'][1])
