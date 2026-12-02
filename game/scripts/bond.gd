@@ -79,7 +79,7 @@ static func talk(key: String) -> String:
 ## 스테이지를 막았을 때: 출전한 귀족의 유대가 오르고 교류 기회가 생긴다. 단계가 오른 귀족의 이름들을 돌려준다
 static func after_battle(roster: Dictionary) -> Array:
 	var ups: Array = []
-	for k in roster["party"] + [roster["buff"], roster["auto"]]:
+	for k in Chars.members(roster):
 		if add(k, PER_BATTLE) > 0:
 			ups.append(Chars.LIST[k]["name"])
 	Save.data["talks"] = mini(TALKS_MAX, talks() + TALKS_PER_CLEAR)

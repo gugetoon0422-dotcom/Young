@@ -84,7 +84,7 @@ static func grant(id: String, roster: Dictionary, first: bool) -> Dictionary:
 	var gained_exp := int(r[0] * mult)
 	var gold := int(r[1] * mult)
 	var ups: Array = []
-	for k in roster["party"] + [roster["buff"], roster["auto"]]:
+	for k in Chars.members(roster):
 		var n := add_exp(k, gained_exp)
 		if n > 0:
 			ups.append("%s  Lv.%d" % [Chars.LIST[k]["name"], int(Save.char_data(k)["lv"])])

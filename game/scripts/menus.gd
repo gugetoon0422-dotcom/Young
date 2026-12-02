@@ -5,10 +5,10 @@ extends Node2D
 const SLOT_NAMES := ["조종 1", "조종 2", "조종 3", "버프", "오토"]
 const SLOT_HELP := [
 	"조종: 직접 조작하는 귀족. 전투 중 교대하며 싸운다. 처음 나서는 귀족이다.",
-	"조종: 직접 조작하는 귀족. 전투 중 교대하며 싸운다.",
-	"조종: 직접 조작하는 귀족. 전투 중 교대하며 싸운다.",
-	"버프: 전투에 나서지 않고, 고유한 효과를 팀 전체에 준다.",
-	"오토: 필드에서 스스로 싸운다. 기본 공격과 첫 번째 스킬만 쓰고, 쓰러질 수 있다.",
+	"조종: 직접 조작하는 귀족. 전투 중 교대하며 싸운다. 비워 둘 수 있다.",
+	"조종: 직접 조작하는 귀족. 전투 중 교대하며 싸운다. 비워 둘 수 있다.",
+	"버프: 전투에 나서지 않고, 고유한 효과를 팀 전체에 준다. 비워 둘 수 있다.",
+	"오토: 필드에서 스스로 싸운다. 기본 공격과 첫 번째 스킬만 쓰고, 쓰러질 수 있다. 비워 둘 수 있다.",
 ]
 
 # 저택에서 할 수 있는 일: [이름, 설명, 열려 있는지]
@@ -52,7 +52,10 @@ func open(name: String) -> void:
 	t = 0.0
 	if name == "formation":
 		var r: Dictionary = Save.data["roster"]
-		slots = r["party"].duplicate() + [r["buff"], r["auto"]]
+		var pty: Array = r["party"].duplicate()
+		while pty.size() < 3:  # 비어 있는 조종 자리는 "" 로 채워 다섯 칸을 맞춘다
+			pty.append("")
+		slots = pty + [r["buff"], r["auto"]]
 		row = 0
 	elif name == "mansion":
 		mansion_sel = 0
@@ -209,7 +212,7 @@ func key(code: int) -> void:
 			elif (left or right) and row < 5:
 				_cycle(row, -1 if left else 1)
 			elif ok and row == 5:
-				Save.data["roster"] = {"party": [slots[0], slots[1], slots[2]], "buff": slots[3], "auto": slots[4]}
+				Save.data["roster"] = {"party": [slots[0], slots[1], slots[2]].filter(func(k: String) -> bool: return k != ""), "buff": slots[3], "auto": slots[4]}
 				Save.save_file()
 				main.go_battle(Stages.ORDER[stage_sel])
 			elif ok:
@@ -221,8 +224,12 @@ func key(code: int) -> void:
 ## 그 자리의 귀족을 다음 사람으로 바꾼다. 그 사람이 다른 자리에 있었다면 서로 자리를 맞바꾼다
 func _cycle(i: int, d: int) -> void:
 	var keys: Array = Chars.keys()
+	if i > 0:
+		keys = [""] + keys  # 조종 1 을 뺀 자리는 비워 둘 수 있다
 	var next: String = keys[(keys.find(slots[i]) + d + keys.size()) % keys.size()]
-	var j := slots.find(next)
+	var j := slots.find(next) if next != "" else -1
+	if j == 0 and slots[i] == "":
+		return  # 조종 1 의 귀족을 빈 자리와 맞바꿀 수는 없다
 	if j >= 0:
 		slots[j] = slots[i]
 	slots[i] = next
@@ -588,10 +595,16 @@ func _draw_formation() -> void:
 	_text(Vector2(80, 100), "출전 편성", 64, Color("ffd766"))
 	_text(Vector2(80, 150), "%s  %s" % [id, Stages.LIST[id]["name"]], 32, Color.WHITE)
 	for i in range(5):
-		var c: Dictionary = Chars.LIST[slots[i]]
 		var on := i == row
 		var y := 200.0 + i * 112.0 + (30.0 if i >= 3 else 0.0)
 		_panel(Rect2(80, y, 760, 96), Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
+		if slots[i] == "":  # 빈 자리
+			_text(Vector2(112, y + 40), SLOT_NAMES[i], 26, Color("ffe9a8"))
+			_text(Vector2(112, y + 80), "비워 둠", 36, Color(0.6, 0.6, 0.68))
+			if on:
+				_text(Vector2(80, y + 40), "◀  ▶", 28, Color("ffd766"), HORIZONTAL_ALIGNMENT_RIGHT, 730.0)
+			continue
+		var c: Dictionary = Chars.LIST[slots[i]]
 		draw_rect(Rect2(80, y, 12, 96), Color(c["main"]))
 		_text(Vector2(112, y + 40), SLOT_NAMES[i], 26, Color("ffe9a8"))
 		_text(Vector2(112, y + 80), c["name"], 40, Color.WHITE)
@@ -608,6 +621,10 @@ func _draw_formation() -> void:
 		draw_multiline_string(font, Vector2(80, 960), SLOT_HELP[row], HORIZONTAL_ALIGNMENT_LEFT, 760.0, 26, -1, Color.WHITE)
 		# 고른 자리의 귀족
 		var k: String = slots[row]
+		if k == "":
+			_text(Vector2(900, 520), "이 자리는 비워 둡니다", 36, Color(0.7, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 900.0)
+			_text(Vector2(0, 1050), "↑ ↓  자리 선택      ← →  귀족 바꾸기      Enter  출전      Esc  스테이지 선택", 28, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 1860.0)
+			return
 		var c: Dictionary = Chars.LIST[k]
 		if illust.has(k):
 			var tex: Texture2D = illust[k]

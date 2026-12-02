@@ -37,7 +37,7 @@ const LIST := {
 
 const ROLE_NAMES := {"control": "조종형", "buff": "버프형", "auto": "오토형"}
 
-## 전투 명단 5명: 조종 3 + 버프 1 + 오토 1. (편성 화면이 생기기 전의 기본값)
+## 전투 명단: 조종 1~3 + 버프 0~1 + 오토 0~1. 버프와 오토는 "" 로 비워 둘 수 있다. (처음 시작할 때의 기본값)
 const DEFAULT_ROSTER := {"party": ["adel", "karin", "bella"], "buff": "elli", "auto": "arcia"}
 
 
@@ -45,6 +45,15 @@ const DEFAULT_ROSTER := {"party": ["adel", "karin", "bella"], "buff": "elli", "a
 static func joined(key: String) -> bool:
 	var need: String = LIST[key].get("join", "")
 	return need == "" or Save.is_cleared(need)
+
+
+## 명단에 든 귀족들의 키(빈 자리는 뺀다)
+static func members(roster: Dictionary) -> Array:
+	var out: Array = roster["party"].duplicate()
+	for k in [roster["buff"], roster["auto"]]:
+		if k != "":
+			out.append(k)
+	return out
 
 
 ## 지금 함께하는 귀족들의 키

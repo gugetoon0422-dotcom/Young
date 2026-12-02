@@ -48,9 +48,9 @@ var rewards := {}             # 이겼을 때 받은 보상 (결과 화면에 �
 # 전투 명단: 조종 3명(교대) + 버프 1명 + 오토 1명
 var roster: Dictionary = Chars.DEFAULT_ROSTER
 var buff := {}               # 버프 캐릭터가 팀에 주는 효과
-var party: Array = []        # 조종 가능한 3명
+var party: Array = []        # 조종 가능한 1~3명
 var active_i := 0
-var auto: Player             # 필드에서 자동으로 싸우는 1명
+var auto: Player             # 필드에서 자동으로 싸우는 1명. 오토 자리가 비었으면 null
 var assists: Array = []      # 연계 교대로 마무리 일격을 치는 중인 인원
 var tag_cd := 0.0
 var tag_max := 6.0
@@ -75,10 +75,13 @@ func setup() -> void:
 		var keys: Array = ["adel", "karin", "lia", "elli", "rosetta", "bella"]
 		keys.erase(args["lead"])
 		roster = {"party": [args["lead"], keys[0], keys[1]], "buff": keys[2], "auto": keys[3]}
+	if args.has("solo"):  # 검증용: 조종 한 명만, 버프와 오토 없이 (--solo)
+		roster = {"party": [roster["party"][0]], "buff": "", "auto": ""}
 	buff = {}  # 버프 캐릭터의 "지원" 스테이터스만큼 효과가 커진다
-	var sup: float = Growth.bonus(roster["buff"])["sup"]
-	for k in Chars.LIST[roster["buff"]]["buff"].keys():
-		buff[k] = Chars.LIST[roster["buff"]]["buff"][k] * sup
+	if roster["buff"] != "":  # 버프 자리는 비어 있을 수 있다
+		var sup: float = Growth.bonus(roster["buff"])["sup"]
+		for k in Chars.LIST[roster["buff"]]["buff"].keys():
+			buff[k] = Chars.LIST[roster["buff"]]["buff"][k] * sup
 	gate_max = roundf(stage["gate_hp"] * (1.0 + buff.get("gate", 0.0)) * (1.0 + Domain.GATE_PER_LV * Domain.lv("gate")))
 	gate_hp = gate_max
 	if args.has("sheet"):
@@ -89,13 +92,14 @@ func setup() -> void:
 	ghost_layer = Node2D.new()
 	add_child(ghost_layer)
 	var hp_mult: float = 1.0 + buff.get("hp", 0.0)
-	auto = Player.new()
-	auto.setup(self, roster["auto"], hp_mult)
-	auto.inp = GameInput.new()
-	auto.inp.use_keys = false
-	auto.mode = "auto"
-	auto.position = Vector2(GATE_X + 150.0, GROUND_Y)
-	add_child(auto)
+	if roster["auto"] != "":  # 오토 자리는 비어 있을 수 있다(그때 auto 는 null)
+		auto = Player.new()
+		auto.setup(self, roster["auto"], hp_mult)
+		auto.inp = GameInput.new()
+		auto.inp.use_keys = false
+		auto.mode = "auto"
+		auto.position = Vector2(GATE_X + 150.0, GROUND_Y)
+		add_child(auto)
 	for i in range(roster["party"].size()):
 		var m := Player.new()
 		m.setup(self, roster["party"][i], hp_mult)
@@ -130,7 +134,7 @@ func _start_wave(i: int) -> void:
 		var fixed := minf(gate_max - gate_hp, gate_max * Domain.REPAIR_PER_LV * Domain.lv("repair"))
 		gate_hp += fixed
 		say(Vector2(GATE_X + 40.0, GROUND_Y - 420.0), "성문 수리 +%d" % int(fixed), Color("9be37a"), 40)
-	if auto.state == "down":  # 쓰러진 오토는 다음 웨이브에 다시 일어선다
+	if auto != null and auto.state == "down":  # 쓰러진 오토는 다음 웨이브에 다시 일어선다
 		auto.revive(0.5)
 	phase = "intro"
 	phase_t = 1.6
@@ -209,7 +213,8 @@ func _process(delta: float) -> void:
 	for a in assists.duplicate():
 		a.tick(dt)
 	_drive_auto()
-	auto.tick(dt)
+	if auto != null:
+		auto.tick(dt)
 	for e in enemies:
 		e.tick(dt)
 	for i in range(enemies.size() - 1, -1, -1):
@@ -298,7 +303,7 @@ func start_cutin(p: Player) -> void:
 ## 성문 수리와 아군 회복 (수비형 오의)
 func heal_team(gate: float, hp_ratio: float) -> void:
 	gate_hp = minf(gate_max, gate_hp + gate)
-	for m in party + [auto]:
+	for m in party + fielders().slice(1):
 		if m.hp > 0.0:
 			m.hp = minf(m.max_hp, m.hp + m.max_hp * hp_ratio)
 	say(player.position + Vector2(0, -330), "성문 수리 +%d · 아군 회복" % int(gate), Color("9be37a"), 40)
@@ -376,7 +381,7 @@ func _tick_shots(dt: float) -> void:
 		s["pos"].x += s["dir"] * (780.0 if s["wave"] else 1080.0) * dt
 		s["life"] -= dt
 		var gone: bool = s["life"] <= 0.0
-		for c in [player, auto]:
+		for c in fielders():
 			var reach: bool = c.ground if s["wave"] else (s["pos"].y > c.position.y - 230.0 and s["pos"].y < c.position.y)
 			if not gone and c.alive() and c.mode != "bench" and absf(c.position.x - s["pos"].x) < (70.0 if s["wave"] else 42.0) and reach:
 				if c.inv <= 0.0 and c.state != "dash":
@@ -418,9 +423,14 @@ func skill_cd_mult() -> float:
 
 
 ## 적이 노릴 수 있는 가장 가까운 아군 (조종 중인 귀족과 오토)
+## 지금 필드에 나와 있는 귀족들: 조종 중인 한 명과, 있으면 오토
+func fielders() -> Array:
+	return [player, auto] if auto != null else [player]
+
+
 func nearest_target(pos: Vector2) -> Player:
 	var best: Player = null
-	for c in [player, auto]:
+	for c in fielders():
 		if c.alive() and (best == null or absf(c.position.x - pos.x) < absf(best.position.x - pos.x)):
 			best = c
 	return best
@@ -443,7 +453,7 @@ func _update_roster(dt: float) -> void:
 		else:
 			m.hp = minf(m.max_hp, m.hp + m.max_hp * 0.025 * m.g["regen"] * dt)
 	if buff.get("regen", 0.0) > 0.0 and phase == "fight":  # 버프: 전투 중 아군 체력을 서서히 회복
-		for c in [player, auto]:
+		for c in fielders():
 			if c.alive():
 				c.hp = minf(c.max_hp, c.hp + c.max_hp * buff["regen"] * dt)
 	if phase != "fight" and phase != "intro":
@@ -547,6 +557,8 @@ func on_down(p: Player) -> bool:
 
 ## 오토 캐릭터의 판단: 가까운 적에게 다가가 기본 공격과 스킬만 쓴다. 적이 없으면 조종 캐릭터 곁에 머문다
 func _drive_auto() -> void:
+	if auto == null:
+		return
 	var v: Dictionary = auto.inp.virtual
 	for k in v.keys():
 		v[k] = false
