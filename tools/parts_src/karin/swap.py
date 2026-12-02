@@ -3,7 +3,7 @@
 
     python3 tools/parts_src/karin/swap.py      # cut.py 1080 이 끝나면 자동으로 이어서 돈다
 
-기본 부위 그림(cut.py 결과)을 휘거나 늘여 만든다. 원본 생성 그림에 없는 새 각도(등 쪽 등)는 만들지 않는다.
+기본 부위 그림(cut.py 결과)을 휘거나 늘여 만든다. 원본에 없는 각도(등 쪽)는 따로 생성한 그림(back.png)에서 자른다.
 
 휘는 방법: 결과 1도트를 8×8 점으로 나눠 각 점이 원본 그림의 어느 도트에서 왔는지 거꾸로 찾고,
 가장 많이 나온 색을 그 도트의 색으로 쓴다. 그래서 새 색이 생기지 않고 1도트 선이 끊기지 않는다.
@@ -11,6 +11,7 @@
   skirt_run_a / skirt_run_b   달리기 0~2장(뒤로 크게 날림) / 3~4장(모였다 처짐)
   drape_run_a / drape_run_b   드레이프도 같은 박자로 (drape_run_<n> 이 없는 캐릭터용 예비)
   drape_run_0 ~ drape_run_4   달리기 한 걸음 5장. 자락 전체가 일렁이고 물결이 허리에서 밑단으로 흐른다
+  torso_back                  가로 베기 예비: 등을 보이게 튼 몸통 (back.png 에서)
   torso_front                 가로 베기 마무리: 가슴이 정면으로 더 보이게 돌린 몸통
   arm_lower_fore              화면 앞쪽으로 뻗어 짧아 보이는 아래팔, 주먹이 크게
   weapon_fore                 화면 앞쪽을 향해 짧아 보이는 검, 날 끝이 밝게
@@ -27,7 +28,7 @@ ROOT = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
 OUT = os.path.join(ROOT, 'game', 'art', 'karin', '1080')
 Z = 8          # 한 도트를 몇 × 몇 점으로 나눠 볼지
 RUN_FRAMES = 5
-SWAPS = ('skirt_run_a', 'skirt_run_b', 'drape_run_a', 'drape_run_b', 'torso_front', 'arm_lower_fore', 'weapon_fore') + \
+SWAPS = ('skirt_run_a', 'skirt_run_b', 'drape_run_a', 'drape_run_b', 'torso_back', 'torso_front', 'arm_lower_fore', 'weapon_fore') + \
     tuple(f'drape_run_{i}' for i in range(RUN_FRAMES))
 
 
@@ -145,6 +146,47 @@ def edge_dark(a, pal, lum_min=120):
     return tint(a, border & (lum > lum_min), (70, 30, 42), 0.62, pal)
 
 
+# 뒷모습 생성 그림(back.png, Higgsfield gpt_image_2_6, 카린 도트 원본 + 일러스트 참고)에서 등판만 잘라 쓴다
+BACK = dict(
+    # 등판 + 뒤쪽(왼쪽) 어깨 갑옷 전체. 앞쪽(오른쪽) 어깨는 앞팔 그림이 덮으므로 안쪽만
+    poly=[(285, 240), (378, 240), (392, 272), (412, 290), (416, 330), (405, 400), (402, 470), (390, 520), (360, 555),
+          (340, 574), (320, 555), (292, 520), (278, 470), (276, 418), (240, 404), (200, 398), (176, 350), (180, 296),
+          (205, 262), (250, 256), (282, 258)],
+    joint=(340, 525),             # 허리 관절(등뼈 가운데). 목·어깨까지 거리가 기본 몸통과 맞는다
+    scale=(1284 / 1262),          # 생성 그림 1픽셀 = 원본(source.png) 몇 픽셀 (두 그림의 전신 높이 비)
+)
+SB = (1264 - 255) / 186           # cut.py 와 같은 몸 밀도: 원본 픽셀 / 도트
+
+
+def torso_back(pal):
+    """등을 보이게 튼 몸통. 칸마다 생성 그림 색의 중앙값을 쓰고 카린 팔레트의 가장 가까운 색으로 맞춘다."""
+    from PIL import ImageDraw
+    src = Image.open(os.path.join(HERE, 'back.png')).convert('RGBA')
+    m = Image.new('L', src.size, 0)
+    ImageDraw.Draw(m).polygon(BACK['poly'], fill=255)
+    a, mk = np.asarray(src).astype(np.float32), np.asarray(m) > 0
+    op = (a[..., 3] >= 128) & mk
+    s = SB / BACK['scale']
+    jx, jy = BACK['joint']
+    ys, xs = np.nonzero(mk)
+    px, py = math.ceil((jx - xs.min()) / s), math.ceil((jy - ys.min()) / s)
+    ox, oy = jx - px * s, jy - py * s
+    w, h = math.ceil((xs.max() + 1 - ox) / s), math.ceil((ys.max() + 1 - oy) / s)
+    out = np.zeros((h, w, 4), np.uint8)
+    for j in range(h):
+        for i in range(w):
+            ya, yb = int(round(oy + j * s)), int(round(oy + (j + 1) * s))
+            xa, xb = int(round(ox + i * s)), int(round(ox + (i + 1) * s))
+            if mk[ya:yb, xa:xb].mean() < 0.5 or op[ya:yb, xa:xb].mean() < 0.45:
+                continue
+            c = np.median(a[ya:yb, xa:xb][op[ya:yb, xa:xb]][:, :3], axis=0)
+            out[j, i, :3] = pal[((pal - c) ** 2).sum(1).argmin()]
+            out[j, i, 3] = 255
+    ys_, xs_ = np.nonzero(out[..., 3])
+    y0, x0 = ys_.min(), xs_.min()
+    return out[y0:ys_.max() + 1, x0:xs_.max() + 1], [px - x0, py - y0]
+
+
 def main():
     spec_path = os.path.join(OUT, 'parts.json')
     spec = json.load(open(spec_path, encoding='utf-8'))
@@ -173,6 +215,10 @@ def main():
     def front(X, Y):
         return np.where(X >= ridge, ridge + (X - ridge) / 1.32, ridge + (X - ridge) / 0.92), Y
     made['torso_front'] = warp(a, pv, front)
+
+    # 등을 보이게 튼 몸통 (가로 베기 예비 동작)
+    tb, tp = torso_back(pal)
+    made['torso_back'] = (edge_dark(tb, pal, lum_min=150), tp)    # 잘린 가장자리에도 1도트 외곽선
 
     # 아래팔: 팔뚝은 짧게, 주먹은 크게 (관객 쪽으로 뻗음)
     a, pv = load('arm_lower', spec)
