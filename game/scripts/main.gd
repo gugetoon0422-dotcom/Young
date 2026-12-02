@@ -1,9 +1,9 @@
 extends Node2D
-## 게임의 뼈대. 화면 흐름: 타이틀 → 스테이지 선택 → 편성 → 전투 → 결과 → 스테이지 선택
+## 게임의 뼈대. 화면 흐름: 타이틀 → 영주의 저택 → (출정) 스테이지 선택 → 편성 → 전투 → 결과 → 스테이지 선택 또는 저택
 ## 전투 화면은 640×360 도트로 그려 정수 배율(1080p 에서 3배)로 키우고, 글자 같은 UI 는 그 위에 고해상도로 얹는다.
 ##
 ## 실행 옵션(-- 뒤에, 검증용):
-##   --screen=stages|formation  그 화면에서 시작      --stage=1-1  바로 전투 시작
+##   --screen=mansion|stages|formation  그 화면에서 시작      --stage=1-1  바로 전투 시작
 ##   --auto 자동 플레이   --fullult 오의 게이지를 채우고 시작   --lead=<키> 선두 캐릭터 지정
 ##   --flow 타이틀부터 1-1 클리어까지 자동으로 진행해 본다 (--auto 와 함께)
 ##   --sheet 자세 모음   --shot=<파일> --shot-frame=<n> 화면 저장 후 종료
@@ -19,7 +19,7 @@ var args := {}
 var frames := 0
 var stage_id := ""
 var flow_t := 0.0
-var flow: Array = [[1.0, KEY_ENTER], [2.0, KEY_ENTER], [2.6, KEY_RIGHT], [3.2, KEY_DOWN], [3.4, KEY_DOWN], [3.6, KEY_DOWN], [3.8, KEY_RIGHT], [4.4, KEY_ENTER], [5.0, KEY_ENTER]]
+var flow: Array = [[1.0, KEY_ENTER], [1.5, KEY_ENTER], [2.0, KEY_ENTER], [2.6, KEY_RIGHT], [3.2, KEY_DOWN], [3.4, KEY_DOWN], [3.6, KEY_DOWN], [3.8, KEY_RIGHT], [4.4, KEY_ENTER], [5.0, KEY_ENTER]]
 
 
 func _ready() -> void:
@@ -27,7 +27,7 @@ func _ready() -> void:
 		var kv := a.trim_prefix("--").split("=")
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	font = load("res://fonts/NexonLv1Gothic-Bold.otf")
-	for k in Chars.LIST.keys():
+	for k in Chars.LIST.keys() + ["greg"]:
 		var path := "res://illust/%s.webp" % k
 		if ResourceLoader.exists(path):
 			illust[k] = load(path)
@@ -89,10 +89,10 @@ func end_battle() -> void:
 			c.queue_free()
 
 
-func to_stages() -> void:
+func to_menu(screen: String) -> void:
 	end_battle()
 	menus.visible = true
-	menus.open("stages")
+	menus.open(screen)
 
 
 func _process(delta: float) -> void:
@@ -120,21 +120,25 @@ func handle_key(code: int) -> void:
 		return
 	var ok := code == KEY_ENTER or code == KEY_KP_ENTER
 	if world.phase == "win":
-		if ok:
+		if ok or code == KEY_H:
 			Save.mark_cleared(stage_id)
-			to_stages()
+			to_menu("stages" if ok else "mansion")
 	elif world.phase == "lose":
 		if ok:
 			start_battle(stage_id)
 		elif code == KEY_ESCAPE:
-			to_stages()
+			to_menu("stages")
+		elif code == KEY_H:
+			to_menu("mansion")
 	elif world.paused:
 		if code == KEY_ESCAPE or ok:
 			world.paused = false
 		elif code == KEY_R:
 			start_battle(stage_id)
 		elif code == KEY_Q:
-			to_stages()
+			to_menu("stages")
+		elif code == KEY_H:
+			to_menu("mansion")
 	elif code == KEY_ESCAPE:
 		world.paused = true
 

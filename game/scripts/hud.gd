@@ -111,15 +111,15 @@ func _draw() -> void:
 		draw_rect(Rect2(0, 545, 1920, 5), Color(1.0, 0.84, 0.4, al))
 		_text(Vector2(0, 505), world.banner, 84, Color(1.0, 0.9, 0.55, al), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	if world.phase == "win":
-		_text(Vector2(0, 640), "Enter  계속", 36, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+		_text(Vector2(0, 640), "Enter  스테이지 선택      H  저택으로 복귀", 36, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	elif world.phase == "lose":
-		_text(Vector2(0, 640), "Enter  다시 도전      Esc  스테이지 선택", 36, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+		_text(Vector2(0, 640), "Enter  다시 도전      Esc  스테이지 선택      H  저택으로 복귀", 36, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	if world.paused:
 		draw_rect(Rect2(0, 0, 1920, 1080), Color(0.04, 0.02, 0.12, 0.78))
 		_text(Vector2(0, 430), "일시 정지", 96, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 		_text(Vector2(0, 540), "Esc / Enter  계속", 38, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 		_text(Vector2(0, 600), "R  이 스테이지 다시 시작", 38, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
-		_text(Vector2(0, 660), "Q  스테이지 선택으로", 38, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+		_text(Vector2(0, 660), "Q  스테이지 선택으로      H  저택으로 복귀", 38, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	if not world.cutin.is_empty():
 		_cutin()
 

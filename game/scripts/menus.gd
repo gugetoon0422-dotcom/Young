@@ -1,6 +1,6 @@
 class_name Menus
 extends Node2D
-## 전투 밖의 화면: 타이틀, 스테이지 선택, 편성. 고해상도(1920×1080)로 그린다.
+## 전투 밖의 화면: 타이틀, 영주의 저택, 스테이지 선택, 편성. 고해상도(1920×1080)로 그린다.
 
 const SLOT_NAMES := ["조종 1", "조종 2", "조종 3", "버프", "오토"]
 const SLOT_HELP := [
@@ -11,12 +11,21 @@ const SLOT_HELP := [
 	"오토: 필드에서 스스로 싸운다. 기본 공격과 첫 번째 스킬만 쓰고, 쓰러질 수 있다.",
 ]
 
+# 저택에서 할 수 있는 일: [이름, 설명, 열려 있는지]
+const MANSION := [
+	["출정", "스테이지를 골라 전장으로 나선다.", true],
+	["귀족 관리", "준비 중", false],
+	["영지", "준비 중", false],
+	["타이틀로", "", true],
+]
+
 var main: Node
 var font: Font
 var illust := {}
 var screen := "title"
 var t := 0.0
 var stage_sel := 0
+var mansion_sel := 0
 var slots: Array = []       # [조종1, 조종2, 조종3, 버프, 오토] 의 캐릭터 키
 var row := 0                # 편성 화면에서 고른 줄 (5 = 출전)
 
@@ -28,6 +37,8 @@ func open(name: String) -> void:
 		var r: Dictionary = Save.data["roster"]
 		slots = r["party"].duplicate() + [r["buff"], r["auto"]]
 		row = 0
+	elif name == "mansion":
+		mansion_sel = 0
 	elif name == "stages":
 		stage_sel = clampi(stage_sel, 0, Stages.ORDER.size() - 1)
 
@@ -47,7 +58,16 @@ func key(code: int) -> void:
 	match screen:
 		"title":
 			if ok:
-				open("stages")
+				open("mansion")
+		"mansion":
+			if up:
+				mansion_sel = (mansion_sel + MANSION.size() - 1) % MANSION.size()
+			elif down:
+				mansion_sel = (mansion_sel + 1) % MANSION.size()
+			elif ok and MANSION[mansion_sel][2]:
+				open("stages" if mansion_sel == 0 else "title")
+			elif back:
+				open("title")
 		"stages":
 			if left:
 				stage_sel = maxi(0, stage_sel - 1)
@@ -56,7 +76,7 @@ func key(code: int) -> void:
 			elif ok and Save.unlocked(Stages.ORDER[stage_sel]):
 				open("formation")
 			elif back:
-				open("title")
+				open("mansion")
 		"formation":
 			if up:
 				row = (row + 5) % 6
@@ -106,6 +126,8 @@ func _draw() -> void:
 	match screen:
 		"title":
 			_draw_title()
+		"mansion":
+			_draw_mansion()
 		"stages":
 			_draw_stages()
 		"formation":
@@ -124,6 +146,36 @@ func _draw_title() -> void:
 	_text(Vector2(0, 290), "성벽의 귀족들", 64, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	if int(t * 2.0) % 2 == 0:
 		_text(Vector2(0, 380), "Enter 로 시작", 40, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+
+
+func _draw_mansion() -> void:
+	# 임시 배경: 저택의 집무실
+	draw_rect(Rect2(0, 0, 1920, 1080), Color("2c2148"))
+	for i in range(3):
+		var wx := 980.0 + i * 300.0
+		draw_rect(Rect2(wx, 120, 200, 520), Color("f2c4a0"))
+		draw_rect(Rect2(wx, 120, 200, 520), Color("e0b060"), false, 10.0)
+		draw_rect(Rect2(wx + 95, 120, 10, 520), Color("e0b060"))
+		draw_rect(Rect2(wx, 370, 200, 10), Color("e0b060"))
+	draw_rect(Rect2(0, 820, 1920, 260), Color("3a2440"))
+	draw_rect(Rect2(0, 820, 1920, 10), Color("e0b060"))
+	if illust.has("greg"):
+		var tex: Texture2D = illust["greg"]
+		var h := 1000.0
+		var w := tex.get_width() * h / tex.get_height()
+		draw_texture_rect(tex, Rect2(1320.0 - w * 0.5, 110.0, w, h), false)
+	draw_rect(Rect2(0, 0, 1920, 1080), Color(0.06, 0.03, 0.16, 0.25))
+	_text(Vector2(100, 130), "영주의 저택", 72, Color("ffd766"))
+	_text(Vector2(100, 184), "어서 오십시오, 영주님. 오늘은 무엇을 하시겠습니까.", 30, Color.WHITE)
+	for i in range(MANSION.size()):
+		var item: Array = MANSION[i]
+		var on := i == mansion_sel
+		var y := 260.0 + i * 130.0
+		var fill := Color(0.5, 0.16, 0.3, 0.96) if on and item[2] else Color(0.14, 0.08, 0.3, 0.94)
+		_panel(Rect2(100, y, 640, 104), fill, Color("ffd766") if on else Color("8a7ab8"), on)
+		_text(Vector2(140, y + 66), item[0], 48, Color.WHITE if item[2] else Color(0.55, 0.55, 0.62))
+		_text(Vector2(100, y + 62), item[1], 24, Color("ffe9a8") if item[2] else Color(0.55, 0.55, 0.62), HORIZONTAL_ALIGNMENT_RIGHT, 610.0)
+	_text(Vector2(100, 1040), "↑ ↓  선택      Enter  결정      Esc  타이틀", 28, Color.WHITE)
 
 
 func _draw_stages() -> void:
@@ -149,7 +201,7 @@ func _draw_stages() -> void:
 			_text(Vector2(x, y + 520), "방어 성공", 36, Color("9be37a"), HORIZONTAL_ALIGNMENT_CENTER, 500.0)
 		elif not open_:
 			_text(Vector2(x, y + 520), "앞 스테이지를 먼저 막아야 합니다", 26, Color("ff8a8a"), HORIZONTAL_ALIGNMENT_CENTER, 500.0)
-	_text(Vector2(0, 1010), "← →  선택      Enter  편성으로      Esc  타이틀", 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	_text(Vector2(0, 1010), "← →  선택      Enter  편성으로      Esc  저택으로", 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 
 
 func _draw_formation() -> void:
