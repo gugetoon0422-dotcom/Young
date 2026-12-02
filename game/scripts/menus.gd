@@ -25,6 +25,7 @@ var illust := {}
 var screen := "title"
 var t := 0.0
 var stage_sel := 0
+var stage_scroll := 0.0      # 스테이지 선택 화면의 가로 위치(부드럽게 따라간다)
 var mansion_sel := 0
 var noble_i := 0             # 귀족 관리에서 보고 있는 귀족
 var stat_i := 0              # 고른 스테이터스 줄
@@ -308,14 +309,15 @@ func _draw_domain() -> void:
 
 func _draw_stages() -> void:
 	_text(Vector2(0, 120), "제 1 장", 72, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
-	_text(Vector2(0, 176), "출전할 스테이지를 고르십시오", 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	_text(Vector2(0, 176), "출전할 스테이지를 고르십시오   (%d / %d)" % [stage_sel + 1, Stages.ORDER.size()], 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	var n := Stages.ORDER.size()
+	stage_scroll = lerpf(stage_scroll, float(stage_sel), minf(1.0, get_process_delta_time() * 12.0))
 	for i in range(n):
 		var id: String = Stages.ORDER[i]
 		var st: Dictionary = Stages.LIST[id]
 		var open_ := Save.unlocked(id)
 		var on := i == stage_sel
-		var x := 960.0 + (i - (n - 1) * 0.5) * 560.0 - 250.0
+		var x := 960.0 + (i - stage_scroll) * 560.0 - 250.0  # 고른 스테이지가 가운데에 오도록 옆으로 민다
 		var y := 280.0 - (16.0 if on else 0.0)
 		var fill := Color(0.14, 0.08, 0.3, 0.94) if open_ else Color(0.1, 0.09, 0.14, 0.94)
 		_panel(Rect2(x, y, 500, 560), fill, Color("ffd766") if on else Color("8a7ab8"), on)
@@ -324,7 +326,8 @@ func _draw_stages() -> void:
 		_text(Vector2(x, y + 180), st["name"], 44, dim, HORIZONTAL_ALIGNMENT_CENTER, 500.0)
 		draw_multiline_string(font, Vector2(x + 40, y + 250), st["desc"], HORIZONTAL_ALIGNMENT_LEFT, 420.0, 26, -1, dim)
 		_text(Vector2(x + 40, y + 400), "웨이브  %d" % st["waves"].size(), 28, dim)
-		_text(Vector2(x + 40, y + 440), "적  %d기  (%s)" % [Stages.enemy_count(id), ", ".join(Stages.enemy_names(id))], 26, dim)
+		_text(Vector2(x + 250, y + 400), "적  %d기" % Stages.enemy_count(id), 28, dim)
+		draw_multiline_string(font, Vector2(x + 40, y + 440), ", ".join(Stages.enemy_names(id)), HORIZONTAL_ALIGNMENT_LEFT, 420.0, 24, 2, Color("ffe9a8") if open_ else dim)
 		if Save.is_cleared(id):
 			_text(Vector2(x, y + 520), "방어 성공", 36, Color("9be37a"), HORIZONTAL_ALIGNMENT_CENTER, 500.0)
 		elif not open_:

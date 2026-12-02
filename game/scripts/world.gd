@@ -55,12 +55,20 @@ var assists: Array = []      # 연계 교대로 마무리 일격을 치는 중�
 var tag_cd := 0.0
 var tag_max := 6.0
 var archer_t := 1.0          # 궁수대의 다음 화살까지 남은 시간
+var shots: Array = []        # 날아가는 적의 화살 {pos, dir, dmg, gate, life}
 var chain_t := 0.0           # 연계 교대 버프 남은 시간
 var cutin := {}              # 오의 컷인: {t, dur, p}
 
 
 func setup() -> void:
 	stage = Stages.LIST[stage_id]
+	if args.has("spawn"):  # 검증용: 적은 종류의 적만 한 웨이브로 내보낸다 (--spawn=archer,shield,bomber,brute)
+		stage = stage.duplicate(true)
+		var one: Array = []
+		var names: PackedStringArray = args["spawn"].split(",")
+		for i in range(names.size()):
+			one.append([0.5 + i * 1.5, names[i], 1, 1.0])
+		stage["waves"] = [one]
 	wave_count = stage["waves"].size()
 	if args.has("lead") and Chars.LIST.has(args["lead"]):  # 검증용: 선두 캐릭터를 바꿔서 시작 (--lead=isol)
 		var keys: Array = ["adel", "isol", "sera", "brun", "karin"]
@@ -176,11 +184,14 @@ func _process(delta: float) -> void:
 			enemy_layer.add_child(e)
 			enemies.append(e)
 		_archers(dt)
+		_tick_shots(dt)
 		if enemies.is_empty() and spawn_q.size() > 0 and spawn_q[0][0] > wave_t + 1.0:
 			wave_t = spawn_q[0][0] - 1.0  # 적이 없으면 다음 무리를 앞당긴다
 		if gate_hp <= 0.0:
 			phase = "lose"
 			_banner("성문 함락……", 99.0)
+			if args.has("auto"):
+				print("RESULT lose %s wave %d gate 0" % [stage_id, wave_i + 1])
 			shake(6.0, 0.8)
 		elif enemies.is_empty() and spawn_q.is_empty():
 			if wave_i + 1 < wave_count:
@@ -189,6 +200,8 @@ func _process(delta: float) -> void:
 				phase = "win"
 				rewards = main.on_win()
 				_banner("%s 방어 성공" % stage_id, 99.0)
+				if args.has("auto"):
+					print("RESULT win %s gate %d/%d" % [stage_id, int(gate_hp), int(gate_max)])
 
 	_update_roster(dt)
 	player.tick(dt)
@@ -202,6 +215,7 @@ func _process(delta: float) -> void:
 		if enemies[i].dead:
 			enemies[i].queue_free()
 			enemies.remove_at(i)
+	fx.bolts = shots
 	fx.tick(delta if dt > 0.0 else delta * 0.08)
 	for i in range(ghosts.size() - 1, -1, -1):
 		var g: Dictionary = ghosts[i]
@@ -245,8 +259,10 @@ func hit_all(x: float, radius: float, h: Dictionary, from: Player) -> void:
 func _apply_hit(e: Enemy, h: Dictionary, dir: float, from: Player) -> void:
 	var c: Vector2 = e.position + Vector2(0, -e.def["h"] * 0.5)
 	var heavy: bool = h.get("heavy", false)
-	var dmg := roundf(h["dmg"] * atk_mult(from))
-	e.hurt(dmg, dir, h["kb"], h["lift"])
+	var full := roundf(h["dmg"] * atk_mult(from))
+	var dmg: float = e.hurt(full, dir, h["kb"], h["lift"], heavy)
+	if dmg < full:  # 방패에 막혔다
+		say(c + Vector2(0, -150), "막음", Color("b8b0d8"), 34)
 	fx.burst(c, 16 if heavy else 7, 900.0 if heavy else 570.0)
 	fx.ring(c, 132.0 if heavy else 72.0, false)
 	say(c + Vector2(randf_range(-30, 30), -90), str(int(dmg)), Color.WHITE, 66 if heavy else 44)
@@ -293,6 +309,17 @@ func enemy_died(e: Enemy) -> void:
 	var c: Vector2 = e.position + Vector2(0, -e.def["h"] * 0.5)
 	fx.burst(c, 22, 780.0)
 	fx.ring(c, 150.0, false)
+	if e.def.has("bomb"):  # 폭탄 도깨비: 터진다. 성문에 닿기 전에 쓰러졌다면 주변의 적이 휘말린다
+		fx.main_col = Color("ff8a3a")
+		fx.sub_col = Color("ffd766")
+		fx.burst(c, 40, 1300.0)
+		fx.ring(c, 330.0, false)
+		shake(4.0, 0.25)
+		if not e.at_gate:
+			for o in enemies:
+				if o != e and not o.dead and absf(o.position.x - e.position.x) < 260.0:
+					var d: float = o.hurt(22.0, 1.0 if o.position.x >= e.position.x else -1.0, 300.0, 400.0, true)
+					say(o.position + Vector2(0, -o.def["h"] - 30.0), str(int(d)), Color("ffb060"), 44)
 
 
 ## 영지의 성벽 궁수대: 성문 가까이 온 적 가운데 가장 앞선 적을 쏜다
@@ -317,6 +344,29 @@ func _archers(dt: float) -> void:
 	fx.shot(from, to)
 	say(to + Vector2(0, -60), str(int(Domain.ARCHER_DMG[l])), Color("ffe9a8"), 34)
 	best.hurt(Domain.ARCHER_DMG[l], -1.0, 40.0, 0.0)
+
+
+## 적의 화살. 귀족에게 맞거나 성문에 닿으면 사라진다
+func shoot(from: Vector2, dir: float, dmg: float, gate_dmg: float) -> void:
+	shots.append({"pos": from, "dir": dir, "dmg": dmg, "gate": gate_dmg, "life": 3.0})
+
+
+func _tick_shots(dt: float) -> void:
+	for i in range(shots.size() - 1, -1, -1):
+		var s: Dictionary = shots[i]
+		s["pos"].x += s["dir"] * 1080.0 * dt
+		s["life"] -= dt
+		var gone: bool = s["life"] <= 0.0
+		for c in [player, auto]:
+			if not gone and c.alive() and c.mode != "bench" and absf(c.position.x - s["pos"].x) < 42.0 and s["pos"].y > c.position.y - 230.0 and s["pos"].y < c.position.y:
+				if c.inv <= 0.0 and c.state != "dash":
+					c.hurt(s["dmg"], s["dir"])
+					gone = true
+		if not gone and s["pos"].x <= GATE_X + 30.0:
+			hurt_gate(s["gate"])
+			gone = true
+		if gone:
+			shots.remove_at(i)
 
 
 func hurt_gate(dmg: float) -> void:
@@ -555,6 +605,16 @@ func _draw() -> void:
 # ── 자세 모음 ──
 func _build_sheet() -> void:
 	var names := ["idle", "run", "jump", "fall", "dash", "hurt", "g1w", "g1h", "g2h", "g3h", "g4w", "g4h"]
+	if args.get("sheet", "") == "enemies":  # --sheet=enemies : 적 종류를 한 줄로 세워 본다
+		var kinds: Array = Enemy.TYPES.keys()
+		for i in range(kinds.size()):
+			var e := Enemy.new()
+			e.setup(self, kinds[i], 420.0 + i * 260.0)
+			add_child(e)
+			if kinds[i] == "bomber" or kinds[i] == "brute":
+				e.state = "wind"
+			main.label_at(e.position + Vector2(-70, 40), Enemy.TYPES[kinds[i]]["name"])
+		return
 	if args.get("sheet", "1").contains(","):  # --sheet=hsw,hsm,hsh : 적은 자세만
 		names = Array(args["sheet"].split(","))
 	if args.get("sheet", "") == "run":  # --sheet=run : 달리기 10장

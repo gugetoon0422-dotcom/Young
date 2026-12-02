@@ -6,6 +6,14 @@ const TYPES := {
 	# speed 도트/초, range 공격 거리, aggro 플레이어를 쫓는 거리(0 이면 성문만 노림), wind 공격 예고 시간
 	"grunt": {"name": "황혼병", "hp": 60.0, "speed": 132.0, "w": 60.0, "h": 180.0, "dmg": 8.0, "gate_dmg": 6.0, "range": 90.0, "aggro": 330.0, "wind": 0.5},
 	"runner": {"name": "그림자 이리", "hp": 34.0, "speed": 312.0, "w": 102.0, "h": 90.0, "dmg": 0.0, "gate_dmg": 5.0, "range": 78.0, "aggro": 0.0, "wind": 0.35},
+	# 궁수: 멀리서 멈춰 화살을 쏜다(대시나 점프로 피한다). 귀족이 안 보이면 성문을 쏜다. ranged = 쏘는 거리에서 멈춤
+	"archer": {"name": "황혼 궁수", "hp": 40.0, "speed": 120.0, "w": 60.0, "h": 180.0, "dmg": 7.0, "gate_dmg": 4.0, "range": 780.0, "aggro": 960.0, "wind": 0.8, "ranged": true},
+	# 방패병: 앞에서 오는 가벼운 공격을 막는다(guard = 막았을 때 받는 피해 비율). 강한 일격·띄우기·등 뒤 공격은 막지 못하고, 세 번 막으면 방패가 잠시 열린다
+	"shield": {"name": "방패병", "hp": 130.0, "speed": 96.0, "w": 72.0, "h": 192.0, "dmg": 10.0, "gate_dmg": 9.0, "range": 96.0, "aggro": 330.0, "wind": 0.6, "guard": 0.3},
+	# 폭탄 도깨비: 성문에 닿으면 터져 큰 피해를 준다. 그 전에 쓰러뜨리면 그 자리에서 터져 주변의 적이 휘말린다
+	"bomber": {"name": "폭탄 도깨비", "hp": 30.0, "speed": 228.0, "w": 66.0, "h": 108.0, "dmg": 0.0, "gate_dmg": 28.0, "range": 60.0, "aggro": 0.0, "wind": 0.5, "bomb": true},
+	# 공성 거인(대형): 밀리지도 뜨지도 않는다(armor). 강한 일격에만 잠깐 멈춘다. 성문을 크게 부순다
+	"brute": {"name": "공성 거인", "hp": 420.0, "speed": 66.0, "w": 180.0, "h": 330.0, "dmg": 18.0, "gate_dmg": 22.0, "range": 190.0, "aggro": 380.0, "wind": 1.0, "armor": true},
 }
 
 const DRAW_K := 3.0   # 임시 그림을 키우는 배수 (실제 그림이 들어오면 없앤다)
@@ -25,6 +33,9 @@ var flash := 0.0
 var stun := 0.0
 var t := 0.0
 var dead := false
+var blocks := 0               # 방패병이 연달아 막은 횟수
+var open_t := 0.0            # 방패가 열려 있는 남은 시간
+var at_gate := false         # 폭탄 도깨비가 성문에서 터졌는지
 
 
 func setup(w: Node, type_name: String, x: float) -> void:
@@ -37,25 +48,51 @@ func setup(w: Node, type_name: String, x: float) -> void:
 	t = randf() * 9.0
 
 
-func hurt(dmg: float, dir: float, kb: float, lift: float) -> void:
+## 맞는다. 실제로 들어간 피해를 돌려준다(막았으면 줄어든 값)
+func hurt(dmg: float, dir: float, kb: float, lift: float, heavy := false) -> float:
 	if dead:
-		return
+		return 0.0
+	var guarded := false
+	if def.has("guard") and open_t <= 0.0 and stun <= 0.0 and position.y >= world.GROUND_Y:
+		if dir == -face and not heavy and lift <= 0.0:  # 앞에서 온 가벼운 공격만 막는다
+			guarded = true
+			blocks += 1
+			if blocks >= 3:  # 세 번 막으면 방패가 열린다
+				blocks = 0
+				open_t = 2.5
+				stun = 0.6
+		else:
+			blocks = 0
+			open_t = 2.5
+	if guarded:
+		dmg = maxf(1.0, roundf(dmg * def["guard"]))
+		kb *= 0.2
+	elif def.has("armor"):  # 대형: 밀리지도 뜨지도 않는다
+		kb *= 0.1
+		lift = 0.0
 	hp -= dmg
 	flash = 0.09
-	stun = 0.5 if lift > 0.0 else 0.3
+	if guarded:
+		stun = maxf(stun, 0.08)
+	elif def.has("armor"):
+		stun = maxf(stun, 0.3 if heavy else 0.06)
+	else:
+		stun = 0.5 if lift > 0.0 else 0.3
 	vel.x = dir * kb
 	if lift > 0.0:
 		vel.y = -lift
-	if state == "wind":
+	if state == "wind" and not guarded and (heavy or not def.has("armor")):
 		state = "move"
 	if hp <= 0.0:
 		dead = true
 		world.enemy_died(self)
+	return dmg
 
 
 func tick(delta: float) -> void:
 	t += delta
 	flash -= delta
+	open_t -= delta
 	var ground_y: float = world.GROUND_Y
 	var on_ground := position.y >= ground_y
 	if stun > 0.0:
@@ -68,7 +105,10 @@ func tick(delta: float) -> void:
 		match state:
 			"move":
 				face = -1.0
-				if def["aggro"] > 0.0 and p != null and absf(pdx) < def["aggro"] and p.position.y > ground_y - 240.0 and position.x > gate_x + 120.0:
+				if def.has("ranged") and (p == null or absf(pdx) >= def["aggro"]) and position.x <= world.GATE_X + def["range"] * 0.8:
+					vel.x = 0.0  # 귀족이 안 보이면 멀찍이서 성문을 쏜다
+					_wind("gate")
+				elif def["aggro"] > 0.0 and p != null and absf(pdx) < def["aggro"] and p.position.y > ground_y - 240.0 and position.x > gate_x + 120.0:
 					face = 1.0 if pdx > 0.0 else -1.0
 					if absf(pdx) < def["range"]:
 						vel.x = 0.0
@@ -109,16 +149,32 @@ func _wind(tg: String) -> void:
 
 func _strike() -> void:
 	var p := target_p
-	if target == "gate":
+	state = "recover"
+	st = 0.7
+	if def.has("bomb"):  # 성문에 닿아 터진다
 		world.hurt_gate(def["gate_dmg"])
+		world.shake(5.0, 0.3)
+		at_gate = true
+		dead = true
+		world.enemy_died(self)
+	elif def.has("ranged"):
+		var dir := -1.0 if target == "gate" else face
+		world.shoot(position + Vector2(dir * 40.0, -126.0), dir, def["dmg"], def["gate_dmg"])
+		st = 1.4
+	elif target == "gate":
+		world.hurt_gate(def["gate_dmg"])
+		if def.has("armor"):
+			world.shake(4.0, 0.25)
+			st = 1.1
 	elif p != null:
 		world.fx.main_col = Color("ff3fa4")
 		world.fx.sub_col = Color("6a4fd0")
-		world.fx.arc(position + Vector2(0, -102), face, -70.0, 50.0, def["range"] + 36.0, false)
-		if absf(p.position.x - (position.x + face * def["range"] * 0.6)) < def["range"] * 0.8 + 24.0 and p.position.y > position.y - 210.0:
+		world.fx.arc(position + Vector2(0, -def["h"] * 0.55), face, -70.0, 50.0, def["range"] + 36.0, def.has("armor"))
+		if absf(p.position.x - (position.x + face * def["range"] * 0.6)) < def["range"] * 0.8 + 24.0 and p.position.y > position.y - def["h"] - 30.0:
 			p.hurt(def["dmg"], face)
-	state = "recover"
-	st = 0.7
+		if def.has("armor"):
+			world.shake(4.0, 0.2)
+			st = 1.1
 
 
 func _draw() -> void:
@@ -138,6 +194,33 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(12, -30), Vector2(15, -37), Vector2(18, -29)]), rim)
 		draw_rect(Rect2(18, -23, 2, 2), eye)
 		draw_colored_polygon(PackedVector2Array([Vector2(-16, -22), Vector2(-28, -28 + g * 3.0), Vector2(-16, -16)]), rim)
+	elif kind == "bomber":
+		var hop := absf(sin(t * 14.0)) * (3.0 if state == "move" else 0.0)
+		var hot := state == "wind" and int(t * 24.0) % 2 == 0
+		draw_rect(Rect2(-7, -8 - hop * 0.3, 4, 8), dark)
+		draw_rect(Rect2(3, -8 - hop * 0.3, 4, 8), dark)
+		draw_circle(Vector2(0, -20 - hop), 13.0, rim)
+		draw_circle(Vector2(0, -20 - hop), 12.0, Color("ff3f5a") if hot else body)
+		draw_rect(Rect2(3, -24 - hop, 3, 3), eye)
+		draw_rect(Rect2(8, -24 - hop, 3, 3), eye)
+		draw_rect(Rect2(-1, -37 - hop, 2, 6), Color("8a7ad8") if not white else Color.WHITE)
+		draw_rect(Rect2(-2, -40 - hop, 4, 4), Color("ffd766") if int(t * 12.0) % 2 == 0 else Color("ff8a3a"))
+	elif kind == "brute":
+		var step := sin(t * 5.0) * (2.0 if state == "move" else 0.0)
+		var raise := 14.0 if state == "wind" else 0.0
+		draw_rect(Rect2(-22 + step, -40, 16, 40), dark)
+		draw_rect(Rect2(6 - step, -40, 16, 40), dark)
+		draw_rect(Rect2(-30, -92, 60, 56), rim)
+		draw_rect(Rect2(-28, -90, 56, 52), body)
+		draw_rect(Rect2(-12, -110, 26, 22), rim)
+		draw_rect(Rect2(-10, -108, 22, 18), dark)
+		draw_rect(Rect2(4, -102, 4, 4), eye)
+		draw_colored_polygon(PackedVector2Array([Vector2(-12, -108), Vector2(-20, -122), Vector2(-4, -110)]), rim)
+		draw_colored_polygon(PackedVector2Array([Vector2(14, -108), Vector2(22, -122), Vector2(8, -110)]), rim)
+		# 큰 망치: 예고 때 머리 위로 들었다가 내리친다
+		draw_rect(Rect2(20, -84 - raise, 6, 60), Color("8a7ad8") if not white else Color.WHITE)
+		draw_rect(Rect2(10, -100 - raise, 30, 20), rim)
+		draw_rect(Rect2(12, -98 - raise, 26, 16), dark)
 	else:
 		var walk := sin(t * 9.0) * (2.0 if state == "move" else 0.0)
 		draw_rect(Rect2(-6 + walk, -24, 5, 24), dark)
@@ -148,11 +231,25 @@ func _draw() -> void:
 		draw_rect(Rect2(-4, -61, 13, 13), dark)
 		draw_colored_polygon(PackedVector2Array([Vector2(0, -62), Vector2(-3, -71), Vector2(5, -62)]), rim)
 		draw_rect(Rect2(6, -57, 2, 3), eye)
+		if kind == "archer":  # 두건과 활
+			draw_rect(Rect2(-6, -64, 17, 5), Color("8a3a6a") if not white else Color.WHITE)
+			var pull := 4.0 if state == "wind" else 0.0
+			draw_arc(Vector2(12, -40), 13.0, -1.2, 1.2, 8, Color("c9a86a") if not white else Color.WHITE, 2.0)
+			draw_line(Vector2(17, -52), Vector2(17 - pull, -40), Color.WHITE, 1.0)
+			draw_line(Vector2(17 - pull, -40), Vector2(17, -28), Color.WHITE, 1.0)
+			if state == "wind":
+				draw_rect(Rect2(13 - pull, -41, 16, 2), eye)
+		elif kind == "shield":  # 큰 방패: 열렸을 때는 옆으로 치워진다
+			var sx := 9.0 if open_t <= 0.0 else -16.0
+			draw_rect(Rect2(sx, -52, 9, 40), Color("b8b0d8") if not white else Color.WHITE)
+			draw_rect(Rect2(sx + 1, -51, 7, 38), Color("6a5fb0") if not white else Color.WHITE)
+			draw_rect(Rect2(sx + 3, -36, 3, 8), Color("ffd766") if not white else Color.WHITE)
 		# 창: 공격 예고 때 뒤로 당겼다가 내지른다
 		var back := 10.0 if state == "wind" else 0.0
 		var out := 8.0 if state == "recover" else 0.0
-		draw_rect(Rect2(-6 - back + out, -40, 34, 2), Color("8a7ad8") if not white else Color.WHITE)
-		draw_colored_polygon(PackedVector2Array([Vector2(28 - back + out, -43), Vector2(36 - back + out, -39), Vector2(28 - back + out, -35)]), eye)
+		if kind != "archer":
+			draw_rect(Rect2(-6 - back + out, -40, 34, 2), Color("8a7ad8") if not white else Color.WHITE)
+			draw_colored_polygon(PackedVector2Array([Vector2(28 - back + out, -43), Vector2(36 - back + out, -39), Vector2(28 - back + out, -35)]), eye)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(DRAW_K, DRAW_K))
 	var top: float = -def["h"] / DRAW_K
 	if state == "wind":  # 공격 예고
@@ -160,5 +257,6 @@ func _draw() -> void:
 			draw_rect(Rect2(-1, top - 18.0, 3, 8), Color("ff3f5a"))
 			draw_rect(Rect2(-1, top - 8.0, 3, 3), Color("ff3f5a"))
 	if hp < max_hp and not dead:
-		draw_rect(Rect2(-12, top - 6.0, 24, 3), Color(0, 0, 0, 0.6))
-		draw_rect(Rect2(-11, top - 5.0, 22.0 * clampf(hp / max_hp, 0.0, 1.0), 1), Color("ff5a8a"))
+		var bw := 46.0 if def.has("armor") else 22.0  # 대형은 체력 막대도 길다
+		draw_rect(Rect2(-bw * 0.5 - 1.0, top - 6.0, bw + 2.0, 3), Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(-bw * 0.5, top - 5.0, bw * clampf(hp / max_hp, 0.0, 1.0), 1), Color("ff5a8a"))
