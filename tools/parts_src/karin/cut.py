@@ -26,8 +26,8 @@ import pixelize as P  # noqa: E402
 
 # 해상도별 설정. k = 960 대비 배율
 RES = {
-    '960': dict(body=93, head=25, ncol=48, smooth=True, flatten=2, k=1),     # 키 118, 약 4.7등신
-    '1080': dict(body=186, head=50, ncol=64, smooth=False, flatten=1, k=2),  # 키 236, 약 4.7등신
+    '960': dict(body=93, head=25, ncol=48, smooth=True, flatten=2, k=1, plain=False),   # 키 118, 약 4.7등신
+    '1080': dict(body=186, head=50, ncol=64, smooth=False, flatten=0, k=2, plain=True),  # 키 236, 약 4.7등신
 }
 RK = sys.argv[1] if len(sys.argv) > 1 else '1080'
 CFG = RES[RK]
@@ -122,7 +122,9 @@ def extract(name, p, src, smooth):
                 continue
             L = lum[ya:yb, xa:xb][bo]
             med = np.median(L)
-            if detail:          # 가는 선(눈·문양)과 하이라이트를 살린다
+            if CFG['plain']:    # 원본 밀도에 가까우면 칸 가운데 색 그대로 (가장 원본에 가깝다)
+                sel = rgb_o[ya:yb, xa:xb][bo]
+            elif detail:          # 가는 선(눈·문양)과 하이라이트를 살린다
                 po = rgb_o[ya:yb, xa:xb][bo]
                 dark, bright, mid = L < med - 45, L > med + 45, np.abs(L - med) <= 25
                 sel = po[dark] if dark.mean() >= 0.22 else po[bright] if bright.mean() >= 0.22 else po[mid] if mid.any() else po
@@ -151,7 +153,7 @@ def fill_drape(a, hl, vhl):
                         a[y, x] = a[yy, x]
                         break
     a[vhl & ~span] = 0
-    legs = hl & ~vhl                         # 다리에 가려졌던 곳: 그늘진 크림색 안감, 대비 낮은 세로 주름
+    legs = hl & ~vhl                         # 다리에 가려졌던 곳
     inside = np.zeros_like(hl)
     for y in range(h):
         xs = np.nonzero(own[y] | legs[y])[0]
@@ -159,12 +161,48 @@ def fill_drape(a, hl, vhl):
             inside[y, xs.min():xs.max() + 1] = True
     gaps = inside & (a[..., 3] == 0) & ~hl & ~vhl  # 양쪽 자락 사이에 빈 곳(안감 단이 짧던 곳)도 안감으로
     gaps[:8 * K] = False
+    if CFG['plain']:
+        return fill_lining_smooth(a, (legs & inside) | gaps, inside)
     for y, x in zip(*np.nonzero((legs & inside) | gaps)):
         fold = (x // K) % 6 == 3
         if y < 8 * K:
             a[y, x] = H('a68583') if fold else H('b2908f')   # 치마 밑 짙은 그늘
         else:
             a[y, x] = H('b2908f') if fold else H('d4b3ae')
+    return a
+
+
+def fill_lining_smooth(a, hole, inside):
+    """다리 뒤 안감: 가려진 곳을 2도트 넓혀 다리 외곽선 찌꺼기를 지우고,
+    드레이프 안감 색(밝은 크림 계열) 4단계로 폭 넓은 세로 주름을 그린다. 위쪽(치마 밑)은 한 단계 어둡게."""
+    a = a.copy()
+    h, w = hole.shape
+    grow = hole.copy()
+    for _ in range(2):
+        g = grow.copy()
+        g[:, 1:] |= grow[:, :-1]
+        g[:, :-1] |= grow[:, 1:]
+        grow = g
+    grow &= inside
+    keep = (a[..., 3] > 0) & ~grow
+    cols = {}
+    for p in a[keep]:
+        c = tuple(int(v) for v in p[:3])
+        cols[c] = cols.get(c, 0) + 1
+    def lum(c):
+        return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
+    def sat(c):
+        return max(c) - min(c)
+    cream = sorted((c for c, n in cols.items() if lum(c) > 150 and sat(c) < 70 and n >= 3), key=lum)
+    tones = [cream[int(i * (len(cream) - 1) / 3)] for i in range(4)] if len(cream) >= 4 else [H('d4b3ae')[:3]] * 4
+    period = 10 * K
+    for y, x in zip(*np.nonzero(grow)):
+        v = math.sin(2 * math.pi * (x + y * 0.06) / period)   # 살짝 비스듬한 세로 주름, 대비는 낮게
+        t = 2 if v > 0.2 else 1 if v > -0.75 else 0              # 그늘진 안쪽이라 한 톤 낮게
+        if y < 10 * K:
+            t = max(0, t - 2 + y // (5 * K))                    # 치마 밑 그늘
+        a[y, x, :3] = tones[t]
+        a[y, x, 3] = 255
     return a
 
 
@@ -270,9 +308,9 @@ def hair_seg_large(src):
     """1080 용 긴 머리 한 마디: 원본의 옆머리(곧은 결)를 몸 배율로 잘라 쓴다."""
     p = dict(poly=[(210, 150), (262, 150), (262, 292), (210, 292)], joint=(236, 152), rot=0, s=SB)
     r = extract('hair', p, src, src)
-    a = P.quantize(r['small'], r['mask'], 16)
-    a[0, :, :] = a[1, :, :]                  # 위 끝은 앞 마디 밑으로 들어가므로 외곽선 없이
-    return P.outline(a), r['pivot']
+    a = np.dstack([r['small'].astype(np.uint8), (r['mask'] * 255).astype(np.uint8)])
+    a[~r['mask']] = 0
+    return a, r['pivot']
 
 
 def merge_colours(parts, n, keep=('c0283c', '7a1424')):
@@ -323,11 +361,19 @@ def main():
         h, w = r['mask'].shape
         big[:h, x:x + w], bm[:h, x:x + w], at[k] = r['small'], r['mask'], x
         x += w
-    q = P.quantize(big, bm, NCOL - 4)
+    if CFG['plain']:
+        qi = Image.fromarray(big.astype(np.uint8)).quantize(colors=NCOL - 4, method=Image.Quantize.MEDIANCUT, kmeans=10,
+                                                             dither=Image.Dither.NONE).convert('RGB')
+        q = np.dstack([np.asarray(qi), (bm * 255).astype(np.uint8)])
+        q[~bm] = 0
+    else:
+        q = P.quantize(big, bm, NCOL - 4)
     parts, pivots = {}, {}
     for k, r in raw.items():
         h, w = r['mask'].shape
-        a = P.flatten(P.cleanup(q[:h, at[k]:at[k] + w].copy()), CFG['flatten'])
+        a = q[:h, at[k]:at[k] + w].copy()
+        if not CFG['plain']:
+            a = P.flatten(P.cleanup(a), CFG['flatten'])
         if k == 'drape':
             a = fill_drape(a, r['hole'], r['vhole'])
         elif k == 'torso':
@@ -339,7 +385,7 @@ def main():
             a = fill_mirror(a, r['hole'], r['pivot'][0] - 0.5, -1, avoid)
         elif k == 'skirt':
             a = fill_mirror(a, r['hole'], r['pivot'][0] - 0.5, 1)
-        parts[k] = P.outline(a)
+        parts[k] = a if CFG['plain'] else P.outline(a)
         pivots[k] = r['pivot']
     if K == 1:
         parts['hair_seg'], pivots['hair_seg'] = hair_seg(), [4, 0]
