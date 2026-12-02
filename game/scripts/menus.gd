@@ -14,7 +14,7 @@ const SLOT_HELP := [
 # 저택에서 할 수 있는 일: [이름, 설명, 열려 있는지]
 const MANSION := [
 	["출정", "스테이지를 골라 전장으로 나선다.", true],
-	["귀족 관리", "준비 중", false],
+	["귀족 관리", "레벨과 스테이터스를 살핀다.", true],
 	["영지", "준비 중", false],
 	["타이틀로", "", true],
 ]
@@ -26,6 +26,8 @@ var screen := "title"
 var t := 0.0
 var stage_sel := 0
 var mansion_sel := 0
+var noble_i := 0             # 귀족 관리에서 보고 있는 귀족
+var stat_i := 0              # 고른 스테이터스 줄
 var slots: Array = []       # [조종1, 조종2, 조종3, 버프, 오토] 의 캐릭터 키
 var row := 0                # 편성 화면에서 고른 줄 (5 = 출전)
 
@@ -65,9 +67,25 @@ func key(code: int) -> void:
 			elif down:
 				mansion_sel = (mansion_sel + 1) % MANSION.size()
 			elif ok and MANSION[mansion_sel][2]:
-				open("stages" if mansion_sel == 0 else "title")
+				open(["stages", "nobles", "", "title"][mansion_sel])
 			elif back:
 				open("title")
+		"nobles":
+			var keys: Array = Chars.LIST.keys()
+			if left:
+				noble_i = (noble_i + keys.size() - 1) % keys.size()
+			elif right:
+				noble_i = (noble_i + 1) % keys.size()
+			elif up:
+				stat_i = (stat_i + Growth.STATS.size() - 1) % Growth.STATS.size()
+			elif down:
+				stat_i = (stat_i + 1) % Growth.STATS.size()
+			elif ok:
+				Growth.add_point(keys[noble_i], Growth.STATS[stat_i]["id"], 1)
+			elif code == KEY_BACKSPACE or code == KEY_K or code == KEY_X:
+				Growth.add_point(keys[noble_i], Growth.STATS[stat_i]["id"], -1)
+			elif back:
+				open("mansion")
 		"stages":
 			if left:
 				stage_sel = maxi(0, stage_sel - 1)
@@ -128,6 +146,8 @@ func _draw() -> void:
 			_draw_title()
 		"mansion":
 			_draw_mansion()
+		"nobles":
+			_draw_nobles()
 		"stages":
 			_draw_stages()
 		"formation":
@@ -166,6 +186,7 @@ func _draw_mansion() -> void:
 		draw_texture_rect(tex, Rect2(1320.0 - w * 0.5, 110.0, w, h), false)
 	draw_rect(Rect2(0, 0, 1920, 1080), Color(0.06, 0.03, 0.16, 0.25))
 	_text(Vector2(100, 130), "영주의 저택", 72, Color("ffd766"))
+	_text(Vector2(100, 130), "금화  %d" % int(Save.data["gold"]), 36, Color("ffe45c"), HORIZONTAL_ALIGNMENT_RIGHT, 640.0)
 	_text(Vector2(100, 184), "어서 오십시오, 영주님. 오늘은 무엇을 하시겠습니까.", 30, Color.WHITE)
 	for i in range(MANSION.size()):
 		var item: Array = MANSION[i]
@@ -176,6 +197,59 @@ func _draw_mansion() -> void:
 		_text(Vector2(140, y + 66), item[0], 48, Color.WHITE if item[2] else Color(0.55, 0.55, 0.62))
 		_text(Vector2(100, y + 62), item[1], 24, Color("ffe9a8") if item[2] else Color(0.55, 0.55, 0.62), HORIZONTAL_ALIGNMENT_RIGHT, 610.0)
 	_text(Vector2(100, 1040), "↑ ↓  선택      Enter  결정      Esc  타이틀", 28, Color.WHITE)
+
+
+func _draw_nobles() -> void:
+	var keys: Array = Chars.LIST.keys()
+	var k: String = keys[noble_i]
+	var c: Dictionary = Chars.LIST[k]
+	var d: Dictionary = Save.char_data(k)
+	var lv := int(d["lv"])
+	var b := Growth.bonus(k)
+	_text(Vector2(80, 100), "귀족 관리", 64, Color("ffd766"))
+	# 위쪽: 귀족 고르기
+	for i in range(keys.size()):
+		var kc: Dictionary = Chars.LIST[keys[i]]
+		var on := i == noble_i
+		var x := 80.0 + i * 236.0
+		_panel(Rect2(x, 130, 224, 84), Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
+		draw_rect(Rect2(x, 130, 224, 8), Color(kc["main"]))
+		_text(Vector2(x + 14, 174), kc["name"], 28, Color.WHITE)
+		_text(Vector2(x + 14, 204), "Lv.%d" % int(Save.char_data(keys[i])["lv"]), 22, Color("ffe9a8"))
+		var fp := Growth.free_points(keys[i])
+		if fp > 0:
+			_text(Vector2(x, 204), "포인트 %d" % fp, 22, Color("9be37a"), HORIZONTAL_ALIGNMENT_RIGHT, 210.0)
+	# 왼쪽: 레벨과 스테이터스
+	_text(Vector2(80, 290), "%s   Lv.%d" % [c["name"], lv], 52, Color.WHITE)
+	if lv >= Growth.MAX_LV:
+		_text(Vector2(80, 334), "최대 레벨", 26, Color("ffe9a8"))
+	else:
+		draw_rect(Rect2(80, 310, 620, 16), Color(0, 0, 0, 0.5))
+		draw_rect(Rect2(80, 310, 620.0 * clampf(float(d["exp"]) / Growth.need(lv), 0.0, 1.0), 16), Color("ffb400"))
+		_text(Vector2(716, 326), "경험치  %d / %d" % [int(d["exp"]), Growth.need(lv)], 24, Color("ffe9a8"))
+	var fpn := Growth.free_points(k)
+	_text(Vector2(80, 390), "남은 포인트  %d" % fpn, 34, Color("9be37a") if fpn > 0 else Color(0.8, 0.78, 0.95))
+	for i in range(Growth.STATS.size()):
+		var st: Dictionary = Growth.STATS[i]
+		var on := i == stat_i
+		var y := 420.0 + i * 108.0
+		var pts := int(d["pts"][st["id"]])
+		_panel(Rect2(80, y, 900, 92), Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
+		_text(Vector2(108, y + 44), st["name"], 36, Color.WHITE)
+		_text(Vector2(108, y + 78), st["desc"], 22, Color(0.82, 0.8, 0.95))
+		for q in range(12):
+			draw_rect(Rect2(420.0 + q * 30.0, y + 26, 22, 22), Color(c["main"]) if q < pts else Color(1, 1, 1, 0.15))
+		_text(Vector2(80, y + 50), "%d" % pts, 40, Color("ffe45c"), HORIZONTAL_ALIGNMENT_RIGHT, 870.0)
+	# 지금 수치
+	var y2 := 420.0 + Growth.STATS.size() * 108.0 + 30.0
+	_text(Vector2(80, y2), "최대 체력  %d      공격력  ×%.2f      스킬 대기  ×%.2f      오의 획득  ×%.2f" % [roundi(c["hp"] * b["hp"]), c["atk"] * b["atk"], b["cd"], b["ult"]], 26, Color.WHITE)
+	_text(Vector2(80, y2 + 40), "버프 출전 시:  %s  (효과 ×%.2f)" % [c["buff_text"], b["sup"]], 26, Color("ffe9a8"))
+	if illust.has(k):
+		var tex: Texture2D = illust[k]
+		var h := 980.0
+		var w := tex.get_width() * h / tex.get_height()
+		draw_texture_rect(tex, Rect2(1440.0 - w * 0.5, 80.0, w, h), false)
+	_text(Vector2(80, 1050), "← →  귀족      ↑ ↓  스테이터스      Enter  포인트 넣기      Backspace  빼기      Esc  저택", 28, Color.WHITE)
 
 
 func _draw_stages() -> void:

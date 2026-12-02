@@ -43,13 +43,15 @@ var max_hp := 100.0
 var hp := 100.0
 var inv := 0.0
 var bench_t := 0.0            # 쓰러져 대기석에서 회복 중인 시간
+var g := {}                   # 성장(스테이터스)이 주는 배율
 
 
 func setup(w: Node, char_key: String, hp_mult: float) -> void:
 	world = w
 	key = char_key
 	cdef = Chars.LIST[char_key]
-	max_hp = roundf(cdef["hp"] * hp_mult)
+	g = Growth.bonus(char_key)
+	max_hp = roundf(cdef["hp"] * hp_mult * g["hp"])
 	hp = max_hp
 
 
@@ -108,7 +110,7 @@ func start_move(name: String, ci: int) -> void:
 ## 장착한 스킬(0 또는 1)을 쓴다
 func use_skill(i: int) -> void:
 	var name: String = cdef["skills"][i]
-	skill_cds[i] = Anims.MOVES[name]["cd"] * world.skill_cd_mult()
+	skill_cds[i] = Anims.MOVES[name]["cd"] * world.skill_cd_mult() * g["cd"]
 	world.say(global_position + Vector2(0, -92), cdef["skill_names"][i], Color(cdef["main"]).lightened(0.5), 38)
 	start_move(name, 0)
 

@@ -1,14 +1,15 @@
 class_name Save
 ## 진행 저장. 사용자 폴더의 save.json 한 파일에 적는다.
 ##   cleared 깬 스테이지 목록,  roster 마지막으로 쓴 전투 명단
+##   gold 금화,  chars 귀족별 성장 {lv 레벨, exp 경험치, pts 스테이터스에 넣은 포인트}
 
 const PATH := "user://save.json"
 
-static var data := {"cleared": [], "roster": {}}
+static var data := {"cleared": [], "roster": {}, "gold": 0, "chars": {}}
 
 
 static func load_file() -> void:
-	data = {"cleared": [], "roster": {}}
+	data = {"cleared": [], "roster": {}, "gold": 0, "chars": {}}
 	if FileAccess.file_exists(PATH):
 		var parsed = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 		if parsed is Dictionary:
@@ -34,6 +35,17 @@ static func _roster_ok(r) -> bool:
 		if not Chars.LIST.has(k) or all.count(k) != 1:
 			return false
 	return true
+
+
+## 귀족 한 명의 성장 기록. 없으면 1레벨로 만든다
+static func char_data(key: String) -> Dictionary:
+	if not data["chars"].has(key):
+		data["chars"][key] = {"lv": 1, "exp": 0, "pts": {}}
+	var c: Dictionary = data["chars"][key]
+	for s in Growth.STATS:
+		if not c["pts"].has(s["id"]):
+			c["pts"][s["id"]] = 0
+	return c
 
 
 static func is_cleared(id: String) -> bool:

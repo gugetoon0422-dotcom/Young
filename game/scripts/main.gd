@@ -3,7 +3,7 @@ extends Node2D
 ## 전투 화면은 640×360 도트로 그려 정수 배율(1080p 에서 3배)로 키우고, 글자 같은 UI 는 그 위에 고해상도로 얹는다.
 ##
 ## 실행 옵션(-- 뒤에, 검증용):
-##   --screen=mansion|stages|formation  그 화면에서 시작      --stage=1-1  바로 전투 시작
+##   --screen=mansion|nobles|stages|formation  그 화면에서 시작      --stage=1-1  바로 전투 시작
 ##   --auto 자동 플레이   --fullult 오의 게이지를 채우고 시작   --lead=<키> 선두 캐릭터 지정
 ##   --flow 타이틀부터 1-1 클리어까지 자동으로 진행해 본다 (--auto 와 함께)
 ##   --sheet 자세 모음   --shot=<파일> --shot-frame=<n> 화면 저장 후 종료
@@ -77,6 +77,13 @@ func start_battle(id: String) -> void:
 		hud_layer.add_child(hud)
 
 
+## 스테이지를 막았을 때: 클리어를 기록하고 보상을 준다
+func on_win() -> Dictionary:
+	var first := not Save.is_cleared(stage_id)
+	Save.mark_cleared(stage_id)
+	return Growth.grant(stage_id, Save.data["roster"], first)
+
+
 func end_battle() -> void:
 	if world != null:
 		world.queue_free()
@@ -121,7 +128,6 @@ func handle_key(code: int) -> void:
 	var ok := code == KEY_ENTER or code == KEY_KP_ENTER
 	if world.phase == "win":
 		if ok or code == KEY_H:
-			Save.mark_cleared(stage_id)
 			to_menu("stages" if ok else "mansion")
 	elif world.phase == "lose":
 		if ok:

@@ -40,6 +40,7 @@ var banner := ""
 var banner_t := 0.0
 var kills := 0
 var paused := false
+var rewards := {}             # 이겼을 때 받은 보상 (결과 화면에 표시)
 
 # 전투 명단: 조종 3명(교대) + 버프 1명 + 오토 1명
 var roster: Dictionary = Chars.DEFAULT_ROSTER
@@ -61,7 +62,10 @@ func setup() -> void:
 		var keys: Array = ["adel", "isol", "sera", "brun", "karin"]
 		keys.erase(args["lead"])
 		roster = {"party": [args["lead"], keys[0], keys[1]], "buff": keys[2], "auto": keys[3]}
-	buff = Chars.LIST[roster["buff"]]["buff"]
+	buff = {}  # 버프 캐릭터의 "지원" 스테이터스만큼 효과가 커진다
+	var sup: float = Growth.bonus(roster["buff"])["sup"]
+	for k in Chars.LIST[roster["buff"]]["buff"].keys():
+		buff[k] = Chars.LIST[roster["buff"]]["buff"][k] * sup
 	gate_max = roundf(stage["gate_hp"] * (1.0 + buff.get("gate", 0.0)))
 	gate_hp = gate_max
 	if args.has("sheet"):
@@ -174,6 +178,7 @@ func _process(delta: float) -> void:
 				_start_wave(wave_i + 1)
 			else:
 				phase = "win"
+				rewards = main.on_win()
 				_banner("%s 방어 성공" % stage_id, 99.0)
 
 	_update_roster(dt)
@@ -243,7 +248,7 @@ func _apply_hit(e: Enemy, h: Dictionary, dir: float, from: Player) -> void:
 		shake(h["shake"], 0.22)
 	# 오의 게이지: 오의 중에는 차지 않는다. 오토는 오의를 쓰지 않는다
 	if from.mode != "auto" and not (from.state == "atk" and from.move.has("ult")):
-		from.ult = minf(100.0, from.ult + dmg * 0.45)
+		from.ult = minf(100.0, from.ult + dmg * 0.45 * from.g["ult"])
 	if not from.ground:
 		from.hover = minf(0.9, from.hover + 0.2)
 		if from.vel.y > 0.0 and not from.move.has("rise"):
@@ -302,7 +307,7 @@ func on_hurt(p: Player, dmg: float) -> void:
 
 ## 공격력 배율: 캐릭터 고유 × 버프 캐릭터 × 연계 교대
 func atk_mult(from: Player) -> float:
-	return from.cdef["atk"] * (1.0 + buff.get("atk", 0.0)) * (1.25 if chain_t > 0.0 else 1.0)
+	return from.cdef["atk"] * from.g["atk"] * (1.0 + buff.get("atk", 0.0)) * (1.25 if chain_t > 0.0 else 1.0)
 
 
 func skill_cd_mult() -> float:
@@ -333,7 +338,7 @@ func _update_roster(dt: float) -> void:
 				m.hp = m.max_hp * 0.5
 				say(player.position + Vector2(0, -100), m.cdef["name"] + " 복귀", Color(m.cdef["main"]).lightened(0.4), 34)
 		else:
-			m.hp = minf(m.max_hp, m.hp + m.max_hp * 0.025 * dt)
+			m.hp = minf(m.max_hp, m.hp + m.max_hp * 0.025 * m.g["regen"] * dt)
 	if phase != "fight" and phase != "intro":
 		return
 	var want := -1
