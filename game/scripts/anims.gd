@@ -81,12 +81,63 @@ const MOVES := {
 		"hits": [{"t": 0.05, "x": 50.0, "y": -40.0, "w": 150.0, "h": 100.0, "dmg": 18, "kb": 200.0, "lift": 170.0, "stop": 0.1, "shake": 4.0, "heavy": true}],
 		"arcs": [{"t": 0.05, "a0": -150.0, "a1": 40.0, "r": 104.0, "big": true}],
 		"lines": [[0.16, -30.0, 380.0]]},
-	"skill": {"len": 0.56, "cancel": 0.56, "lunge": 0.0, "pierce": 880.0, "keys": [[0.0, "g3w"], [0.07, "g3h", "snap"], [0.56, "g3h"]],
+	"pierce": {"cd": 3.0, "len": 0.56, "cancel": 0.56, "lunge": 0.0, "pierce": 880.0, "keys": [[0.0, "g3w"], [0.07, "g3h", "snap"], [0.56, "g3h"]],
 		"hits": [{"t": 0.09, "x": 0.0, "y": -48.0, "w": 130.0, "h": 60.0, "dmg": 13, "kb": 26.0, "lift": 0.0, "stop": 0.0},
 			{"t": 0.15, "x": 0.0, "y": -48.0, "w": 130.0, "h": 60.0, "dmg": 13, "kb": 26.0, "lift": 0.0, "stop": 0.0},
 			{"t": 0.21, "x": 0.0, "y": -48.0, "w": 130.0, "h": 60.0, "dmg": 16, "kb": 110.0, "lift": 150.0, "stop": 0.1, "shake": 4.0, "heavy": true}],
 		"beam": 0.07, "lines": [[0.34, -24.0, 460.0], [0.40, 18.0, 460.0], [0.46, -60.0, 300.0]]},
+	# ── 스킬 ──  cd 재사용 대기(초), gen 은 아래 events() 가 만드는 추가 연출
+	"flurry": {"cd": 4.0, "len": 0.74, "cancel": 0.54, "lunge": 60.0,
+		"keys": [[0.0, "g1w"], [0.06, "g1h", "snap"], [0.16, "g2h", "snap"], [0.26, "g1h", "snap"], [0.36, "g2h", "snap"], [0.46, "g4h", "snap"], [0.74, "g4e"]],
+		"hits": [{"t": 0.06, "x": 48.0, "y": -46.0, "w": 100.0, "h": 86.0, "dmg": 7, "kb": 20.0, "lift": 0.0, "stop": 0.03},
+			{"t": 0.16, "x": 48.0, "y": -46.0, "w": 100.0, "h": 86.0, "dmg": 7, "kb": 20.0, "lift": 0.0, "stop": 0.03},
+			{"t": 0.26, "x": 48.0, "y": -46.0, "w": 100.0, "h": 86.0, "dmg": 7, "kb": 20.0, "lift": 0.0, "stop": 0.03},
+			{"t": 0.36, "x": 48.0, "y": -46.0, "w": 100.0, "h": 86.0, "dmg": 7, "kb": 20.0, "lift": 0.0, "stop": 0.03},
+			{"t": 0.46, "x": 54.0, "y": -44.0, "w": 150.0, "h": 100.0, "dmg": 16, "kb": 200.0, "lift": 190.0, "stop": 0.12, "shake": 5.0, "heavy": true}],
+		"arcs": [{"t": 0.06, "a0": -120.0, "a1": 56.0, "r": 76.0}, {"t": 0.16, "a0": 74.0, "a1": -112.0, "r": 80.0}, {"t": 0.26, "a0": -140.0, "a1": 40.0, "r": 84.0},
+			{"t": 0.36, "a0": 60.0, "a1": -130.0, "r": 88.0}, {"t": 0.46, "a0": -168.0, "a1": 28.0, "r": 116.0, "big": true}],
+		"lines": [[0.54, -34.0, 400.0], [0.6, 34.0, 400.0]]},
+	"pillars": {"cd": 4.0, "len": 0.72, "cancel": 0.5, "lunge": 30.0, "keys": [[0.0, "g4w"], [0.12, "g4h", "snap"], [0.72, "g4e"]],
+		"hits": [{"t": 0.12, "x": 40.0, "y": -40.0, "w": 110.0, "h": 96.0, "dmg": 12, "kb": 120.0, "lift": 120.0, "stop": 0.08, "shake": 4.0, "heavy": true}],
+		"arcs": [{"t": 0.12, "a0": -150.0, "a1": 60.0, "r": 96.0, "big": true}], "gen": "pillars"},
+	"nova": {"cd": 5.0, "len": 0.62, "cancel": 0.42, "lunge": 0.0, "keys": [[0.0, "upw"], [0.1, "uph", "snap"], [0.62, "uph"]],
+		"hits": [{"t": 0.1, "x": 0.0, "y": -40.0, "w": 230.0, "h": 150.0, "dmg": 16, "kb": 130.0, "lift": 210.0, "stop": 0.09, "shake": 4.0, "heavy": true}],
+		"gen": "nova"},
+	# ── 오의 ──  ult: 발동 중 무적, 입력을 받지 않는다
+	"ult_flurry": {"ult": true, "len": 1.6, "cancel": 9.0, "lunge": 0.0, "keys": [[0.0, "g4w"], [0.14, "uph", "snap"], [1.22, "g4w", "snap"], [1.32, "g4h", "snap"], [1.6, "g4e"]], "hits": [], "gen": "ult_flurry"},
+	"ult_pillars": {"ult": true, "len": 1.5, "cancel": 9.0, "lunge": 0.0, "keys": [[0.0, "g4w"], [0.2, "g4h", "snap"], [1.5, "g4e"]], "hits": [],
+		"arcs": [{"t": 0.2, "a0": -160.0, "a1": 60.0, "r": 120.0, "big": true}], "gen": "ult_pillars"},
+	"ult_rain": {"ult": true, "len": 1.6, "cancel": 9.0, "lunge": 0.0, "keys": [[0.0, "upw"], [0.14, "uph", "snap"], [1.6, "uph"]], "hits": [], "gen": "ult_rain"},
+	"ult_bloom": {"ult": true, "len": 1.6, "cancel": 9.0, "lunge": 0.0, "keys": [[0.0, "upw"], [0.14, "uph", "snap"], [1.6, "uph"]], "hits": [], "gen": "ult_bloom"},
 }
+
+
+## 기술에 딸린 추가 연출의 시간표. 반복되는 것들이라 표로 적지 않고 여기서 만든다.
+##   vbeam 앞쪽에 솟는 빛기둥 / ring 주변 충격 고리 / rline 주변에 무작위로 그어지는 사선(주변 전체 타격)
+##   cross 마무리 X자 / rain 적 머리 위로 떨어지는 빛기둥 / wave 화면을 쓸고 가는 파동 / heal 성문 수리와 아군 회복
+static func events(move: Dictionary) -> Array:
+	var out: Array = []
+	match move.get("gen", ""):
+		"pillars":
+			for i in range(4):
+				out.append({"t": 0.2 + i * 0.07, "type": "vbeam", "x": 80.0 + i * 58.0, "dmg": 12, "lift": 190.0})
+		"nova":
+			out.append({"t": 0.1, "type": "ring", "r": 116.0})
+		"ult_flurry":
+			for i in range(13):
+				out.append({"t": 0.2 + i * 0.075, "type": "rline", "dmg": 7})
+			out.append({"t": 1.32, "type": "cross", "dmg": 42})
+		"ult_pillars":
+			for i in range(8):
+				out.append({"t": 0.26 + i * 0.1, "type": "vbeam", "x": 60.0 + i * 66.0, "dmg": 40, "lift": 240.0, "big": true})
+		"ult_rain":
+			for i in range(15):
+				out.append({"t": 0.2 + i * 0.085, "type": "rain", "dmg": 26})
+		"ult_bloom":
+			for i in range(3):
+				out.append({"t": 0.3 + i * 0.36, "type": "wave", "r": 520.0, "dmg": 22})
+			out.append({"t": 1.3, "type": "heal", "gate": 60.0, "hp": 0.3})
+	return out
 
 
 static func pose(name: String) -> Dictionary:

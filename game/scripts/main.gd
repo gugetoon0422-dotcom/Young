@@ -40,6 +40,10 @@ func _ready() -> void:
 		var h := Hud.new()
 		h.world = world
 		h.font = font
+		for k in Chars.LIST.keys():
+			var path := "res://illust/%s.webp" % k
+			if ResourceLoader.exists(path):
+				h.illust[k] = load(path)
 		hud.add_child(h)
 
 

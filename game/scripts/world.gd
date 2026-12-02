@@ -50,11 +50,16 @@ var assists: Array = []      # 연계 교대로 마무리 일격을 치는 중�
 var tag_cd := 0.0
 var tag_max := 6.0
 var chain_t := 0.0           # 연계 교대 버프 남은 시간
+var cutin := {}              # 오의 컷인: {t, dur, p}
 
 
 func setup() -> void:
 	stage = Stages.LIST[stage_id]
 	wave_count = stage["waves"].size()
+	if args.has("lead"):  # 검증용: 선두 캐릭터를 바꿔서 시작 (--lead=isol)
+		var keys: Array = ["adel", "isol", "sera", "brun", "karin"]
+		keys.erase(args["lead"])
+		roster = {"party": [args["lead"], keys[0], keys[1]], "buff": keys[2], "auto": keys[3]}
 	buff = Chars.LIST[roster["buff"]]["buff"]
 	gate_max = roundf(stage["gate_hp"] * (1.0 + buff.get("gate", 0.0)))
 	gate_hp = gate_max
@@ -83,6 +88,9 @@ func setup() -> void:
 		add_child(m)
 		party.append(m)
 	player = party[0]
+	if args.has("fullult"):  # 검증용: 오의 게이지를 채우고 시작
+		for m in party:
+			m.ult = 100.0
 	fx = Fx.new()
 	add_child(fx)
 	cam = Camera2D.new()
@@ -128,6 +136,13 @@ func _process(delta: float) -> void:
 	inp.poll()
 	banner_t -= delta
 	gate_flash -= delta
+
+	if not cutin.is_empty():  # 컷인 동안 전투는 멈춘다
+		cutin["t"] += delta
+		fx.tick(delta * 0.08)
+		if cutin["t"] >= cutin["dur"]:
+			cutin = {}
+		return
 
 	var dt := delta
 	if stop_t > 0.0:  # 히트스톱: 타격 순간 세계를 잠깐 멈춘다
@@ -203,21 +218,60 @@ func hit_box(center: Vector2, size: Vector2, h: Dictionary, dir: float, from: Pl
 			continue
 		var c: Vector2 = e.position + Vector2(0, -e.def["h"] * 0.5)
 		if absf(c.x - center.x) < (size.x + e.def["w"]) * 0.5 and absf(c.y - center.y) < (size.y + e.def["h"]) * 0.5:
-			var heavy: bool = h.get("heavy", false)
-			var dmg := roundf(h["dmg"] * atk_mult(from))
-			e.hurt(dmg, dir, h["kb"], h["lift"])
-			fx.burst(c, 16 if heavy else 7, 300.0 if heavy else 190.0)
-			fx.ring(c, 44.0 if heavy else 24.0, false)
-			say(c + Vector2(randf_range(-10, 10), -30), str(int(dmg)), Color.WHITE, 66 if heavy else 44)
-			combo += 1
-			combo_t = 2.4
-			stop_t = maxf(stop_t, h.get("stop", 0.0))
-			if h.has("shake"):
-				shake(h["shake"], 0.22)
-			if not from.ground:
-				from.hover = minf(0.9, from.hover + 0.2)
-				if from.vel.y > 0.0 and not from.move.has("rise"):
-					from.vel.y = 0.0
+			_apply_hit(e, h, dir, from)
+
+
+## 주변의 적 전체를 때린다 (오의 등)
+func hit_all(x: float, radius: float, h: Dictionary, from: Player) -> void:
+	for e in enemies:
+		if not e.dead and absf(e.position.x - x) < radius:
+			_apply_hit(e, h, 1.0 if e.position.x >= x else -1.0, from)
+
+
+func _apply_hit(e: Enemy, h: Dictionary, dir: float, from: Player) -> void:
+	var c: Vector2 = e.position + Vector2(0, -e.def["h"] * 0.5)
+	var heavy: bool = h.get("heavy", false)
+	var dmg := roundf(h["dmg"] * atk_mult(from))
+	e.hurt(dmg, dir, h["kb"], h["lift"])
+	fx.burst(c, 16 if heavy else 7, 300.0 if heavy else 190.0)
+	fx.ring(c, 44.0 if heavy else 24.0, false)
+	say(c + Vector2(randf_range(-10, 10), -30), str(int(dmg)), Color.WHITE, 66 if heavy else 44)
+	combo += 1
+	combo_t = 2.4
+	stop_t = maxf(stop_t, h.get("stop", 0.0))
+	if h.has("shake"):
+		shake(h["shake"], 0.22)
+	# 오의 게이지: 오의 중에는 차지 않는다. 오토는 오의를 쓰지 않는다
+	if from.mode != "auto" and not (from.state == "atk" and from.move.has("ult")):
+		from.ult = minf(100.0, from.ult + dmg * 0.45)
+	if not from.ground:
+		from.hover = minf(0.9, from.hover + 0.2)
+		if from.vel.y > 0.0 and not from.move.has("rise"):
+			from.vel.y = 0.0
+
+
+func random_enemy_near(x: float, radius: float) -> Enemy:
+	var near: Array = []
+	for e in enemies:
+		if not e.dead and absf(e.position.x - x) < radius:
+			near.append(e)
+	return near[randi() % near.size()] if near.size() > 0 else null
+
+
+func start_cutin(p: Player) -> void:
+	cutin = {"t": 0.0, "dur": 0.95, "p": p}
+	if args.has("auto"):
+		print("CUTIN %.2f %s" % [t, p.key])
+
+
+## 성문 수리와 아군 회복 (수비형 오의)
+func heal_team(gate: float, hp_ratio: float) -> void:
+	gate_hp = minf(gate_max, gate_hp + gate)
+	for m in party + [auto]:
+		if m.hp > 0.0:
+			m.hp = minf(m.max_hp, m.hp + m.max_hp * hp_ratio)
+	say(player.position + Vector2(0, -110), "성문 수리 +%d · 아군 회복" % int(gate), Color("9be37a"), 40)
+	fx.ring(Vector2(GATE_X, GROUND_Y - 60.0), 120.0, false)
 
 
 func enemy_died(e: Enemy) -> void:
@@ -271,7 +325,8 @@ func _update_roster(dt: float) -> void:
 	for m in party:
 		if m.mode != "bench":
 			continue
-		m.skill_cd -= dt
+		m.skill_cds[0] -= dt
+		m.skill_cds[1] -= dt
 		if m.bench_t > 0.0:
 			m.bench_t -= dt
 			if m.bench_t <= 0.0:
@@ -387,7 +442,7 @@ func _drive_auto() -> void:
 			else:
 				if (dx > 0.0) != (auto.facing > 0.0) and auto.state == "idle":
 					v[side] = true
-				v["skill"] = auto.skill_cd <= 0.0 and f % 12 < 3
+				v["skill"] = auto.skill_cds[0] <= 0.0 and f % 12 < 3
 				v["attack"] = f % 12 < 3
 		else:
 			var home := player.position.x - player.facing * 44.0
@@ -489,5 +544,7 @@ func _auto_play() -> void:
 		var f := Engine.get_process_frames()
 		inp.virtual["attack"] = f % 8 < 3
 		inp.virtual["skill"] = f % 240 < 3
+		inp.virtual["skill2"] = f % 240 > 120 and f % 240 < 124
+		inp.virtual["ult"] = player.ult >= 100.0 and f % 6 < 2
 		inp.virtual["dash"] = best.state == "wind" and best.st < 0.15 and f % 4 < 2
-		inp.virtual["tag"] = f % 420 < 3  # 가끔 교대해 본다
+		inp.virtual["tag"] = f % 300 < 3  # 가끔 교대해 본다

@@ -4,8 +4,8 @@ extends RefCounted
 
 const KEYS := {
 	"left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT], "up": [KEY_W, KEY_UP], "down": [KEY_S, KEY_DOWN],
-	"jump": [KEY_SPACE], "attack": [KEY_J, KEY_Z], "skill": [KEY_K, KEY_X], "dash": [KEY_SHIFT],
-	"tag": [KEY_I, KEY_V], "slot1": [KEY_1], "slot2": [KEY_2], "slot3": [KEY_3],
+	"jump": [KEY_SPACE], "attack": [KEY_J, KEY_Z], "skill": [KEY_K, KEY_X], "skill2": [KEY_L, KEY_C], "ult": [KEY_O, KEY_V], "dash": [KEY_SHIFT],
+	"tag": [KEY_I, KEY_U], "slot1": [KEY_1], "slot2": [KEY_2], "slot3": [KEY_3],
 }
 var now := {}
 var prev := {}

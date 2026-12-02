@@ -28,7 +28,9 @@ var done := {}
 var chain_i := 0
 var buf := 0.0
 var dash_cd := 0.0
-var skill_cd := 0.0
+var skill_cds := [0.0, 0.0]   # 장착한 스킬 2개의 남은 대기
+var ult := 0.0                # 오의 게이지 0~100
+var events: Array = []
 var run_phase := 0.0
 var land_t := 0.0
 var ghost_t := 0.0
@@ -96,18 +98,35 @@ func start_move(name: String, ci: int) -> void:
 	done = {}
 	chain_i = ci
 	buf = 0.0
+	events = Anims.events(move)
 	pose_acc = POSE_STEP  # 새 동작의 첫 자세는 바로 보인다
 	if move.has("rise"):
 		vel.y = -move["rise"]
 		ground = false
-	if move.has("pierce"):
-		world.say(global_position + Vector2(0, -92), "스킬", Color(cdef["main"]).lightened(0.5), 36)
+
+
+## 장착한 스킬(0 또는 1)을 쓴다
+func use_skill(i: int) -> void:
+	var name: String = cdef["skills"][i]
+	skill_cds[i] = Anims.MOVES[name]["cd"] * world.skill_cd_mult()
+	world.say(global_position + Vector2(0, -92), cdef["skill_names"][i], Color(cdef["main"]).lightened(0.5), 38)
+	start_move(name, 0)
+
+
+## 오의: 컷인이 지나간 뒤 발동한다
+func use_ult() -> void:
+	ult = 0.0
+	start_move(cdef["ult"], 0)
+	inv = move["len"] + 0.4
+	vel = Vector2.ZERO
+	world.start_cutin(self)
 
 
 func tick(delta: float) -> void:
 	t += delta
 	dash_cd -= delta
-	skill_cd -= delta
+	skill_cds[0] -= delta
+	skill_cds[1] -= delta
 	buf -= delta
 	land_t -= delta
 	inv -= delta
@@ -154,6 +173,8 @@ func tick(delta: float) -> void:
 			if ghost_t <= 0.0 and mt < 0.3:
 				ghost_t = 0.025
 				world.ghost(self)
+		elif move.has("ult"):
+			vel.x = 0.0
 		elif ground:
 			var hit_t: float = move["hits"][0]["t"]
 			vel.x = facing * move["lunge"] * (1.0 if mt >= hit_t - 0.02 and mt < hit_t + 0.1 else 0.0)
@@ -189,7 +210,12 @@ func tick(delta: float) -> void:
 			if prev <= h["t"] and mt > h["t"] and not done.has("h%d" % i):
 				done["h%d" % i] = true
 				world.hit_box(global_position + Vector2(facing * h["x"] * reach, h["y"]), Vector2(h["w"] * reach, h["h"]), h, facing, self)
-		if not assist:
+		for i in range(events.size()):
+			var ev: Dictionary = events[i]
+			if prev <= ev["t"] and mt > ev["t"] and not done.has("e%d" % i):
+				done["e%d" % i] = true
+				_event(ev, reach)
+		if not assist and not move.has("ult"):
 			if inp.hit("attack"):
 				buf = 0.3
 			if mt >= move["cancel"]:
@@ -197,7 +223,7 @@ func tick(delta: float) -> void:
 					state = "idle"
 				elif not auto and inp.hit("jump") and (ground or jumps > 0):
 					state = "idle"
-				elif buf > 0.0 and move_name != "skill":
+				elif buf > 0.0 and not move.has("cd"):
 					# 오토는 기본 공격 2타까지만 쓴다
 					var list: Array = (["g1", "g2"] if auto else ["g1", "g2", "g3", "g4"]) if ground else ["a1", "a2"]
 					var ni := chain_i + 1 if list.has(move_name) else 0
@@ -231,9 +257,12 @@ func tick(delta: float) -> void:
 			ghost_t = 0.0
 			pose_acc = POSE_STEP
 			target = Anims.pose("dash")
-		elif inp.hit("skill") and skill_cd <= 0.0:
-			skill_cd = 2.0 * world.skill_cd_mult()
-			start_move("skill", 0)
+		elif not auto and inp.hit("ult") and ult >= 100.0 and ground:
+			use_ult()
+		elif inp.hit("skill") and skill_cds[0] <= 0.0:
+			use_skill(0)
+		elif not auto and inp.hit("skill2") and skill_cds[1] <= 0.0:
+			use_skill(1)
 		elif inp.hit("attack"):
 			if ground and inp.down("up") and not auto:
 				start_move("up", 0)
@@ -276,6 +305,54 @@ func tick(delta: float) -> void:
 	update_rig(delta)
 
 
+## 기술에 딸린 추가 연출 하나를 실행한다
+func _event(ev: Dictionary, reach: float) -> void:
+	var fx: Fx = world.fx
+	var big: bool = ev.get("big", false)
+	match ev["type"]:
+		"vbeam":
+			var bx: float = global_position.x + facing * ev["x"] * reach
+			_pillar(bx, ev["dmg"], ev["lift"], big)
+		"rain":
+			var e = world.random_enemy_near(global_position.x, 420.0)
+			var bx: float = e.position.x if e != null else global_position.x + randf_range(-300.0, 300.0)
+			_pillar(bx, ev["dmg"], 160.0, false)
+		"ring":
+			fx.ring(global_position + Vector2(0, -40), ev["r"], false)
+			fx.ring(global_position, ev["r"] * 1.2, true)
+			fx.burst(global_position + Vector2(0, -40), 20, 320.0)
+		"rline":
+			var c := global_position + Vector2(randf_range(-150.0, 150.0), randf_range(-110.0, -20.0))
+			fx.cut_line(c, randf_range(-70.0, 70.0), 440.0)
+			world.shake(2.0, 0.08)
+			world.hit_all(global_position.x, 330.0, {"dmg": ev["dmg"], "kb": 10.0, "lift": 50.0, "stop": 0.0}, self)
+		"cross":
+			var c := global_position + Vector2(0, -50)
+			fx.cut_line(c, -38.0, 760.0)
+			fx.cut_line(c, 38.0, 760.0)
+			fx.ring(c, 200.0, false)
+			fx.burst(c, 40, 420.0)
+			world.shake(6.0, 0.35)
+			world.ghost(self)
+			world.hit_all(global_position.x, 380.0, {"dmg": ev["dmg"], "kb": 220.0, "lift": 230.0, "stop": 0.14, "heavy": true}, self)
+		"wave":
+			fx.ring(global_position, ev["r"], true)
+			fx.ring(global_position + Vector2(0, -40), ev["r"] * 0.5, false)
+			world.shake(4.0, 0.25)
+			world.hit_all(global_position.x, ev["r"], {"dmg": ev["dmg"], "kb": 180.0, "lift": 170.0, "stop": 0.04, "heavy": true}, self)
+		"heal":
+			world.heal_team(ev["gate"], ev["hp"])
+
+
+func _pillar(bx: float, dmg: float, lift: float, big: bool) -> void:
+	var fx: Fx = world.fx
+	fx.beam(Vector2(bx, ground_y + 2.0), 1.0, 320.0, 12.0 if big else 7.0, 0.32, true)
+	fx.ring(Vector2(bx, ground_y), 46.0 if big else 30.0, true)
+	fx.burst(Vector2(bx, ground_y - 10.0), 10, 260.0)
+	world.shake(4.0 if big else 2.0, 0.14)
+	world.hit_box(Vector2(bx, ground_y - 110.0), Vector2(70.0 if big else 50.0, 280.0), {"dmg": dmg, "kb": 50.0, "lift": lift, "stop": 0.03, "heavy": true}, facing, self)
+
+
 func revive(ratio: float) -> void:
 	state = "idle"
 	hp = max_hp * ratio
@@ -300,7 +377,7 @@ func update_rig(delta: float) -> void:
 	mirror.apply()
 	mirror.position.y = (ground_y - position.y) * 2.0 + 2.0
 	mirror.visible = position.y > ground_y - 60.0
-	rig.visible = not (inv > 0.0 and state != "hurt" and int(t * 20.0) % 2 == 0)  # 무적 시간에는 깜빡인다
+	rig.visible = not (inv > 0.0 and state != "hurt" and state != "atk" and int(t * 20.0) % 2 == 0)  # 피격 뒤 무적 시간에는 깜빡인다
 
 
 func _run_pose(ph: float) -> Dictionary:

@@ -4,6 +4,7 @@ extends Node2D
 
 var world: World
 var font: Font
+var illust := {}   # 컷인에 쓰는 일러스트 (캐릭터 키 → 그림)
 
 
 func _process(_delta: float) -> void:
@@ -32,8 +33,22 @@ func _draw() -> void:
 	_text(Vector2(40, 62), p.cdef["name"], 34, Color.WHITE)
 	_bar(Rect2(40, 78, 420, 22), p.hp / p.max_hp, pc, pc.lightened(0.5))
 	_text(Vector2(40, 96), "%d / %d" % [ceili(p.hp), int(p.max_hp)], 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 420.0)
+	# 오의 게이지와 스킬
+	var full := p.ult >= 100.0
+	_bar(Rect2(40, 112, 300, 12), p.ult / 100.0, Color("ffb400"), Color.WHITE if full and int(world.t * 6.0) % 2 == 0 else Color("ffe45c"))
+	_text(Vector2(352, 126), "[O] %s" % p.cdef["ult_name"] if full else "오의", 20, Color("ffe45c") if full else Color(0.8, 0.78, 0.95))
+	var keys := ["K", "L"]
+	for i in range(2):
+		var x := 40.0 + i * 218.0
+		var cd: float = p.skill_cds[i]
+		var total: float = Anims.MOVES[p.cdef["skills"][i]]["cd"] * world.skill_cd_mult()
+		draw_rect(Rect2(x, 136, 210, 36), Color(0.1, 0.04, 0.18, 0.86))
+		draw_rect(Rect2(x, 136, 210.0 * (1.0 - clampf(cd / total, 0.0, 1.0)), 36), Color(pc, 0.5) if cd <= 0.0 else Color(0.4, 0.4, 0.5, 0.5))
+		_text(Vector2(x + 8, 162), "[%s] %s" % [keys[i], p.cdef["skill_names"][i]], 20, Color.WHITE if cd <= 0.0 else Color(0.7, 0.7, 0.75))
+		if cd > 0.0:
+			_text(Vector2(x, 162), "%d" % ceili(cd), 20, Color("ffd766"), HORIZONTAL_ALIGNMENT_RIGHT, 202.0)
 	# 대기 인원 (숫자 키로 지명 교대)
-	var y := 128.0
+	var y := 186.0
 	for i in range(world.party.size()):
 		var m: Player = world.party[i]
 		if m == p:
@@ -48,6 +63,7 @@ func _draw() -> void:
 		_text(Vector2(40, y + 22), note, 18, Color("ff8a8a") if out else Color(0.8, 0.78, 0.95), HORIZONTAL_ALIGNMENT_RIGHT, 318.0)
 		draw_rect(Rect2(58, y + 30, 300, 8), Color(0, 0, 0, 0.5))
 		draw_rect(Rect2(58, y + 30, 300.0 * clampf(m.hp / m.max_hp, 0.0, 1.0), 8), mc)
+		draw_rect(Rect2(58, y + 40, 300.0 * clampf(m.ult / 100.0, 0.0, 1.0), 3), Color("ffb400"))
 		y += 54.0
 	# 교대 대기
 	if world.tag_cd > 0.0:
@@ -86,7 +102,7 @@ func _draw() -> void:
 	if world.chain_t > 0.0:
 		_text(Vector2(0, 350), "연계 교대  공격력 +25%%  %.1f" % world.chain_t, 28, Color("ffc2ee"), HORIZONTAL_ALIGNMENT_RIGHT, 1860.0)
 	# 조작 안내
-	_text(Vector2(40, 1050), "A/D 이동   Space 점프   J 공격   W+J 띄우기   K 스킬   Shift 대시   I 교대 (1·2·3 지명)   R 다시 시작", 24, Color(1, 1, 1, 0.85))
+	_text(Vector2(40, 1050), "A/D 이동   Space 점프   J 공격   W+J 띄우기   K ·L 스킬   O 오의   Shift 대시   I 교대 (1·2·3 지명)   R 다시 시작", 24, Color(1, 1, 1, 0.85))
 	# 알림 띠
 	if world.banner_t > 0.0:
 		var al := minf(1.0, world.banner_t * 3.0)
@@ -96,3 +112,44 @@ func _draw() -> void:
 		_text(Vector2(0, 505), world.banner, 84, Color(1.0, 0.9, 0.55, al), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	if world.phase == "win" or world.phase == "lose":
 		_text(Vector2(0, 640), "R 키로 다시 시작", 36, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	if not world.cutin.is_empty():
+		_cutin()
+
+
+## 오의 컷인: 화면이 어두워지고, 기울어진 띠에 일러스트 얼굴과 오의 이름이 지나간다
+func _cutin() -> void:
+	var ci: Dictionary = world.cutin
+	var c: Player = ci["p"]
+	var k: float = ci["t"] / ci["dur"]
+	var inn := 1.0 - pow(1.0 - minf(1.0, k * 3.5), 3.0)
+	var out := clampf((k - 0.86) / 0.14, 0.0, 1.0)
+	var al := 1.0 - out
+	var mc := Color(c.cdef["main"])
+	var sc := Color(c.cdef["sub"])
+	draw_rect(Rect2(0, 0, 1920, 1080), Color(0.04, 0.02, 0.12, 0.74 * al))
+	draw_set_transform(Vector2(960, 540), -0.07, Vector2.ONE)
+	var h := 190.0 * inn
+	draw_polygon(PackedVector2Array([Vector2(-1100, -h), Vector2(1100, -h), Vector2(1100, h), Vector2(-1100, h)]),
+		PackedColorArray([Color(mc, al), Color(Color.WHITE, al), Color(Color.WHITE, al), Color(sc, al)]))
+	draw_rect(Rect2(-1100, -h - 12.0, 2200, 8), Color(1, 1, 1, al))
+	draw_rect(Rect2(-1100, h + 4.0, 2200, 8), Color(1, 1, 1, al))
+	# 속도선
+	for i in range(22):
+		var ly := -h + fmod(i * 37.0, maxf(1.0, h * 2.0))
+		var lx := fmod(i * 331.0 - ci["t"] * 5200.0 * (0.5 + fmod(i * 0.37, 1.0)), 2600.0)
+		if lx < 0.0:
+			lx += 2600.0
+		draw_rect(Rect2(lx - 1300.0, ly, 160.0 + fmod(i * 53.0, 240.0), 3.0 + fmod(i * 7.0, 5.0)), Color(1, 1, 1, 0.5 * al))
+	# 일러스트 얼굴: 띠 높이만큼만 잘라서 보여 준다
+	if illust.has(c.key) and c.cdef.has("face") and h > 4.0:
+		var f: Array = c.cdef["face"]
+		var zoom := 1.7                       # 화면 1픽셀 = 원본 1/zoom 픽셀
+		var cx := -1300.0 + inn * 760.0 + k * 60.0
+		var src := Rect2(f[0] - 300.0 / zoom, f[1] - h / zoom + 20.0, 600.0 / zoom, h * 2.0 / zoom)
+		draw_texture_rect_region(illust[c.key], Rect2(cx - 300.0, -h, 600.0, h * 2.0), src, Color(1, 1, 1, al))
+	var tx := 1500.0 - inn * 1100.0 - k * 50.0
+	draw_string_outline(font, Vector2(tx - 500.0, 34.0), c.cdef["ult_name"], HORIZONTAL_ALIGNMENT_CENTER, 1000.0, 150, 26, Color(0.16, 0.04, 0.24, al))
+	draw_string(font, Vector2(tx - 500.0, 34.0), c.cdef["ult_name"], HORIZONTAL_ALIGNMENT_CENTER, 1000.0, 150, Color(1, 1, 1, al))
+	draw_string_outline(font, Vector2(tx - 500.0, 100.0), "%s  —  %s" % [c.cdef["ult_sub"], c.cdef["name"]], HORIZONTAL_ALIGNMENT_CENTER, 1000.0, 36, 10, Color(0.16, 0.04, 0.24, al))
+	draw_string(font, Vector2(tx - 500.0, 100.0), "%s  —  %s" % [c.cdef["ult_sub"], c.cdef["name"]], HORIZONTAL_ALIGNMENT_CENTER, 1000.0, 36, Color(1, 1, 1, al))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
