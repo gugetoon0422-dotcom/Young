@@ -4,7 +4,7 @@ extends Node2D
 ## 몸의 뼈대는 자세(Anims 의 관절 각도)로 정하고,
 ## 머리카락·치마·리본은 몸의 움직임을 한 박자 늦게 따라오도록 따로 흔든다.
 
-const ART := "res://art/adel/"
+const ART := "res://art/"
 
 # 뼈대: 이름 → [부모, 부모 기준 위치, 종류]   종류: up 위로 선 뼈 / down 아래로 늘어진 뼈 / chain 흔들리는 사슬
 const BONES := {
@@ -51,7 +51,7 @@ const SPRITES := [
 	["skirt", "skirt", Vector2(17, 2), 1.0],
 	["rib1", "ribbon_seg", Vector2(2.5, 1), 1.0], ["rib2", "ribbon_seg", Vector2(2.5, 1), 1.0], ["rib3", "ribbon_seg", Vector2(2.5, 1), 1.0],
 	["head", "head", Vector2(10, 17), 1.0],
-	["wp", "rapier", Vector2(3, 3), 1.0],
+	["wp", "weapon", Vector2(3, 3), 1.0],
 	["afu", "arm_upper", Vector2(4, 3), 1.0], ["afl", "arm_lower", Vector2(3, 2), 1.0],
 ]
 
@@ -64,6 +64,7 @@ var sway := {}      # 흔들리는 뼈의 각도(도, 아래로 늘어진 상태
 var sway_v := {}
 var frozen := false
 var clock := 0.0
+var key := "adel"   # 어느 캐릭터의 그림을 쓸지. 트리에 넣기 전에 정한다
 
 
 func _init() -> void:
@@ -75,9 +76,11 @@ func _init() -> void:
 func _ready() -> void:
 	for s in SPRITES:
 		var spr := Sprite2D.new()
-		spr.texture = load(ART + s[1] + ".png")
+		spr.texture = load(ART + key + "/" + s[1] + ".png")
 		spr.centered = false
 		spr.offset = -s[2]
+		if s[1] == "weapon":  # 무기는 그림 폭이 제각각이라 가로 가운데를 손잡이로 삼는다
+			spr.offset = -Vector2(spr.texture.get_width() * 0.5, 3.0)
 		spr.self_modulate = Color(s[3], s[3], s[3])
 		add_child(spr)
 		sprites.append(spr)

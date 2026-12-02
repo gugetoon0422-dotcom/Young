@@ -40,11 +40,23 @@ var banner := ""
 var banner_t := 0.0
 var kills := 0
 
+# 전투 명단: 조종 3명(교대) + 버프 1명 + 오토 1명
+var roster: Dictionary = Chars.DEFAULT_ROSTER
+var buff := {}               # 버프 캐릭터가 팀에 주는 효과
+var party: Array = []        # 조종 가능한 3명
+var active_i := 0
+var auto: Player             # 필드에서 자동으로 싸우는 1명
+var assists: Array = []      # 연계 교대로 마무리 일격을 치는 중인 인원
+var tag_cd := 0.0
+var tag_max := 6.0
+var chain_t := 0.0           # 연계 교대 버프 남은 시간
+
 
 func setup() -> void:
 	stage = Stages.LIST[stage_id]
 	wave_count = stage["waves"].size()
-	gate_max = stage["gate_hp"]
+	buff = Chars.LIST[roster["buff"]]["buff"]
+	gate_max = roundf(stage["gate_hp"] * (1.0 + buff.get("gate", 0.0)))
 	gate_hp = gate_max
 	if args.has("sheet"):
 		_build_sheet()
@@ -53,11 +65,24 @@ func setup() -> void:
 	add_child(enemy_layer)
 	ghost_layer = Node2D.new()
 	add_child(ghost_layer)
-	player = Player.new()
-	player.world = self
-	player.inp = inp
-	player.position = Vector2(GATE_X + 90.0, GROUND_Y)
-	add_child(player)
+	var hp_mult: float = 1.0 + buff.get("hp", 0.0)
+	auto = Player.new()
+	auto.setup(self, roster["auto"], hp_mult)
+	auto.inp = GameInput.new()
+	auto.inp.use_keys = false
+	auto.mode = "auto"
+	auto.position = Vector2(GATE_X + 50.0, GROUND_Y)
+	add_child(auto)
+	for i in range(roster["party"].size()):
+		var m := Player.new()
+		m.setup(self, roster["party"][i], hp_mult)
+		m.inp = inp
+		m.position = Vector2(GATE_X + 100.0, GROUND_Y)
+		m.mode = "active" if i == 0 else "bench"
+		m.visible = i == 0
+		add_child(m)
+		party.append(m)
+	player = party[0]
 	fx = Fx.new()
 	add_child(fx)
 	cam = Camera2D.new()
@@ -75,6 +100,8 @@ func _start_wave(i: int) -> void:
 		for n in range(g[2]):
 			spawn_q.append([g[0] + n * g[3], g[1]])
 	spawn_q.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	if auto.state == "down":  # 쓰러진 오토는 다음 웨이브에 다시 일어선다
+		auto.revive(0.5)
 	phase = "intro"
 	phase_t = 1.6
 	_banner("%s  제 %d 파" % [stage_id, i + 1], 1.6)
@@ -134,7 +161,12 @@ func _process(delta: float) -> void:
 				phase = "win"
 				_banner("%s 방어 성공" % stage_id, 99.0)
 
+	_update_roster(dt)
 	player.tick(dt)
+	for a in assists.duplicate():
+		a.tick(dt)
+	_drive_auto()
+	auto.tick(dt)
 	for e in enemies:
 		e.tick(dt)
 	for i in range(enemies.size() - 1, -1, -1):
@@ -150,7 +182,7 @@ func _process(delta: float) -> void:
 			ghosts.remove_at(i)
 		else:
 			var k: float = g["life"] / g["max"]
-			g["node"].modulate = Color(fx.main_col, 0.75) if k > 0.5 else Color(fx.sub_col, 0.55)
+			g["node"].modulate = Color(g["m"], 0.75) if k > 0.5 else Color(g["s"], 0.55)
 	combo_t -= delta
 	if combo_t <= 0.0:
 		combo = 0
@@ -172,10 +204,11 @@ func hit_box(center: Vector2, size: Vector2, h: Dictionary, dir: float, from: Pl
 		var c: Vector2 = e.position + Vector2(0, -e.def["h"] * 0.5)
 		if absf(c.x - center.x) < (size.x + e.def["w"]) * 0.5 and absf(c.y - center.y) < (size.y + e.def["h"]) * 0.5:
 			var heavy: bool = h.get("heavy", false)
-			e.hurt(h["dmg"], dir, h["kb"], h["lift"])
+			var dmg := roundf(h["dmg"] * atk_mult(from))
+			e.hurt(dmg, dir, h["kb"], h["lift"])
 			fx.burst(c, 16 if heavy else 7, 300.0 if heavy else 190.0)
 			fx.ring(c, 44.0 if heavy else 24.0, false)
-			say(c + Vector2(randf_range(-10, 10), -30), str(h["dmg"]), Color.WHITE, 66 if heavy else 44)
+			say(c + Vector2(randf_range(-10, 10), -30), str(int(dmg)), Color.WHITE, 66 if heavy else 44)
 			combo += 1
 			combo_t = 2.4
 			stop_t = maxf(stop_t, h.get("stop", 0.0))
@@ -203,11 +236,164 @@ func hurt_gate(dmg: float) -> void:
 	fx.burst(Vector2(GATE_X + 6.0, GROUND_Y - 40.0), 6, 140.0)
 
 
-func player_hurt(p: Player, dmg: float) -> void:
-	combo = 0
-	shake(3.0, 0.18)
+func on_hurt(p: Player, dmg: float) -> void:
+	if p == player:
+		combo = 0
+		shake(3.0, 0.18)
 	fx.burst(p.position + Vector2(0, -40), 10, 220.0)
 	say(p.position + Vector2(0, -84), str(int(dmg)), Color("ff8a8a"), 48)
+
+
+# ── 전투 명단 ──
+
+## 공격력 배율: 캐릭터 고유 × 버프 캐릭터 × 연계 교대
+func atk_mult(from: Player) -> float:
+	return from.cdef["atk"] * (1.0 + buff.get("atk", 0.0)) * (1.25 if chain_t > 0.0 else 1.0)
+
+
+func skill_cd_mult() -> float:
+	return 1.0 - buff.get("cd", 0.0)
+
+
+## 적이 노릴 수 있는 가장 가까운 아군 (조종 중인 귀족과 오토)
+func nearest_target(pos: Vector2) -> Player:
+	var best: Player = null
+	for c in [player, auto]:
+		if c.alive() and (best == null or absf(c.position.x - pos.x) < absf(best.position.x - pos.x)):
+			best = c
+	return best
+
+
+func _update_roster(dt: float) -> void:
+	tag_cd -= dt
+	chain_t -= dt
+	# 대기 인원: 숨을 고르며 회복, 쓰러졌다면 일정 시간 뒤 복귀
+	for m in party:
+		if m.mode != "bench":
+			continue
+		m.skill_cd -= dt
+		if m.bench_t > 0.0:
+			m.bench_t -= dt
+			if m.bench_t <= 0.0:
+				m.hp = m.max_hp * 0.5
+				say(player.position + Vector2(0, -100), m.cdef["name"] + " 복귀", Color(m.cdef["main"]).lightened(0.4), 34)
+		else:
+			m.hp = minf(m.max_hp, m.hp + m.max_hp * 0.025 * dt)
+	if phase != "fight" and phase != "intro":
+		return
+	var want := -1
+	if inp.hit("tag"):
+		want = _next_ready(active_i)
+	for i in range(party.size()):
+		if inp.hit("slot%d" % (i + 1)):
+			want = i
+	if want < 0 or want == active_i:
+		return
+	var q: Player = party[want]
+	if player.state == "down" or player.state == "hurt":
+		return
+	if tag_cd > 0.0:
+		say(player.position + Vector2(0, -92), "교대 대기 %d초" % ceili(tag_cd), Color("ff8a8a"), 30)
+	elif q.hp <= 0.0 or q.bench_t > 0.0 or q.mode != "bench":
+		say(player.position + Vector2(0, -92), q.cdef["name"] + " 회복 중", Color("ff8a8a"), 30)
+	else:
+		_tag(want, false)
+
+
+func _next_ready(from_i: int) -> int:
+	for k in range(1, party.size()):
+		var i := (from_i + k) % party.size()
+		if party[i].mode == "bench" and party[i].hp > 0.0 and party[i].bench_t <= 0.0:
+			return i
+	return -1
+
+
+## 교대: 대기 중인 귀족이 태그 어택과 함께 등장해 조작을 이어받는다
+func _tag(i: int, emergency: bool) -> void:
+	var p := player
+	var q: Player = party[i]
+	# 연계 교대: 공격 중이거나 콤보를 잇던 중이면, 물러나는 쪽이 마무리 일격을 남긴다
+	var chain := not emergency and (p.state == "atk" or combo >= 5)
+	if chain:
+		p.mode = "assist"
+		p.start_move("g4", 0)
+		assists.append(p)
+		chain_t = 5.0
+	else:
+		ghost(p)
+		p.mode = "bench"
+		p.visible = false
+		if emergency:
+			p.hp = 0.0
+			p.bench_t = 10.0
+			p.state = "idle"
+	q.position = p.position
+	q.facing = p.facing
+	q.vel = Vector2.ZERO
+	q.ground = p.ground
+	q.state = "idle"
+	q.inv = 0.7
+	q.jumps = 1
+	q.mode = "active"
+	q.visible = true
+	player = q
+	active_i = i
+	tag_max = 6.0 * (1.0 - buff.get("tag", 0.0)) * (0.7 if chain else 1.0)
+	tag_cd = tag_max
+	fx.use(q.cdef)
+	fx.beam(q.position + Vector2(0, 4), 1.0, 360.0, 9.0, 0.3, true)
+	fx.ring(q.position + Vector2(0, -40), 70.0, false)
+	fx.burst(q.position + Vector2(0, -40), 18, 260.0)
+	stop_t = maxf(stop_t, 0.07)
+	var label := "긴급 교대 — " if emergency else ("연계 교대 — " if chain else "교대 — ")
+	say(q.position + Vector2(0, -104), label + q.cdef["name"], Color(q.cdef["main"]).lightened(0.5), 48 if chain else 40)
+	q.start_move("tag", 0)
+
+
+func assist_done(p: Player) -> void:
+	ghost(p)
+	assists.erase(p)
+	p.mode = "bench"
+	p.visible = false
+
+
+## 쓰러졌을 때. 조종 중인 귀족이면 대기 인원과 긴급 교대한다 (교대했으면 true)
+func on_down(p: Player) -> bool:
+	if p != player:
+		return false
+	var i := _next_ready(active_i)
+	if i < 0:
+		return false
+	_tag(i, true)
+	return true
+
+
+## 오토 캐릭터의 판단: 가까운 적에게 다가가 기본 공격과 스킬만 쓴다. 적이 없으면 조종 캐릭터 곁에 머문다
+func _drive_auto() -> void:
+	var v: Dictionary = auto.inp.virtual
+	for k in v.keys():
+		v[k] = false
+	if auto.alive() and phase == "fight":
+		var best: Enemy = null
+		for e in enemies:
+			if not e.dead and (best == null or absf(e.position.x - auto.position.x) < absf(best.position.x - auto.position.x)):
+				best = e
+		var f := Engine.get_process_frames()
+		if best != null and absf(best.position.x - auto.position.x) < 240.0:
+			var dx := best.position.x - auto.position.x
+			var side := "right" if dx > 0.0 else "left"
+			if absf(dx) > 40.0 * auto.cdef["reach"]:
+				v[side] = true
+			else:
+				if (dx > 0.0) != (auto.facing > 0.0) and auto.state == "idle":
+					v[side] = true
+				v["skill"] = auto.skill_cd <= 0.0 and f % 12 < 3
+				v["attack"] = f % 12 < 3
+		else:
+			var home := player.position.x - player.facing * 44.0
+			if absf(home - auto.position.x) > 60.0:
+				v["right" if home > auto.position.x else "left"] = true
+	auto.inp.poll()
 
 
 func shake(mag: float, time: float) -> void:
@@ -217,10 +403,11 @@ func shake(mag: float, time: float) -> void:
 
 func ghost(p: Player) -> void:
 	var r := NobleRig.new()
+	r.key = p.key
 	r.position = p.position
 	ghost_layer.add_child(r)
 	r.restore(p.rig.snapshot())
-	ghosts.append({"node": r, "life": 0.24, "max": 0.24})
+	ghosts.append({"node": r, "life": 0.24, "max": 0.24, "m": Color(p.cdef["main"]), "s": Color(p.cdef["sub"])})
 
 
 func say(world_pos: Vector2, text: String, color: Color, size: int) -> void:
@@ -303,3 +490,4 @@ func _auto_play() -> void:
 		inp.virtual["attack"] = f % 8 < 3
 		inp.virtual["skill"] = f % 240 < 3
 		inp.virtual["dash"] = best.state == "wind" and best.st < 0.15 and f % 4 < 2
+		inp.virtual["tag"] = f % 420 < 3  # 가끔 교대해 본다

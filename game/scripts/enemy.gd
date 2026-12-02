@@ -18,6 +18,7 @@ var face := -1.0
 var state := "move"
 var st := 0.0
 var target := ""
+var target_p: Player
 var flash := 0.0
 var stun := 0.0
 var t := 0.0
@@ -59,16 +60,17 @@ func tick(delta: float) -> void:
 		stun -= delta
 		vel.x *= exp(-4.0 * delta)
 	elif on_ground:
-		var p: Player = world.player
-		var pdx := p.position.x - position.x
+		var p: Player = world.nearest_target(position)
+		var pdx := (p.position.x - position.x) if p != null else 9999.0
 		var gate_x: float = world.GATE_X + 16.0 + def["w"] * 0.5
 		match state:
 			"move":
 				face = -1.0
-				if def["aggro"] > 0.0 and p.alive() and absf(pdx) < def["aggro"] and p.position.y > ground_y - 80.0 and position.x > gate_x + 40.0:
+				if def["aggro"] > 0.0 and p != null and absf(pdx) < def["aggro"] and p.position.y > ground_y - 80.0 and position.x > gate_x + 40.0:
 					face = 1.0 if pdx > 0.0 else -1.0
 					if absf(pdx) < def["range"]:
 						vel.x = 0.0
+						target_p = p
 						_wind("player")
 					else:
 						vel.x = face * def["speed"]
@@ -104,10 +106,12 @@ func _wind(tg: String) -> void:
 
 
 func _strike() -> void:
-	var p: Player = world.player
+	var p := target_p
 	if target == "gate":
 		world.hurt_gate(def["gate_dmg"])
-	else:
+	elif p != null:
+		world.fx.main_col = Color("ff3fa4")
+		world.fx.sub_col = Color("6a4fd0")
 		world.fx.arc(position + Vector2(0, -34), face, -70.0, 50.0, def["range"] + 12.0, false)
 		if absf(p.position.x - (position.x + face * def["range"] * 0.6)) < def["range"] * 0.8 + 8.0 and p.position.y > position.y - 70.0:
 			p.hurt(def["dmg"], face)

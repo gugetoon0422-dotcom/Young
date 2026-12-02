@@ -5,10 +5,12 @@ extends RefCounted
 const KEYS := {
 	"left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT], "up": [KEY_W, KEY_UP], "down": [KEY_S, KEY_DOWN],
 	"jump": [KEY_SPACE], "attack": [KEY_J, KEY_Z], "skill": [KEY_K, KEY_X], "dash": [KEY_SHIFT],
+	"tag": [KEY_I, KEY_V], "slot1": [KEY_1], "slot2": [KEY_2], "slot3": [KEY_3],
 }
 var now := {}
 var prev := {}
 var virtual := {}
+var use_keys := true   # 오토 캐릭터는 키보드를 읽지 않는다
 
 
 func poll() -> void:
@@ -16,7 +18,7 @@ func poll() -> void:
 	for a in KEYS.keys():
 		var d: bool = virtual.get(a, false)
 		for k in KEYS[a]:
-			if Input.is_physical_key_pressed(k):
+			if use_keys and Input.is_physical_key_pressed(k):
 				d = true
 		now[a] = d
 
