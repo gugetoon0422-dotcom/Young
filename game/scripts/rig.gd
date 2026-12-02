@@ -77,11 +77,11 @@ func _ready() -> void:
 		shown.append("")
 		baked.append(0.0)
 		_put(sprites.size() - 1, d[1])
+		spr.self_modulate = Color(d[2], d[2], d[2])
+		add_child(spr)
 	full = Sprite2D.new()
 	full.centered = false
 	full.visible = false
-		spr.self_modulate = Color(d[2], d[2], d[2])
-		add_child(spr)
 	add_child(full)
 	apply()
 
