@@ -15,7 +15,7 @@ const SLOT_HELP := [
 const MANSION := [
 	["출정", "스테이지를 골라 전장으로 나선다.", true],
 	["귀족 관리", "레벨과 스테이터스를 살핀다.", true],
-	["영지", "준비 중", false],
+	["영지", "성문과 방어 시설을 강화한다.", true],
 	["타이틀로", "", true],
 ]
 
@@ -28,6 +28,9 @@ var stage_sel := 0
 var mansion_sel := 0
 var noble_i := 0             # 귀족 관리에서 보고 있는 귀족
 var stat_i := 0              # 고른 스테이터스 줄
+var domain_i := 0            # 영지에서 고른 시설
+var domain_msg := ""         # 영지 화면 아래에 잠깐 보이는 알림
+var domain_msg_t := 0.0
 var slots: Array = []       # [조종1, 조종2, 조종3, 버프, 오토] 의 캐릭터 키
 var row := 0                # 편성 화면에서 고른 줄 (5 = 출전)
 
@@ -67,7 +70,7 @@ func key(code: int) -> void:
 			elif down:
 				mansion_sel = (mansion_sel + 1) % MANSION.size()
 			elif ok and MANSION[mansion_sel][2]:
-				open(["stages", "nobles", "", "title"][mansion_sel])
+				open(["stages", "nobles", "domain", "title"][mansion_sel])
 			elif back:
 				open("title")
 		"nobles":
@@ -84,6 +87,23 @@ func key(code: int) -> void:
 				Growth.add_point(keys[noble_i], Growth.STATS[stat_i]["id"], 1)
 			elif code == KEY_BACKSPACE or code == KEY_K or code == KEY_X:
 				Growth.add_point(keys[noble_i], Growth.STATS[stat_i]["id"], -1)
+			elif back:
+				open("mansion")
+		"domain":
+			if up:
+				domain_i = (domain_i + Domain.LIST.size() - 1) % Domain.LIST.size()
+			elif down:
+				domain_i = (domain_i + 1) % Domain.LIST.size()
+			elif ok:
+				var f: Dictionary = Domain.LIST[domain_i]
+				var c := Domain.cost(f["id"])
+				if c < 0:
+					domain_msg = "이미 최대 단계입니다."
+				elif Domain.upgrade(f["id"]):
+					domain_msg = "%s  %d단계가 되었습니다." % [f["name"], Domain.lv(f["id"])]
+				else:
+					domain_msg = "금화가 %d 모자랍니다." % (c - int(Save.data["gold"]))
+				domain_msg_t = 2.2
 			elif back:
 				open("mansion")
 		"stages":
@@ -148,6 +168,8 @@ func _draw() -> void:
 			_draw_mansion()
 		"nobles":
 			_draw_nobles()
+		"domain":
+			_draw_domain()
 		"stages":
 			_draw_stages()
 		"formation":
@@ -250,6 +272,38 @@ func _draw_nobles() -> void:
 		var w := tex.get_width() * h / tex.get_height()
 		draw_texture_rect(tex, Rect2(1440.0 - w * 0.5, 80.0, w, h), false)
 	_text(Vector2(80, 1050), "← →  귀족      ↑ ↓  스테이터스      Enter  포인트 넣기      Backspace  빼기      Esc  저택", 28, Color.WHITE)
+
+
+func _draw_domain() -> void:
+	_text(Vector2(80, 100), "영지", 64, Color("ffd766"))
+	_text(Vector2(80, 150), "전투에서 번 금화로 성문과 방어 시설을 강화합니다. 강화는 모든 스테이지에 적용됩니다.", 28, Color.WHITE)
+	_text(Vector2(80, 100), "금화  %d" % int(Save.data["gold"]), 44, Color("ffe45c"), HORIZONTAL_ALIGNMENT_RIGHT, 1760.0)
+	for i in range(Domain.LIST.size()):
+		var f: Dictionary = Domain.LIST[i]
+		var l := Domain.lv(f["id"])
+		var c := Domain.cost(f["id"])
+		var on := i == domain_i
+		var y := 200.0 + i * 190.0
+		var can := c >= 0 and int(Save.data["gold"]) >= c
+		_panel(Rect2(80, y, 1760, 170), Color(0.5, 0.16, 0.3, 0.96) if on else Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
+		_text(Vector2(116, y + 62), f["name"], 46, Color.WHITE)
+		_text(Vector2(116, y + 104), f["desc"], 26, Color(0.86, 0.84, 0.96))
+		for q in range(Domain.MAX_LV):
+			draw_rect(Rect2(116.0 + q * 44.0, y + 124, 34, 22), Color("ffd766") if q < l else Color(1, 1, 1, 0.15))
+		_text(Vector2(360, y + 144), "%d / %d 단계" % [l, Domain.MAX_LV], 24, Color("ffe9a8"))
+		_text(Vector2(760, y + 62), "지금", 24, Color("ffe9a8"))
+		_text(Vector2(840, y + 62), Domain.effect_text(f["id"], l), 32, Color.WHITE)
+		if c >= 0:
+			_text(Vector2(760, y + 116), "다음", 24, Color("ffe9a8"))
+			_text(Vector2(840, y + 116), Domain.effect_text(f["id"], l + 1), 32, Color("9be37a"))
+			_text(Vector2(80, y + 70), "금화  %d" % c, 40, Color("ffe45c") if can else Color("ff8a8a"), HORIZONTAL_ALIGNMENT_RIGHT, 1720.0)
+			_text(Vector2(80, y + 120), "Enter 강화" if can else "금화 부족", 26, Color.WHITE if can else Color("ff8a8a"), HORIZONTAL_ALIGNMENT_RIGHT, 1720.0)
+		else:
+			_text(Vector2(80, y + 96), "최대 단계", 40, Color("9be37a"), HORIZONTAL_ALIGNMENT_RIGHT, 1720.0)
+	domain_msg_t -= get_process_delta_time()
+	if domain_msg_t > 0.0:
+		_text(Vector2(0, 990), domain_msg, 36, Color("ffe9a8"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	_text(Vector2(80, 1050), "↑ ↓  시설 선택      Enter  강화      Esc  저택", 28, Color.WHITE)
 
 
 func _draw_stages() -> void:

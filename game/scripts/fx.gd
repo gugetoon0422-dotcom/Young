@@ -31,6 +31,11 @@ func cut_line(center: Vector2, angle_deg: float, length: float) -> void:
 	lines.append({"a": center - d, "b": center + d, "life": 0.3, "max": 0.3, "s": sub_col})
 
 
+## 화살: 쏜 곳에서 맞은 곳까지 짧게 남는 가는 선
+func shot(from: Vector2, to: Vector2) -> void:
+	lines.append({"a": from, "b": to, "life": 0.16, "max": 0.16, "s": sub_col, "thin": true})
+
+
 ## 찌르기 섬광 / 관통 광선 / 교대 빛기둥(vertical)
 func beam(pos: Vector2, face: float, length: float, thick: float, life: float, vertical := false) -> void:
 	beams.append({"pos": pos, "face": face, "len": length, "th": thick, "life": life, "max": life, "v": vertical, "m": main_col, "s": sub_col})
@@ -110,6 +115,10 @@ func _draw() -> void:
 		var k: float = l["life"] / l["max"]
 		var a: Vector2 = l["a"]
 		var b: Vector2 = l["b"]
+		if l.get("thin", false):  # 화살: 맞은 쪽 끝만 남기며 사라진다
+			draw_line(a.lerp(b, 1.0 - k), b, l["s"], 6.0)
+			draw_line(a.lerp(b, 1.0 - k * 0.5), b, Color.WHITE, 3.0)
+			continue
 		if k > 0.6:
 			draw_line(a, b, l["s"], 15.0)
 			draw_line(a, b, Color.WHITE, 9.0)

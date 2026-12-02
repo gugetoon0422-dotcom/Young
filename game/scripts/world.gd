@@ -54,6 +54,7 @@ var auto: Player             # 필드에서 자동으로 싸우는 1명
 var assists: Array = []      # 연계 교대로 마무리 일격을 치는 중인 인원
 var tag_cd := 0.0
 var tag_max := 6.0
+var archer_t := 1.0          # 궁수대의 다음 화살까지 남은 시간
 var chain_t := 0.0           # 연계 교대 버프 남은 시간
 var cutin := {}              # 오의 컷인: {t, dur, p}
 
@@ -69,7 +70,7 @@ func setup() -> void:
 	var sup: float = Growth.bonus(roster["buff"])["sup"]
 	for k in Chars.LIST[roster["buff"]]["buff"].keys():
 		buff[k] = Chars.LIST[roster["buff"]]["buff"][k] * sup
-	gate_max = roundf(stage["gate_hp"] * (1.0 + buff.get("gate", 0.0)))
+	gate_max = roundf(stage["gate_hp"] * (1.0 + buff.get("gate", 0.0)) * (1.0 + Domain.GATE_PER_LV * Domain.lv("gate")))
 	gate_hp = gate_max
 	if args.has("sheet"):
 		_build_sheet()
@@ -116,6 +117,10 @@ func _start_wave(i: int) -> void:
 		for n in range(g[2]):
 			spawn_q.append([g[0] + n * g[3], g[1]])
 	spawn_q.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	if i > 0 and Domain.lv("repair") > 0 and gate_hp < gate_max:  # 영지의 수리소: 웨이브 사이에 성문을 고친다
+		var fixed := minf(gate_max - gate_hp, gate_max * Domain.REPAIR_PER_LV * Domain.lv("repair"))
+		gate_hp += fixed
+		say(Vector2(GATE_X + 40.0, GROUND_Y - 420.0), "성문 수리 +%d" % int(fixed), Color("9be37a"), 40)
 	if auto.state == "down":  # 쓰러진 오토는 다음 웨이브에 다시 일어선다
 		auto.revive(0.5)
 	phase = "intro"
@@ -170,6 +175,7 @@ func _process(delta: float) -> void:
 			e.setup(self, spawn_q.pop_front()[1], WORLD_W + randf_range(60.0, 180.0))
 			enemy_layer.add_child(e)
 			enemies.append(e)
+		_archers(dt)
 		if enemies.is_empty() and spawn_q.size() > 0 and spawn_q[0][0] > wave_t + 1.0:
 			wave_t = spawn_q[0][0] - 1.0  # 적이 없으면 다음 무리를 앞당긴다
 		if gate_hp <= 0.0:
@@ -289,6 +295,30 @@ func enemy_died(e: Enemy) -> void:
 	fx.ring(c, 150.0, false)
 
 
+## 영지의 성벽 궁수대: 성문 가까이 온 적 가운데 가장 앞선 적을 쏜다
+func _archers(dt: float) -> void:
+	var l := Domain.lv("archers")
+	if l <= 0:
+		return
+	archer_t -= dt
+	if archer_t > 0.0:
+		return
+	var best: Enemy = null
+	for e in enemies:
+		if not e.dead and e.position.x < GATE_X + Domain.ARCHER_RANGE and (best == null or e.position.x < best.position.x):
+			best = e
+	if best == null:
+		archer_t = 0.2
+		return
+	archer_t = Domain.ARCHER_EVERY[l]
+	var from := Vector2(GATE_X - 40.0, GROUND_Y - 600.0)
+	var to: Vector2 = best.position + Vector2(0, -best.def["h"] * 0.5)
+	fx.sub_col = Color("ffe9a8")
+	fx.shot(from, to)
+	say(to + Vector2(0, -60), str(int(Domain.ARCHER_DMG[l])), Color("ffe9a8"), 34)
+	best.hurt(Domain.ARCHER_DMG[l], -1.0, 40.0, 0.0)
+
+
 func hurt_gate(dmg: float) -> void:
 	if phase != "fight":
 		return
@@ -310,7 +340,7 @@ func on_hurt(p: Player, dmg: float) -> void:
 
 ## 공격력 배율: 캐릭터 고유 × 버프 캐릭터 × 연계 교대
 func atk_mult(from: Player) -> float:
-	return from.cdef["atk"] * from.g["atk"] * (1.0 + buff.get("atk", 0.0)) * (1.25 if chain_t > 0.0 else 1.0)
+	return from.cdef["atk"] * from.g["atk"] * (1.0 + buff.get("atk", 0.0)) * (1.0 + Domain.BANNER_PER_LV * Domain.lv("banner")) * (1.25 if chain_t > 0.0 else 1.0)
 
 
 func skill_cd_mult() -> float:

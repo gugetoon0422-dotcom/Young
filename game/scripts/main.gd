@@ -3,7 +3,7 @@ extends Node2D
 ## 전투 화면은 960×540 도트로 그려 정수 배율(1080p 에서 2배, 4K 에서 4배)로 키우고, 글자 같은 UI 는 그 위에 고해상도로 얹는다.
 ##
 ## 실행 옵션(-- 뒤에, 검증용):
-##   --screen=mansion|nobles|stages|formation  그 화면에서 시작      --stage=1-1  바로 전투 시작
+##   --screen=mansion|nobles|domain|stages|formation  그 화면에서 시작      --stage=1-1  바로 전투 시작
 ##   --auto 자동 플레이   --fullult 오의 게이지를 채우고 시작   --lead=<키> 선두 캐릭터 지정
 ##   --flow 타이틀부터 1-1 클리어까지 자동으로 진행해 본다 (--auto 와 함께)
 ##   --sheet 자세 모음   --shot=<파일> --shot-frame=<n> 화면 저장 후 종료

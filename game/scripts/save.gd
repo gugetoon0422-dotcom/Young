@@ -2,14 +2,15 @@ class_name Save
 ## 진행 저장. 사용자 폴더의 save.json 한 파일에 적는다.
 ##   cleared 깬 스테이지 목록,  roster 마지막으로 쓴 전투 명단
 ##   gold 금화,  chars 귀족별 성장 {lv 레벨, exp 경험치, pts 스테이터스에 넣은 포인트}
+##   domain 영지 시설의 단계 {시설 id: 단계}
 
 const PATH := "user://save.json"
 
-static var data := {"cleared": [], "roster": {}, "gold": 0, "chars": {}}
+static var data := {"cleared": [], "roster": {}, "gold": 0, "chars": {}, "domain": {}}
 
 
 static func load_file() -> void:
-	data = {"cleared": [], "roster": {}, "gold": 0, "chars": {}}
+	data = {"cleared": [], "roster": {}, "gold": 0, "chars": {}, "domain": {}}
 	if FileAccess.file_exists(PATH):
 		var parsed = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 		if parsed is Dictionary:
