@@ -6,21 +6,40 @@ echo [1/3] Updating...
 rem Godot rewrites some project files when it runs. Set those local changes aside so the update never gets blocked.
 git stash push --include-untracked --quiet
 git pull
+
+rem --- find Godot: a remembered path first, then nearby folders, Downloads and Desktop (one folder deep) ---
 set "GODOT="
 if exist "%~dp0godot_path.txt" set /p GODOT=<"%~dp0godot_path.txt"
 if defined GODOT set GODOT=%GODOT:"=%
-if not defined GODOT for %%f in ("%~dp0Godot_v*win64.exe" "%~dp0..\Godot_v*win64.exe" "%~dp0..\..\Godot_v*win64.exe" "%USERPROFILE%\Downloads\Godot_v*win64.exe" "%USERPROFILE%\Desktop\Godot_v*win64.exe") do if exist "%%~f" set "GODOT=%%~f"
-if not defined GODOT goto nogodot
-if not exist "%GODOT%" goto nogodot
+if defined GODOT if exist "%GODOT%" if not exist "%GODOT%\" goto run
+set "GODOT="
+for %%r in ("%~dp0." "%~dp0.." "%~dp0..\.." "%USERPROFILE%\Downloads" "%USERPROFILE%\Desktop" "%USERPROFILE%\Documents") do call :scan "%%~r"
+if defined GODOT goto remember
+
+:ask
+echo.
+echo Godot was not found automatically.
+echo Drag the file Godot_v4.7.2-stable_win64.exe onto this window, then press Enter.
+set "GODOT="
+set /p GODOT=Godot: 
+if not defined GODOT goto ask
+set GODOT=%GODOT:"=%
+if exist "%GODOT%\" call :scan "%GODOT%"
+if not exist "%GODOT%" goto ask
+if exist "%GODOT%\" goto ask
+
+:remember
+>"%~dp0godot_path.txt" echo %GODOT%
+
+:run
 echo [2/3] Preparing files...
 start "" /wait "%GODOT%" --headless --path "%~dp0game" --import
 echo [3/3] Starting the game...
 start "" "%GODOT%" --path "%~dp0game"
 exit /b 0
-:nogodot
-echo.
-echo Godot was not found.
-echo Create a text file named godot_path.txt in this folder and put the full path
-echo of Godot_v4.7.2-stable_win64.exe in it, then run this file again.
-echo.
-pause
+
+rem --- look for the Godot program in one folder and in the folders directly inside it ---
+:scan
+for %%f in ("%~1\Godot_v*win64.exe") do if not exist "%%~f\" set "GODOT=%%~f"
+for /d %%d in ("%~1\*") do for %%f in ("%%~d\Godot_v*win64.exe") do if not exist "%%~f\" set "GODOT=%%~f"
+exit /b 0
