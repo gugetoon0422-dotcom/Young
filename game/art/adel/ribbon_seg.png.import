@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://1mexkj3mxoyn"
-path="res://.godot/imported/hair_front.png-ade4688ec3fe54930b1ce9e82f401b59.ctex"
+uid="uid://dq1ql08so0s40"
+path="res://.godot/imported/ribbon_seg.png-4b8384344bae2718491b6d4c4378169f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/adel/hair_front.png"
-dest_files=["res://.godot/imported/hair_front.png-ade4688ec3fe54930b1ce9e82f401b59.ctex"]
+source_file="res://art/adel/ribbon_seg.png"
+dest_files=["res://.godot/imported/ribbon_seg.png-4b8384344bae2718491b6d4c4378169f.ctex"]
 
 [params]
 

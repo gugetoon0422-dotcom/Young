@@ -1,17 +1,17 @@
 class_name Player
 extends Node2D
-## 조작 캐릭터. 상태에 따라 목표 자세를 정하고 뼈대(rig)에 넘긴다.
+## 조작 캐릭터. 상태에 따라 목표 자세를 정하고 뼈대(rig)에 넘긴다. 단위는 도트.
 
-const SPEED := 660.0
-const JUMP := 1280.0
-const GRAV := 3300.0
-const DASH := 1900.0
-const VISUAL_SCALE := 0.56
-const COLOR := Color("ff4f8b")
+const SPEED := 200.0
+const JUMP := 430.0
+const GRAV := 1150.0
+const DASH := 640.0
+const POSE_STEP := 1.0 / 20.0   # 몸의 자세는 초당 20번만 바뀐다(손으로 그린 그림처럼 끊어서)
 
-var main: Node
+var world: Node
 var inp: GameInput
 var rig: NobleRig
+var mirror: NobleRig          # 바닥에 비친 모습
 var vel := Vector2.ZERO
 var facing := 1.0
 var ground := true
@@ -31,16 +31,19 @@ var land_t := 0.0
 var ghost_t := 0.0
 var t := 0.0
 var hover := 0.8
-var ground_y := 880.0
+var ground_y := 290.0
+var pose_acc := 0.0
+var target: Dictionary = Anims.pose("idle")
 
 
 func _ready() -> void:
+	mirror = NobleRig.new()
+	mirror.scale.y = -1.0
+	mirror.modulate = Color(0.7, 0.6, 0.9, 0.22)
+	add_child(mirror)
 	rig = NobleRig.new()
-	rig.scale = Vector2(VISUAL_SCALE, VISUAL_SCALE)
-	var holder := Node2D.new()
-	holder.scale = Vector2(VISUAL_SCALE, VISUAL_SCALE)
-	add_child(holder)
-	holder.add_child(rig)
+	add_child(rig)
+	mirror.sway = rig.sway
 
 
 func start_move(name: String, ci: int) -> void:
@@ -51,11 +54,12 @@ func start_move(name: String, ci: int) -> void:
 	done = {}
 	chain_i = ci
 	buf = 0.0
+	pose_acc = POSE_STEP  # 새 동작의 첫 자세는 바로 보인다
 	if move.has("rise"):
 		vel.y = -move["rise"]
 		ground = false
 	if move.has("pierce"):
-		main.say(global_position + Vector2(0, -330), "로즈 피어스", Color("ffc2d6"), 40)
+		world.say(global_position + Vector2(0, -92), "로즈 피어스", Color("ffc2d6"), 40)
 
 
 func tick(delta: float) -> void:
@@ -65,15 +69,15 @@ func tick(delta: float) -> void:
 	buf -= delta
 	land_t -= delta
 	var dir := (1.0 if inp.down("right") else 0.0) - (1.0 if inp.down("left") else 0.0)
-	var target: Dictionary
+	var chest := global_position + Vector2(facing * 6.0, -44.0)
 
 	if state == "dash":
 		st -= delta
 		vel.y = 0.0
 		ghost_t -= delta
 		if ghost_t <= 0.0:
-			ghost_t = 0.03
-			main.ghost(self, COLOR)
+			ghost_t = 0.035
+			world.ghost(self)
 		if st <= 0.0:
 			state = "idle"
 			vel.x *= 0.35
@@ -84,41 +88,49 @@ func tick(delta: float) -> void:
 		var prev := mt
 		mt += delta
 		if move.has("pierce"):
-			vel.x = facing * move["pierce"] if mt > 0.04 and mt < 0.24 else vel.x * 0.75
+			vel.x = facing * move["pierce"] if mt > 0.07 and mt < 0.24 else vel.x * 0.7
 			vel.y = 0.0
 			ghost_t -= delta
-			if ghost_t <= 0.0:
-				ghost_t = 0.02
-				main.ghost(self, COLOR)
+			if ghost_t <= 0.0 and mt < 0.3:
+				ghost_t = 0.025
+				world.ghost(self)
 		elif ground:
-			vel.x = facing * move["lunge"] * maxf(0.0, 1.0 - mt / (move["len"] * 0.6))
+			var hit_t: float = move["hits"][0]["t"]
+			vel.x = facing * move["lunge"] * (1.0 if mt >= hit_t - 0.02 and mt < hit_t + 0.1 else 0.0)
 		else:
 			vel.x = dir * SPEED * 0.55
-			if hover > 0.0 and vel.y > 80.0 and not move.has("rise"):
-				vel.y = 80.0
+			if hover > 0.0 and vel.y > 30.0 and not move.has("rise"):
+				vel.y = 30.0
 				hover -= delta
-		var chest := global_position + Vector2(facing * 20.0, -150.0)
 		for i in range(move.get("arcs", []).size()):
 			var a: Dictionary = move["arcs"][i]
 			if prev <= a["t"] and mt > a["t"] and not done.has("a%d" % i):
 				done["a%d" % i] = true
-				main.fx.arc(chest, facing, a["a0"], a["a1"], a["r"], COLOR, a.get("big", false))
-				main.sfx_swing()
+				world.fx.arc(chest, facing, a["a0"], a["a1"], a["r"], a.get("big", false))
 				if a.get("big", false):
-					main.ghost(self, COLOR)
+					world.ghost(self)
 		for i in range(move.get("thrusts", []).size()):
 			var tt: float = move["thrusts"][i]
 			if prev <= tt and mt > tt and not done.has("t%d" % i):
 				done["t%d" % i] = true
-				main.fx.thrust(chest + Vector2(facing * 40.0, randf_range(-14.0, 14.0)), facing, 560.0 if move.has("pierce") else 330.0, COLOR)
+				world.fx.beam(chest + Vector2(facing * 14.0, randf_range(-5.0, 5.0)), facing, 120.0, 3.0, 0.16)
+		if move.has("beam") and prev <= move["beam"] and mt > move["beam"]:
+			world.fx.beam(chest + Vector2(-facing * 40.0, -2.0), facing, 620.0, 5.0, 0.34)
+			world.shake(4.0, 0.2)
+		for i in range(move.get("lines", []).size()):
+			var l: Array = move["lines"][i]
+			if prev <= l[0] and mt > l[0] and not done.has("l%d" % i):
+				done["l%d" % i] = true
+				var c := global_position + Vector2(facing * (70.0 if not move.has("pierce") else -110.0), -46.0)
+				world.fx.cut_line(c, l[1] * facing, l[2], 0.0)
+				world.hit_box(c, Vector2(200.0, 120.0), {"dmg": 6, "kb": 20.0, "lift": 60.0, "stop": 0.03}, facing, self)
 		for i in range(move["hits"].size()):
 			var h: Dictionary = move["hits"][i]
 			if prev <= h["t"] and mt > h["t"] and not done.has("h%d" % i):
 				done["h%d" % i] = true
-				main.hit_box(global_position + Vector2(facing * h["x"], h["y"]), Vector2(h["w"], h["h"]), h, facing, self)
-		# 다음 동작으로 잇기
+				world.hit_box(global_position + Vector2(facing * h["x"], h["y"]), Vector2(h["w"], h["h"]), h, facing, self)
 		if inp.hit("attack"):
-			buf = 0.28
+			buf = 0.3
 		if mt >= move["cancel"]:
 			if inp.hit("dash") and dash_cd <= 0.0:
 				state = "idle"
@@ -133,7 +145,8 @@ func tick(delta: float) -> void:
 					start_move(list[ni], ni)
 		if state == "atk" and mt >= move["len"]:
 			state = "idle"
-		target = Anims.sample(move, mt)
+		if state == "atk":
+			target = Anims.sample(move, mt)
 
 	if state == "idle":
 		if dir != 0.0:
@@ -144,13 +157,15 @@ func tick(delta: float) -> void:
 				jumps -= 1
 			vel.y = -JUMP
 			ground = false
-			main.fx.ring(global_position, Color.WHITE, 90.0, true)
+			world.fx.ring(global_position, 26.0, true)
 		if inp.hit("dash") and dash_cd <= 0.0:
 			state = "dash"
-			st = 0.2
+			st = 0.18
 			vel.x = facing * DASH
 			dash_cd = 0.5
 			ghost_t = 0.0
+			pose_acc = POSE_STEP
+			target = Anims.pose("dash")
 		elif inp.hit("skill") and skill_cd <= 0.0:
 			skill_cd = 2.0
 			start_move("skill", 0)
@@ -166,25 +181,25 @@ func tick(delta: float) -> void:
 				target = Anims.pose("jump" if vel.y < 0.0 else "fall")
 			elif land_t > 0.0:
 				target = Anims.pose("land")
-			elif absf(vel.x) > 30.0:
-				run_phase += delta * 15.0
+			elif absf(vel.x) > 10.0:
+				run_phase += delta * 16.0
 				target = _run_pose(run_phase)
 			else:
 				target = Anims.pose("idle")
-				target["py"] += sin(t * 2.6) * 3.0
-				target["torso"] += sin(t * 2.6 + 0.6) * 1.5
-				target["afu"] += sin(t * 2.6) * 2.0
-		else:
-			target = Anims.sample(move, mt) if state == "atk" else Anims.pose("dash")
+				target["py"] += 1.0 if sin(t * 2.6) > 0.3 else 0.0
+				target["afu"] += sin(t * 2.6) * 3.0
+		elif state == "atk":
+			target = Anims.sample(move, mt)
 
 	# 물리
 	if state != "dash" and not (state == "atk" and move.has("pierce")):
 		vel.y += GRAV * delta
 	position += vel * delta
 	if position.y >= ground_y:
-		if not ground and vel.y > 600.0:
-			land_t = 0.09
-			main.fx.ring(global_position, Color.WHITE, 70.0, true)
+		if not ground and vel.y > 200.0:
+			land_t = 0.1
+			pose_acc = POSE_STEP
+			world.fx.ring(global_position, 22.0, true)
 		position.y = ground_y
 		vel.y = 0.0
 		ground = true
@@ -192,30 +207,35 @@ func tick(delta: float) -> void:
 		hover = 0.8
 	else:
 		ground = false
-	position.x = clampf(position.x, 120.0, main.WORLD_W - 120.0)
+	position.x = clampf(position.x, 30.0, world.WORLD_W - 30.0)
 
-	# 자세: 공격은 데이터 그대로(번쩍 지나가야 하므로), 그 밖은 부드럽게 따라간다
-	if state == "atk":
-		rig.pose = Anims.blend(rig.pose, target, minf(1.0, delta * 60.0))
-	else:
-		rig.pose = Anims.blend(rig.pose, target, 1.0 - exp(-delta * 26.0))
+	# 몸의 자세는 끊어서, 천의 흔들림은 매 프레임 갱신한다
+	pose_acc += delta
+	if pose_acc >= POSE_STEP:
+		pose_acc = fmod(pose_acc, POSE_STEP)
+		rig.pose = target
 	rig.facing = facing
 	rig.update_sway(delta, vel)
 	rig.apply()
+	mirror.pose = rig.pose
+	mirror.facing = facing
+	mirror.apply()
+	mirror.position.y = (ground_y - position.y) * 2.0 + 2.0
+	mirror.visible = position.y > ground_y - 60.0
 
 
 func _run_pose(ph: float) -> Dictionary:
 	var p := Anims.pose("idle")
-	p["torso"] = 17.0
-	p["head"] = -8.0
-	p["py"] = 4.0 - absf(sin(ph)) * 10.0
-	p["lfu"] = sin(ph) * 44.0
-	p["lfl"] = -(14.0 + 64.0 * maxf(0.0, cos(ph)))
-	p["lbu"] = sin(ph + PI) * 44.0
-	p["lbl"] = -(14.0 + 64.0 * maxf(0.0, cos(ph + PI)))
-	p["abu"] = sin(ph) * 48.0
-	p["abl"] = 48.0
-	p["afu"] = -14.0 - sin(ph) * 20.0
-	p["afl"] = 38.0
-	p["wp"] = 34.0
+	p["torso"] = 20.0
+	p["head"] = -12.0
+	p["py"] = 2.0 - absf(sin(ph)) * 3.0
+	p["lfu"] = sin(ph) * 52.0
+	p["lfl"] = -(12.0 + 72.0 * maxf(0.0, cos(ph)))
+	p["lbu"] = sin(ph + PI) * 52.0
+	p["lbl"] = -(12.0 + 72.0 * maxf(0.0, cos(ph + PI)))
+	p["abu"] = sin(ph) * 50.0
+	p["abl"] = 50.0
+	p["afu"] = -40.0 - sin(ph) * 14.0
+	p["afl"] = 24.0
+	p["wp"] = -30.0
 	return p
