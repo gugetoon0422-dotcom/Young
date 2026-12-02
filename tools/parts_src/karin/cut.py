@@ -442,6 +442,9 @@ def main():
           f'(몸 1도트={SB:.2f}px, 머리 1도트={SH:.2f}px, 배율 차 {SB / SH:.2f})')
     for k, v in spec['parts'].items():
         print(f'  {k:10s} {v["size"][0]:3d}×{v["size"][1]:<3d} 관절 {v["pivot"]}')
+    if RK == '1080':   # 동작별로 바꿔 끼우는 그림은 기본 부위에서 다시 만든다
+        import swap
+        swap.main()
 
 
 if __name__ == '__main__':
