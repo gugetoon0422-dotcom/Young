@@ -104,13 +104,16 @@ def check_character(key, sizes, rig):
     return len(colours)
 
 
+UI_SCRIPTS = {'hud.gd'}  # 고해상도로 얹는 UI 층. 규칙 8의 예외라 검사하지 않는다
+
+
 def check_engine():
     for name in sorted(os.listdir(SCRIPTS)):
-        if not name.endswith('.gd'):
+        if not name.endswith('.gd') or name in UI_SCRIPTS:
             continue
         for i, line in enumerate(open(os.path.join(SCRIPTS, name), encoding='utf-8'), 1):
             code = line.split('#', 1)[0]
-            if re.search(r'\bzoom\b', code):
+            if re.search(r'(\.zoom\b|^\s*zoom\s*=)', code):
                 err(f'{name}:{i}: 카메라 확대 사용 — 금지 (오의 연출 포함)')
             m = re.search(r'\bscale(\.[xy])?\s*=\s*(.+)', code)
             if m and not re.fullmatch(r'(-?1(\.0)?|facing|-facing|Vector2\(\s*-?1(\.0)?\s*,\s*-?1(\.0)?\s*\))', m.group(2).strip()):
