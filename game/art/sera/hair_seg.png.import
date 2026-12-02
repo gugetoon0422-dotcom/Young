@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c54kamnucjcs1"
-path="res://.godot/imported/rapier.png-64701949adad2e2ab234be7b86876d3b.ctex"
+uid="uid://bklfe8enyyb1t"
+path="res://.godot/imported/hair_seg.png-ee4ef70deb2cc5281b3fa95fadb2802c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/adel/rapier.png"
-dest_files=["res://.godot/imported/rapier.png-64701949adad2e2ab234be7b86876d3b.ctex"]
+source_file="res://art/sera/hair_seg.png"
+dest_files=["res://.godot/imported/hair_seg.png-ee4ef70deb2cc5281b3fa95fadb2802c.ctex"]
 
 [params]
 
