@@ -137,8 +137,13 @@ func apply() -> void:
 	var swap: Dictionary = pose.get("parts", {})
 	var parts: Dictionary = load_def(key)["parts"]
 	for i in range(draw_list.size()):
-		var want: String = swap.get(draw_list[i][0], draw_list[i][1])
-		_put(i, want if parts.has(want) else draw_list[i][1])
+		var want = swap.get(draw_list[i][0], draw_list[i][1])
+		var pick: String = draw_list[i][1]
+		for name in (want if want is Array else [want]):  # 후보가 여럿이면 이 캐릭터가 가진 첫 그림을 쓴다
+			if parts.has(name):
+				pick = name
+				break
+		_put(i, pick)
 	for i in range(draw_list.size()):
 		sprites[i].transform = xf[draw_list[i][0]]
 
