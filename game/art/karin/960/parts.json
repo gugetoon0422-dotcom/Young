@@ -4,7 +4,7 @@
   540
  ],
  "standing_height": 118,
- "note": "카린 전투 부위 (960×540). 단위 도트. pivot=그림 안의 관절 위치, bones=부모 기준 위치(모든 관절 0도일 때). 뼈 종류: up 위로 선 뼈 / down 아래로 늘어진 뼈 / chain 흔들리는 사슬. tools/parts_src/karin/cut.py 로 만든다.",
+ "note": "카린 전투 부위 (960). 단위 도트. pivot=그림 안의 관절 위치, bones=부모 기준 위치(모든 관절 0도일 때). 뼈 종류: up 위로 선 뼈 / down 아래로 늘어진 뼈 / chain 흔들리는 사슬. tools/parts_src/karin/cut.py 로 만든다.",
  "parts": {
   "head": {
    "size": [

@@ -150,7 +150,8 @@ def main_json(folder, key):
     spec = json.load(open(os.path.join(folder, 'parts.json'), encoding='utf-8'))
     parts = {n: Image.open(os.path.join(folder, n + '.png')).convert('RGBA') for n in spec['parts']}
     names = sorted(parts, key=lambda n: -parts[n].height)
-    pos, used_h = pack([(n, parts[n].size) for n in names], 150)
+    pack_w = max(150, max(p.width for p in parts.values()) * 2 + 16)
+    pos, used_h = pack([(n, parts[n].size) for n in names], pack_w)
     # 조립 미리보기: parts.json 의 뼈, 모든 관절 0도
     b = spec['bones']; at = {}
 
@@ -161,8 +162,9 @@ def main_json(folder, key):
             at[n] = (px + x, py + y)
         return at[n]
     height = spec.get('standing_height', 120)
-    CANVAS = (150 + 80, max(used_h, height + 16))
-    ground, cx = CANVAS[1] - 4, 150 + 40
+    pre_w = int(height * 0.7) + 20
+    CANVAS = (pack_w + pre_w, max(used_h, height + 16))
+    ground, cx = CANVAS[1] - 4, pack_w + pre_w // 2
     pre = Image.new('RGBA', CANVAS, (0, 0, 0, 0))
     for bone, part, k in spec['draw_order']:
         p = parts[part]

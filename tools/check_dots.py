@@ -9,8 +9,8 @@
 검사 항목
   1. 그림 파일: RGBA, 알파는 0 또는 255만 (반투명 가장자리·안티에일리어싱 금지)
   2. 부위 크기: docs/ART_PARTS.md 표와 같은지 (무기는 캐릭터마다 달라 제외)
-  3. 색 수: 캐릭터 한 명의 부위 전체 48색 이내 (넘으면 경고)
-  4. 키: 조립했을 때 똑바로 선 키가 115~125도트인지 (rig.gd 수치 + 머리 그림으로 계산)
+  3. 색 수: 캐릭터 한 명의 부위 전체 64색 이내 (넘으면 경고)
+  4. 키: 조립했을 때 똑바로 선 키가 225~245도트인지 (1920×1080) (rig.gd 수치 + 머리 그림으로 계산)
   5. 엔진: 카메라 확대, 스프라이트 배율 변경, 안티에일리어싱 그리기가 없는지
 """
 import os
@@ -23,8 +23,10 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 ART = os.path.join(ROOT, 'game', 'art')
 SCRIPTS = os.path.join(ROOT, 'game', 'scripts')
 PARTS_DOC = os.path.join(ROOT, 'docs', 'ART_PARTS.md')
-HEIGHT_RANGE = (115, 125)  # 960×540 기준 (2026-12-02 변경)
-MAX_COLOURS = 48
+HEIGHT_RANGE = (225, 245)  # 1920×1080 기준 (2026-12-02 변경)
+MAX_COLOURS = 64
+RES_RULES = {'960': ((115, 125), 48), '1080': ((225, 245), 64)}   # 부위 폴더 이름 → (키 범위, 색 수)
+CURRENT_RES = '1080'
 
 errors, warnings = [], []
 
@@ -104,29 +106,30 @@ def check_character(key, sizes, rig):
     return len(colours)
 
 
-def check_960(key):
-    """game/art/<키>/960/ — 960×540 전환용 새 부위 (parts.json 의 크기·관절·뼈로 검사)."""
+def check_res(key, res):
+    """game/art/<키>/<해상도>/ — parts.json 의 크기·관절·뼈로 검사."""
     import json
-    folder = os.path.join(ART, key, '960')
+    (lo, hi), max_colours = RES_RULES[res]
+    folder = os.path.join(ART, key, res)
     spec = json.load(open(os.path.join(folder, 'parts.json'), encoding='utf-8'))
     colours = set()
     for part, ps in spec['parts'].items():
         path = os.path.join(folder, part + '.png')
         if not os.path.exists(path):
-            err(f'{key}/960/{part}.png 가 없음')
+            err(f'{key}/{res}/{part}.png 가 없음')
             continue
         im = Image.open(path)
         if im.mode != 'RGBA':
-            err(f'{key}/960/{part}.png: RGBA 가 아님 ({im.mode})')
+            err(f'{key}/{res}/{part}.png: RGBA 가 아님 ({im.mode})')
             im = im.convert('RGBA')
         hist = im.getchannel('A').histogram()
         if any(hist[1:255]):
-            err(f'{key}/960/{part}.png: 반투명 픽셀 — 0 또는 255 만 허용')
+            err(f'{key}/{res}/{part}.png: 반투명 픽셀 — 0 또는 255 만 허용')
         if list(im.size) != list(ps['size']):
-            err(f'{key}/960/{part}.png: 크기 {im.size[0]}×{im.size[1]}, parts.json {ps["size"][0]}×{ps["size"][1]}')
+            err(f'{key}/{res}/{part}.png: 크기 {im.size[0]}×{im.size[1]}, parts.json {ps["size"][0]}×{ps["size"][1]}')
         colours |= {c[:3] for _, c in im.getcolors(im.width * im.height) if c[3] == 255}
-    if len(colours) > MAX_COLOURS:
-        warn(f'{key}/960: {len(colours)}색 사용 — {MAX_COLOURS}색 이내')
+    if len(colours) > max_colours:
+        warn(f'{key}/{res}: {len(colours)}색 사용 — {max_colours}색 이내')
     b = spec['bones']
     head = Image.open(os.path.join(folder, 'head.png')).convert('RGBA').getchannel('A')
     top = next(y for y in range(head.height) if any(head.getpixel((x, y)) for x in range(head.width)))
@@ -134,8 +137,7 @@ def check_960(key):
     height = round(-neck_y + spec['parts']['head']['pivot'][1] - top)
     ll = spec['parts']['leg_lower']
     feet = b['pelvis'][1][1] + b['lfu'][1][1] + b['lfl'][1][1] + (ll['size'][1] - ll['pivot'][1])
-    lo, hi = HEIGHT_RANGE
-    msg = f'{key}/960: 똑바로 선 키 {height}도트, 발끝 {round(feet, 1):+g}도트'
+    msg = f'{key}/{res}: 똑바로 선 키 {height}도트, 발끝 {round(feet, 1):+g}도트'
     if not lo <= height <= hi:
         err(f'{msg} — 규격 {lo}~{hi}도트')
     elif abs(feet) > 1:
@@ -168,8 +170,8 @@ def check_engine():
         if 'TEXTURE_FILTER_NEAREST' not in src:
             err('main.gd: 확대 필터가 NEAREST 가 아님')
         m = re.search(r'stretch_shrink\s*=\s*(\d+)', src)
-        if m and m.group(1) != '2':
-            err(f'main.gd: 전투 화면이 960×540 이 아님 (1080p 축소 배율 {m.group(1)}, 규격 2)')
+        if m and m.group(1) != '1':
+            err(f'main.gd: 전투 화면이 1920×1080 이 아님 (1080p 축소 배율 {m.group(1)}, 규격 1)')
 
 
 def main():
@@ -184,8 +186,11 @@ def main():
         if any(f.endswith('.png') for f in os.listdir(os.path.join(ART, k))):  # 예전 640 부위가 남아 있을 때만
             n = check_character(k, sizes, rig)
             print(f'  --  {k}: {n}색')
-        if os.path.exists(os.path.join(ART, k, '960', 'parts.json')):
-            check_960(k)
+        for res in sorted(RES_RULES):
+            if os.path.exists(os.path.join(ART, k, res, 'parts.json')):
+                if res != CURRENT_RES:
+                    print(f'  --  {k}/{res}: 예전 규격 폴더 (참고로만 검사)')
+                check_res(k, res)
     check_engine()
     for w in warnings:
         print('  경고', w)

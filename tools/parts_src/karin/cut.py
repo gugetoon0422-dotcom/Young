@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""카린 전투 부위를 생성 원본(source.png)에서 잘라 960×540 도트 부위로 만든다.
+"""카린 전투 부위를 생성 원본(source.png)에서 잘라 도트 부위로 만든다.
 
-    python3 tools/parts_src/karin/cut.py      # → game/art/karin/960/*.png, parts.json
+    python3 tools/parts_src/karin/cut.py          # 1920×1080 → game/art/karin/1080/*.png, parts.json
+    python3 tools/parts_src/karin/cut.py 960      # 예전 960×540 규격 → game/art/karin/960/
 
 원본: Higgsfield gpt_image_2_6 생성 (2026-12-02). 순서는 docs/ART_RULES.md 6장.
 1. 부위마다 원본에서 다각형으로 잘라낸다. 비스듬한 팔은 축이 수직이 되게 돌린 뒤 옮긴다.
 2. 몸은 턱~발 BODY 도트, 머리는 HEAD 도트가 되게 옮긴다 (배율 차이가 크면 머리만 촘촘해 어색하다).
 3. 원본에서 가려졌던 곳(다리 뒤 드레이프, 견갑 밑 몸통, 뒷팔 뒤 허리 갑옷)을 채운다.
-4. 긴 머리 마디와 한손검은 직접 그린다.
-5. 부위 전체를 48색 이내로 맞추고, 크기·관절·뼈를 parts.json 에 적는다.
+4. 한손검은 직접 그린다. 긴 머리 마디는 960 에서는 직접 그리고, 1080 에서는 원본 옆머리에서 잘라 쓴다.
+5. 부위 전체를 색 제한 이내로 맞추고, 크기·관절·뼈를 parts.json 에 적는다.
 """
 import json
 import math
@@ -23,12 +24,19 @@ ROOT = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import pixelize as P  # noqa: E402
 
-OUT = os.path.join(ROOT, 'game', 'art', 'karin', '960')
-BODY, HEAD = 93, 25                     # 턱~발끝, 정수리~턱 (도트). 키 118, 약 4.7등신
+# 해상도별 설정. k = 960 대비 배율
+RES = {
+    '960': dict(body=93, head=25, ncol=48, smooth=True, flatten=2, k=1),     # 키 118, 약 4.7등신
+    '1080': dict(body=186, head=50, ncol=64, smooth=False, flatten=1, k=2),  # 키 236, 약 4.7등신
+}
+RK = sys.argv[1] if len(sys.argv) > 1 else '1080'
+CFG = RES[RK]
+OUT = os.path.join(ROOT, 'game', 'art', 'karin', RK)
 SOLE, CHIN, TOP = 1264, 255, 10         # 원본 y: 앞발 바닥, 턱, 정수리
-SB = (SOLE - CHIN) / BODY
-SH = (CHIN - TOP) / HEAD
-NCOL = 48
+SB = (SOLE - CHIN) / CFG['body']        # 몸: 원본 픽셀 / 도트
+SH = (CHIN - TOP) / CFG['head']         # 머리
+NCOL = CFG['ncol']
+K = CFG['k']
 H = lambda s: (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16), 255)
 
 # 관절(원본 좌표)
@@ -82,7 +90,8 @@ def extract(name, p, src, smooth):
                 ImageDraw.Draw(vh).polygon(p[k], fill=255)
     holes, vh = turn(holes, Image.NEAREST), turn(vh, Image.NEAREST)
     a = np.asarray(turn(src, Image.BICUBIC)).astype(np.float32)
-    sm = np.asarray(turn(src if name == 'head' else smooth, Image.BICUBIC)).astype(np.float32)[..., :3]
+    detail = name == 'head' or not CFG['smooth']     # 1080 은 원본과 밀도가 비슷해 문양을 그대로 살린다
+    sm = np.asarray(turn(src if detail else smooth, Image.BICUBIC)).astype(np.float32)[..., :3]
     mk, hl, vhl = np.asarray(m) > 0, np.asarray(holes) > 0, np.asarray(vh) > 0
     op = (a[..., 3] >= 128) & mk
     rgb_o = a[..., :3]
@@ -113,7 +122,7 @@ def extract(name, p, src, smooth):
                 continue
             L = lum[ya:yb, xa:xb][bo]
             med = np.median(L)
-            if name == 'head':  # 얼굴은 가는 선(눈)과 하이라이트를 살린다
+            if detail:          # 가는 선(눈·문양)과 하이라이트를 살린다
                 po = rgb_o[ya:yb, xa:xb][bo]
                 dark, bright, mid = L < med - 45, L > med + 45, np.abs(L - med) <= 25
                 sel = po[dark] if dark.mean() >= 0.22 else po[bright] if bright.mean() >= 0.22 else po[mid] if mid.any() else po
@@ -122,33 +131,58 @@ def extract(name, p, src, smooth):
                 sel = rgb_o[ya:yb, xa:xb][bo][dark] if dark.mean() >= 0.30 else sm[ya:yb, xa:xb][bo]
             small[j, i] = np.median(sel, axis=0)
             mask[j, i] = True
-    return dict(small=small, mask=mask, hole=hole, vhole=vhole, pivot=[px, py])
+    return dict(small=small, mask=mask, hole=hole, vhole=vhole, pivot=[px, py], origin=(ox, oy, s))
 
 
 def fill_drape(a, hl, vhl):
     a = a.copy()
     h, w = vhl.shape
-    for x in range(w):              # 손·칼에 가려졌던 곳: 바로 아래 천으로
+    own = (a[..., 3] > 0) & ~hl
+    span = np.zeros_like(hl)                 # 줄마다 원래 드레이프가 있던 범위 (윤곽 밖은 채우지 않는다)
+    for y in range(h):
+        xs = np.nonzero(own[y])[0]
+        if len(xs):
+            span[y, xs.min():xs.max() + 1] = True
+    for x in range(w):                       # 손·칼에 가려졌던 곳: 바로 아래 천으로
         for y in range(h - 1, -1, -1):
-            if vhl[y, x]:
-                for yy in range(y + 1, min(h, y + 5)):
+            if vhl[y, x] and span[y, x]:
+                for yy in range(y + 1, min(h, y + 5 * K)):
                     if a[yy, x, 3] and not hl[yy, x]:
                         a[y, x] = a[yy, x]
                         break
-    legs = hl & ~vhl                 # 다리에 가려졌던 곳: 크림색 안감, 대비 낮은 세로 주름
+    a[vhl & ~span] = 0
+    legs = hl & ~vhl                         # 다리에 가려졌던 곳: 그늘진 크림색 안감, 대비 낮은 세로 주름
     inside = np.zeros_like(hl)
     for y in range(h):
-        xs = np.nonzero((a[y, :, 3] > 0) | hl[y])[0]
+        xs = np.nonzero(own[y] | legs[y])[0]
         if len(xs):
             inside[y, xs.min():xs.max() + 1] = True
-    gaps = inside & (a[..., 3] == 0) & ~hl          # 양쪽 자락 사이에 빈 곳(안감 단이 짧던 곳)도 안감으로
-    gaps[:8] = False
+    gaps = inside & (a[..., 3] == 0) & ~hl & ~vhl  # 양쪽 자락 사이에 빈 곳(안감 단이 짧던 곳)도 안감으로
+    gaps[:8 * K] = False
     for y, x in zip(*np.nonzero((legs & inside) | gaps)):
-        if y < 8:
-            a[y, x] = H('b2908f') if x % 6 == 3 else H('d4b3ae')   # 치마 밑 그늘
+        fold = (x // K) % 6 == 3
+        if y < 8 * K:
+            a[y, x] = H('a68583') if fold else H('b2908f')   # 치마 밑 짙은 그늘
         else:
-            a[y, x] = H('d4b3ae') if x % 6 == 3 else H('e7c8bd')
+            a[y, x] = H('b2908f') if fold else H('d4b3ae')
     return a
+
+
+def fill_mirror(a, hole, axis, step, avoid=None):
+    """좌우 대칭인 갑옷: 구멍을 반대쪽 거울상으로 채우고, 없으면 같은 줄 이웃으로.
+    avoid: 거울 원본으로 쓰지 않을 칸 (한쪽에만 있는 장식, 예: 브로치)"""
+    a = a.copy()
+    h, w = hole.shape
+    for y, x in zip(*np.nonzero(hole)):
+        xm = int(round(2 * axis - x))
+        if avoid is not None and 0 <= xm < w and avoid[y, xm]:
+            ax = np.nonzero(avoid[y])[0]       # 장식 칸을 건너뛰어 그 옆 무늬를 한 번 더 비춘다
+            xm = ax.max() + 1 + (ax.max() - xm) if xm < axis else ax.min() - 1 - (xm - ax.min())
+        if 0 <= xm < w and a[y, xm, 3] and not hole[y, xm]:
+            r = a[y, xm].copy()
+            a[y, x] = r
+    rest = hole & (a[..., 3] == 0)
+    return fill_rows(a, rest, step) if rest.any() else a
 
 
 def fill_rows(a, hole, step):
@@ -194,6 +228,51 @@ def sword():
             if ch in pal:
                 wp[y, x] = H(pal[ch])
     return wp
+
+
+def sword_large():
+    """1080 용 한손검: 붉은 보석 폼멜, 와인색 손잡이, 끝이 말린 가드, 5도트 날."""
+    c = {k: H(v) for k, v in dict(O='301c24', L='e7c8bd', G='fbe2d6', M='b2908f', D='7a5a5d', R='c0283c', r='7a1424',
+                                  P='f5a0a8', W='52222f', w='883649').items()}
+    W, Hh, cx = 21, 108, 10
+    a = np.zeros((Hh, W, 4), np.uint8)
+
+    def px(x, y, k):
+        if 0 <= x < W and 0 <= y < Hh:
+            a[y, x] = c[k]
+    for y in range(0, 7):                    # 폼멜 보석 (마름모)
+        half = 3 - abs(y - 3)
+        for x in range(cx - half - 1, cx + half + 2):
+            edge = abs(x - cx) == half + 1 or y in (0, 6)
+            px(x, y, 'O' if edge else ('P' if (x, y) == (cx - 1, 2) else 'R' if y < 4 else 'r'))
+    for y in range(7, 21):                   # 손잡이 (감은 가죽)
+        for x in range(cx - 2, cx + 3):
+            px(x, y, 'O' if abs(x - cx) == 2 else ('w' if (y + x) % 3 == 0 else 'W'))
+    for y in range(21, 25):                  # 가드
+        for x in range(1, W - 1):
+            px(x, y, 'O' if y in (21, 24) or x in (1, W - 2) else ('L' if y == 22 else 'M'))
+    for x, y in ((0, 19), (0, 20), (1, 19), (W - 1, 19), (W - 1, 20), (W - 2, 19)):   # 말린 가드 끝
+        px(x, y, 'O')
+    for dy in range(-1, 2):                  # 가드 가운데 보석
+        px(cx + dy, 22, 'R'); px(cx, 22 + dy + 1, 'R')
+    px(cx, 22, 'P')
+    for y in range(25, Hh - 8):              # 날: 바깥선, 밝은 면, 광택, 중간, 어두운 면, 바깥선
+        for x, k in zip(range(cx - 3, cx + 4), 'OLLGMDO'):
+            px(x, y, k)
+    for i, y in enumerate(range(Hh - 8, Hh)):  # 날 끝으로 좁아진다
+        half = max(0, 3 - (i + 1) // 2)
+        for x in range(cx - half, cx + half + 1):
+            px(x, y, 'O' if abs(x - cx) == half else ('G' if x == cx else 'L'))
+    return a
+
+
+def hair_seg_large(src):
+    """1080 용 긴 머리 한 마디: 원본의 옆머리(곧은 결)를 몸 배율로 잘라 쓴다."""
+    p = dict(poly=[(210, 150), (262, 150), (262, 292), (210, 292)], joint=(236, 152), rot=0, s=SB)
+    r = extract('hair', p, src, src)
+    a = P.quantize(r['small'], r['mask'], 16)
+    a[0, :, :] = a[1, :, :]                  # 위 끝은 앞 마디 밑으로 들어가므로 외곽선 없이
+    return P.outline(a), r['pivot']
 
 
 def merge_colours(parts, n, keep=('c0283c', '7a1424')):
@@ -244,27 +323,37 @@ def main():
         h, w = r['mask'].shape
         big[:h, x:x + w], bm[:h, x:x + w], at[k] = r['small'], r['mask'], x
         x += w
-    q = P.quantize(big, bm, 44)
+    q = P.quantize(big, bm, NCOL - 4)
     parts, pivots = {}, {}
     for k, r in raw.items():
         h, w = r['mask'].shape
-        a = P.flatten(P.cleanup(q[:h, at[k]:at[k] + w].copy()), 2)
+        a = P.flatten(P.cleanup(q[:h, at[k]:at[k] + w].copy()), CFG['flatten'])
         if k == 'drape':
             a = fill_drape(a, r['hole'], r['vhole'])
         elif k == 'torso':
-            a = fill_rows(a, r['hole'], -1)
+            ox, oy, sc = r['origin']
+            avoid = np.zeros_like(r['hole'])
+            x0, x1 = int((262 - ox) / sc), int(math.ceil((338 - ox) / sc))   # 브로치·술 (원본 x 262~338, y 300~468)
+            y0, y1 = int((300 - oy) / sc), int(math.ceil((468 - oy) / sc))
+            avoid[max(0, y0):y1, max(0, x0):x1] = True
+            a = fill_mirror(a, r['hole'], r['pivot'][0] - 0.5, -1, avoid)
         elif k == 'skirt':
-            a = fill_rows(a, r['hole'], 1)
+            a = fill_mirror(a, r['hole'], r['pivot'][0] - 0.5, 1)
         parts[k] = P.outline(a)
         pivots[k] = r['pivot']
-    parts['hair_seg'], pivots['hair_seg'] = hair_seg(), [4, 0]
-    parts['weapon'], pivots['weapon'] = sword(), [5, 6]
+    if K == 1:
+        parts['hair_seg'], pivots['hair_seg'] = hair_seg(), [4, 0]
+        parts['weapon'], pivots['weapon'] = sword(), [5, 6]
+    else:
+        parts['hair_seg'], pivots['hair_seg'] = hair_seg_large(src)
+        parts['weapon'], pivots['weapon'] = sword_large(), [10, 13]
     ncol = merge_colours(parts, NCOL)
     for k in list(parts):
         parts[k], pivots[k] = trim(parts[k], pivots[k])
 
     def d(a, b, s):  # 원본 두 점 차이 → 도트
         return [round((b[0] - a[0]) / s, 1), round((b[1] - a[1]) / s, 1)]
+    chain = round(parts['hair_seg'].shape[0] * 0.78)   # 머리카락 마디 간격 (마디끼리 조금 겹친다)
     arm_len = math.dist(J['shoulder_f'], J['elbow']) / SB
     fore_len = math.dist(J['elbow'], J['hand']) / SB
     knee = round((J['knee'][1] - J['hip_f'][1]) / SB, 1)
@@ -277,7 +366,7 @@ def main():
         'torso': ['pelvis', d(J['pelvis'], J['torso'], SB), 'up'],
         'head': ['torso', d(J['torso'], J['neck'], SB), 'up'],
         'hair1': ['head', d(J['neck'], J['hair'], SH), 'chain'],
-        'hair2': ['hair1', [0, 11], 'chain'], 'hair3': ['hair2', [0, 11], 'chain'],
+        'hair2': ['hair1', [0, chain], 'chain'], 'hair3': ['hair2', [0, chain], 'chain'],
         'afu': ['torso', d(J['torso'], J['shoulder_f'], SB), 'down'],
         'afl': ['afu', [0, round(arm_len, 1)], 'down'],
         'wp': ['afl', [0, round(fore_len, 1)], 'down'],
@@ -291,9 +380,9 @@ def main():
     for k, a in parts.items():
         Image.fromarray(a).save(os.path.join(OUT, k + '.png'))
     spec = {
-        'resolution': [960, 540],
+        'resolution': [960, 540] if RK == '960' else [1920, 1080],
         'standing_height': round(-head_top),
-        'note': '카린 전투 부위 (960×540). 단위 도트. pivot=그림 안의 관절 위치, bones=부모 기준 위치(모든 관절 0도일 때). '
+        'note': f'카린 전투 부위 ({RK}). 단위 도트. pivot=그림 안의 관절 위치, bones=부모 기준 위치(모든 관절 0도일 때). '
                 '뼈 종류: up 위로 선 뼈 / down 아래로 늘어진 뼈 / chain 흔들리는 사슬. tools/parts_src/karin/cut.py 로 만든다.',
         'parts': {k: {'size': [int(a.shape[1]), int(a.shape[0])], 'pivot': pivots[k]} for k, a in parts.items()},
         'bones': bones,
