@@ -30,6 +30,7 @@ var draw_list: Array = []    # [뼈, 부위, 밝기]
 var sprites: Array = []
 var shown: Array = []         # 지금 각 자리에 끼워져 있는 부위 이름
 var tex := {}                # 부위 이름 → 그림
+var baked: Array = []        # 각 자리의 그림이 이미 기울여 그려진 각도(라디안). 그만큼은 돌리지 않는다
 var xf := {}                 # 뼈 이름 → 계산된 위치·회전
 var rot := {}                # 뼈 이름 → 화면 기준 회전(라디안)
 var sway := {}               # 사슬 뼈의 각도(도, 아래로 늘어진 상태가 0, 뒤로 날리면 -)
@@ -72,6 +73,7 @@ func _ready() -> void:
 		spr.centered = false
 		sprites.append(spr)
 		shown.append("")
+		baked.append(0.0)
 		_put(sprites.size() - 1, d[1])
 		spr.self_modulate = Color(d[2], d[2], d[2])
 		add_child(spr)
@@ -88,6 +90,7 @@ func _put(i: int, part_name: String) -> void:
 	sprites[i].texture = tex[part_name]
 	sprites[i].offset = -Vector2(part["pivot"][0], part["pivot"][1])
 	shown[i] = part_name
+	baked[i] = deg_to_rad(part.get("baked_deg", 0.0))
 
 
 ## 몸의 속도를 받아 사슬 뼈를 늦게 따라오게 한다
@@ -148,7 +151,8 @@ func apply() -> void:
 				break
 		_put(i, pick)
 	for i in range(draw_list.size()):
-		sprites[i].transform = xf[draw_list[i][0]]
+		# 그 자세의 기울기대로 미리 그려 둔 그림(baked_deg)은 그 각도만큼 덜 돌려서, 도트가 뭉개지지 않고 그린 그대로 나오게 한다
+		sprites[i].transform = xf[draw_list[i][0]] * Transform2D(-baked[i], Vector2.ZERO)
 
 
 func snapshot() -> Dictionary:

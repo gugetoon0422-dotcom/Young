@@ -156,7 +156,7 @@ static func events(move: Dictionary) -> Array:
 ## 각도는 화면 기준이다(0 = 아래로 늘어뜨림, + = 앞쪽). [위쪽 마디, 아래쪽 마디]
 ## lead = 이번 걸음에 앞으로 나가는 다리, trail = 뒤에 남는 다리. lift = 낮은 쪽 발이 지면에서 뜬 높이(도트).
 ## 머리 각도와 몸통 기울기는 한 바퀴 내내 고정한다. 몸의 높이는 발이 땅에 닿도록 뼈대가 맞춘다.
-const RUN_LEAN := 75.0
+const RUN_LEAN := 55.0
 const RUN := [
 	{"lead": [50.0, -20.0], "trail": [-36.0, -36.0], "lift": 4.0, "skirt": "skirt_run_a"},
 	{"lead": [48.0, 22.0], "trail": [-62.0, -92.0], "lift": 8.0, "skirt": "skirt_run_a"},
@@ -202,7 +202,8 @@ static func run_pose(frame: int) -> Dictionary:
 	p["wp"] = -84.0 - sw   # 검은 늘 뒤로 눕힌다
 	p["offs"] = RUN_SHOULDER
 	# 덧자락(망토)은 한 걸음 5장 동안 전체가 일렁이는 그림 5장을 차례로 쓴다. 없으면 예전 2장(a/b)으로 대신한다
-	p["parts"] = {"skirt": k["skirt"], "drape": ["drape_run_%d" % (frame % 5), k["skirt"].replace("skirt", "drape")]}   # 이 자세에서 바꿔 끼우는 부위 그림 (그 캐릭터에 없으면 기본 그림을 쓴다)
+	p["parts"] = {"skirt": k["skirt"], "drape": ["drape_run_%d" % (frame % 5), k["skirt"].replace("skirt", "drape")],
+		"torso": "torso_run", "afu": "arm_run_back", "abu": "arm_upper_run", "abl": "arm_lower_run"}   # 이 자세에서 바꿔 끼우는 부위 그림 (그 캐릭터에 없으면 기본 그림을 쓴다)
 	return p
 
 
