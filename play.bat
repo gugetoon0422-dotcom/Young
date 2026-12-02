@@ -3,6 +3,8 @@ rem Noblesse Rampart launcher: update from GitHub, then run the game with Godot.
 setlocal
 cd /d "%~dp0"
 echo [1/3] Updating...
+rem Godot rewrites some project files when it runs. Set those local changes aside so the update never gets blocked.
+git stash push --include-untracked --quiet
 git pull
 set "GODOT="
 if exist "%~dp0godot_path.txt" set /p GODOT=<"%~dp0godot_path.txt"
