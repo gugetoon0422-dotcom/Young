@@ -9,8 +9,8 @@
 검사 항목
   1. 그림 파일: RGBA, 알파는 0 또는 255만 (반투명 가장자리·안티에일리어싱 금지)
   2. 부위 크기: docs/ART_PARTS.md 표와 같은지 (무기는 캐릭터마다 달라 제외)
-  3. 색 수: 캐릭터 한 명의 부위 전체 24색 이내 (권장, 넘으면 경고)
-  4. 키: 조립했을 때 똑바로 선 키가 76~80도트인지 (rig.gd 수치 + 머리 그림으로 계산)
+  3. 색 수: 캐릭터 한 명의 부위 전체 48색 이내 (넘으면 경고)
+  4. 키: 조립했을 때 똑바로 선 키가 115~125도트인지 (rig.gd 수치 + 머리 그림으로 계산)
   5. 엔진: 카메라 확대, 스프라이트 배율 변경, 안티에일리어싱 그리기가 없는지
 """
 import os
@@ -23,8 +23,8 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 ART = os.path.join(ROOT, 'game', 'art')
 SCRIPTS = os.path.join(ROOT, 'game', 'scripts')
 PARTS_DOC = os.path.join(ROOT, 'docs', 'ART_PARTS.md')
-HEIGHT_RANGE = (76, 80)
-MAX_COLOURS = 24
+HEIGHT_RANGE = (115, 125)  # 960×540 기준 (2026-12-02 변경)
+MAX_COLOURS = 48
 
 errors, warnings = [], []
 
@@ -127,6 +127,9 @@ def check_engine():
             err('main.gd: 전투 화면의 픽셀 맞춤(snap_2d_transforms_to_pixel)이 꺼져 있음')
         if 'TEXTURE_FILTER_NEAREST' not in src:
             err('main.gd: 확대 필터가 NEAREST 가 아님')
+        m = re.search(r'stretch_shrink\s*=\s*(\d+)', src)
+        if m and m.group(1) != '2':
+            err(f'main.gd: 전투 화면이 960×540 이 아님 (1080p 축소 배율 {m.group(1)}, 규격 2)')
 
 
 def main():
