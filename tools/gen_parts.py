@@ -28,15 +28,12 @@ def shade(c, k):
 # 캐릭터별 색: 머리카락, 눈, 상의, 치마, 치맛단, 소매, 다리, 신발, 리본, 무기
 CHARS = {
     'adel': dict(hair='#be1c58', eye='#ff6c9e', top='#8c1a3a', skirt='#f4e6cc', band='#8c1a3a', sleeve='#f4e6cc', leg='#d2ba9c', shoe='#8c1a3a', ribbon='#b83052', weapon='rapier'),
-    'isol': dict(hair='#23232c', eye='#7fb0a8', top='#16464a', skirt='#1b5257', band='#c9d0d0', sleeve='#16464a', leg='#9a9aa6', shoe='#16464a', ribbon='#c9d0d0', weapon='greatsword'),
-    'sera': dict(hair='#3a2b55', eye='#b79bff', top='#b79be8', skirt='#d6c2f4', band='#8b6fcf', sleeve='#f6f0ff', leg='#f2ecf8', shoe='#b79be8', ribbon='#6b3fd1', weapon='staff'),
     # 확정 인물의 임시 전투 그림 (일러스트 색을 따름. 실제 부위 그림이 들어오면 여기서 뺀다)
     'elli': dict(hair='#e8dcc0', eye='#7fd0d8', top='#f4ecd8', skirt='#fbf6ea', band='#e0c080', sleeve='#fbf6ea', leg='#f2e6d8', shoe='#e0c080', ribbon='#7fd0d8', weapon='staff'),
     'bella': dict(hair='#2a2030', eye='#b06cff', top='#5a2a7a', skirt='#4a2068', band='#c9a040', sleeve='#5a2a7a', leg='#e8c8b8', shoe='#c9a040', ribbon='#7a4ad0', weapon='sword'),
     'lia': dict(hair='#e0c070', eye='#ff8a9a', top='#5a3a7a', skirt='#3a2a44', band='#d0a850', sleeve='#f2ecf0', leg='#4a3a40', shoe='#5a3a7a', ribbon='#2a2030', weapon='staff'),
     'arcia': dict(hair='#c0304a', eye='#ffc04a', top='#8a1a2a', skirt='#a02030', band='#d0a040', sleeve='#8a1a2a', leg='#e8c8b8', shoe='#2a1a1a', ribbon='#d0a040', weapon='rapier'),
     'rosetta': dict(hair='#b0b0b8', eye='#ffb040', top='#4a3a30', skirt='#3a3030', band='#8a8a94', sleeve='#9a9aa6', leg='#8a8a94', shoe='#5a5a64', ribbon='#b0b0b8', weapon='sword'),
-    'brun': dict(hair='#7a5236', eye='#a8704a', top='#7a5238', skirt='#8a6044', band='#f3ead8', sleeve='#f3ead8', leg='#2e2622', shoe='#3a2a22', ribbon='#e0c080', weapon='halberd'),
 }
 
 HEAD = [

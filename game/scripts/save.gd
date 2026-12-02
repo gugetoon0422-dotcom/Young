@@ -16,6 +16,9 @@ static func load_file() -> void:
 		var parsed = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 		if parsed is Dictionary:
 			data.merge(parsed, true)
+	for k in data["equip"].keys():  # 없어진 인물이 차고 있던 장비는 벗겨 둔다
+		if not Chars.LIST.has(k):
+			data["equip"].erase(k)
 	if not _roster_ok(data["roster"]):
 		data["roster"] = Chars.DEFAULT_ROSTER.duplicate(true)
 

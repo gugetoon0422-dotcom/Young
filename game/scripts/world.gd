@@ -71,8 +71,8 @@ func setup() -> void:
 			one.append([0.5 + i * 1.5, names[i], 1, 1.0])
 		stage["waves"] = [one]
 	wave_count = stage["waves"].size()
-	if args.has("lead") and Chars.LIST.has(args["lead"]):  # 검증용: 선두 캐릭터를 바꿔서 시작 (--lead=isol)
-		var keys: Array = ["adel", "karin", "lia", "elli", "rosetta", "isol"]
+	if args.has("lead") and Chars.LIST.has(args["lead"]):  # 검증용: 선두 캐릭터를 바꿔서 시작 (--lead=karin)
+		var keys: Array = ["adel", "karin", "lia", "elli", "rosetta", "bella"]
 		keys.erase(args["lead"])
 		roster = {"party": [args["lead"], keys[0], keys[1]], "buff": keys[2], "auto": keys[3]}
 	buff = {}  # 버프 캐릭터의 "지원" 스테이터스만큼 효과가 커진다

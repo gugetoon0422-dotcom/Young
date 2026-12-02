@@ -1,7 +1,6 @@
 class_name Chars
 ## 캐릭터 데이터. 인물은 스토리 스레드의 확정 내용(docs/story/characters.md)을 따른다.
 ##   name   화면에 보이는 이름,  full 정식 이름,  role 어울리는 자리(control 조종 / buff 버프 / auto 오토),  note 한 줄 소개
-##   temp   true 면 아직 스토리에서 정해지지 않은 임시 인물(프로토타입의 이름을 그대로 쓴다)
 ##   atk    공격력 배율,  tempo 동작 길이 배율(클수록 느리고 묵직함),  reach 공격 범위 배율
 ##   main/sub 이펙트 주색·보조색
 ##   buff   버프 출전 시 팀 전체에 주는 효과:
@@ -15,15 +14,6 @@ const LIST := {
 	"adel": {"name": "아델린", "full": "로웬 아델린", "role": "control", "note": "검술 명문 로웬가의 딸. 영주의 소꿉친구", "hp": 100.0, "speed": 600.0, "atk": 1.0, "tempo": 1.0, "reach": 1.0, "main": "ff2f6e", "sub": "8a4dff",
 		"skills": ["pierce", "flurry"], "skill_names": ["오러 찌르기", "오러 연격"], "ult": "ult_flurry", "ult_name": "천화난무", "ult_sub": "千花亂舞", "face": [486, 214, 118],
 		"buff": {"atk": 0.12}, "buff_text": "공격력 +12%"},
-	"isol": {"name": "이졸데", "full": "이졸데", "role": "control", "note": "(임시 인물)", "temp": true, "hp": 140.0, "speed": 495.0, "atk": 1.7, "tempo": 1.35, "reach": 1.3, "main": "2fd0b8", "sub": "3a6cff",
-		"skills": ["pillars", "nova"], "skill_names": ["지평 가르기", "벽옥 선풍"], "ult": "ult_pillars", "ult_name": "벽옥낙뢰", "ult_sub": "碧玉落雷", "face": [486, 212, 118],
-		"buff": {"hp": 0.2}, "buff_text": "최대 체력 +20%"},
-	"sera": {"name": "세라피나", "full": "세라피나", "role": "control", "note": "(임시 인물)", "temp": true, "hp": 85.0, "speed": 555.0, "atk": 0.9, "tempo": 0.95, "reach": 1.15, "main": "b07cff", "sub": "ffd95a",
-		"skills": ["nova", "pillars"], "skill_names": ["성좌의 원", "별기둥"], "ult": "ult_rain", "ult_name": "유성우", "ult_sub": "流星雨", "face": [486, 186, 118],
-		"buff": {"cd": 0.2}, "buff_text": "스킬 대기 -20%"},
-	"brun": {"name": "브루넬라", "full": "브루넬라", "role": "buff", "note": "(임시 인물)", "temp": true, "hp": 120.0, "speed": 540.0, "atk": 1.25, "tempo": 1.15, "reach": 1.25, "main": "ffb040", "sub": "7ad06a",
-		"skills": ["pillars", "pierce"], "skill_names": ["대지의 가시", "돌파"], "ult": "ult_bloom", "ult_name": "풍요의 대지", "ult_sub": "豊穣大地", "face": [482, 222, 118],
-		"buff": {"gate": 0.25}, "buff_text": "성문 내구도 +25%"},
 	"karin": {"name": "카린", "full": "카린", "role": "control", "note": "스카르델 공작가의 여기사", "hp": 110.0, "speed": 570.0, "atk": 1.1, "tempo": 1.05, "reach": 1.0, "main": "5aa8ff", "sub": "e8f4ff",
 		"skills": ["pierce", "flurry"], "skill_names": ["돌격", "연격"], "ult": "ult_flurry", "ult_name": "섬광 난무", "ult_sub": "閃光亂舞", "face": [512, 150, 132],
 		"buff": {"tag": 0.25}, "buff_text": "교대 대기 -25%"},
