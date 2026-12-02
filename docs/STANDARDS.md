@@ -151,6 +151,7 @@
 | 개발 | 게임 시스템, 전투, UI, 기술, 기준·규격 문서 | `game/` (단 `game/art/` 와 동작 스레드 범위 제외), `src/`, `index.html`, `docs/STANDARDS.md`, `docs/ART_PARTS.md` |
 | 동작 | 전투 캐릭터의 리깅과 동작(애니메이션), 디렉터의 편집기 작업 지원 | `game/rigs/`, `game/scripts/rig.gd`, `game/scripts/anims.gd`, `tools/make_rig_scene.gd`, `docs/RIG_GUIDE.md` |
 | 일러스트 | 일러스트 생성·검수·교체, 전투 캐릭터 부위 그림 | `assets/` (글꼴 제외), `src/illust.js`, `game/art/` |
+| 배경 (Codex 등 외부 도구) | 대화 화면의 배경 그림 | `game/bg/`. 지시서는 `docs/BG_BRIEF.md`, 저장소 안내는 `AGENTS.md` |
 | 스토리 | 세계관, 인물, 시나리오, 대본 | `docs/story/`, `game/story/` (대본 파일) |
 
 스토리 스레드가 확정한 인물·대본을 게임에 넣는 일은 개발 스레드가 한다.

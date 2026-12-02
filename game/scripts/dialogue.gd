@@ -28,6 +28,7 @@ var skip_ask := 0.0          # Esc 를 한 번 누른 뒤 다시 누르기를 �
 var on_done: Callable
 var active := false
 var rewards_on := true       # 유대 같은 보상을 주는지(다시 보기에서는 주지 않는다)
+var bg_tex := {}              # 배경 이름 → 그림(없으면 null)
 var toast := ""              # 화면 위에 잠깐 뜨는 알림
 var toast_t := 0.0
 var t := 0.0
@@ -259,6 +260,21 @@ func _draw() -> void:
 
 ## 임시 배경. 이름: mansion 저택 집무실 / gate 성문 앞 저녁 / night 밤 / black 검은 화면
 func _draw_bg() -> void:
+	# 그림 파일(res://bg/<이름>.png|webp|jpg)이 있으면 그것을 화면에 가득 차게 그린다. 없으면 아래의 임시 그림
+	if not bg_tex.has(bg):
+		bg_tex[bg] = null
+		for ext in ["png", "webp", "jpg"]:
+			var path := "res://bg/%s.%s" % [bg, ext]
+			if ResourceLoader.exists(path):
+				bg_tex[bg] = load(path)
+				break
+	if bg_tex[bg] != null:
+		var tex: Texture2D = bg_tex[bg]
+		var k := maxf(1920.0 / tex.get_width(), 1080.0 / tex.get_height())
+		var sz := Vector2(tex.get_width(), tex.get_height()) * k
+		draw_texture_rect(tex, Rect2((Vector2(1920, 1080) - sz) * 0.5, sz), false)
+		draw_rect(Rect2(0, 0, 1920, 1080), Color(0.06, 0.03, 0.16, 0.2))
+		return
 	match bg:
 		"mansion":
 			draw_rect(Rect2(0, 0, 1920, 1080), Color("2c2148"))
