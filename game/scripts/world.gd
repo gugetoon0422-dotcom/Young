@@ -55,6 +55,8 @@ var assists: Array = []      # 연계 교대로 마무리 일격을 치는 중�
 var tag_cd := 0.0
 var tag_max := 6.0
 var archer_t := 1.0          # 궁수대의 다음 화살까지 남은 시간
+var guest_used := false      # 손님(후드의 인물)이 이미 다녀갔는지. 한 전투에 한 번만 온다
+var guest_t := 0.0           # 손님이 머무는 남은 시간
 var save_used := false       # 버프의 "한 번 버팀"을 이미 썼는지
 var shots: Array = []        # 날아가는 적의 화살 {pos, dir, dmg, gate, life}
 var chain_t := 0.0           # 연계 교대 버프 남은 시간
@@ -190,6 +192,7 @@ func _process(delta: float) -> void:
 			enemies.append(e)
 		_archers(dt)
 		_tick_shots(dt)
+		_guest(dt)
 		if enemies.is_empty() and spawn_q.size() > 0 and spawn_q[0][0] > wave_t + 1.0:
 			wave_t = spawn_q[0][0] - 1.0  # 적이 없으면 다음 무리를 앞당긴다
 		if gate_hp <= 0.0:
@@ -350,6 +353,39 @@ func _archers(dt: float) -> void:
 	fx.shot(from, to)
 	say(to + Vector2(0, -60), str(int(Domain.ARCHER_DMG[l])), Color("ffe9a8"), 34)
 	best.hurt(Domain.ARCHER_DMG[l], -1.0, 40.0, 0.0)
+
+
+## 손님: 오토 자리가 비어 있고 아직 정식 동료가 아닐 때, 성문이 절반 아래로 깎이거나 조종 중인 귀족이 쓰러지면
+## 후드를 쓴 인물이 나타나 잠시 함께 싸우고 떠난다 (스토리: 고백 전의 아르시아)
+func _guest(dt: float) -> void:
+	if guest_t > 0.0:
+		guest_t -= dt
+		if guest_t <= 0.0 and auto != null:
+			say(auto.position + Vector2(0, -330), "……", Color("ffc04a"), 40)
+			fx.use(auto.cdef)
+			fx.ring(auto.position + Vector2(0, -120), 240.0, false)
+			auto.queue_free()
+			auto = null
+		return
+	if guest_used or auto != null or Chars.joined(Chars.GUEST) or args.has("solo"):
+		return
+	if gate_hp > gate_max * 0.5 and player.alive():
+		return
+	guest_used = true
+	guest_t = 30.0
+	auto = Player.new()
+	auto.setup(self, Chars.GUEST, 1.0)
+	auto.cdef = auto.cdef.duplicate()
+	auto.cdef["name"] = Chars.GUEST_NAME
+	auto.inp = GameInput.new()
+	auto.inp.use_keys = false
+	auto.mode = "auto"
+	auto.position = Vector2(clampf(player.position.x - 200.0, GATE_X + 120.0, WORLD_W - 200.0), GROUND_Y)
+	add_child(auto)
+	fx.use(auto.cdef)
+	fx.beam(auto.position + Vector2(0, 12), 1.0, 1080.0, 27.0, 0.3, true)
+	fx.ring(auto.position + Vector2(0, -120), 260.0, false)
+	_banner("%s 이(가) 나타났다" % Chars.GUEST_NAME, 1.8)
 
 
 ## 적의 화살. 귀족에게 맞거나 성문에 닿으면 사라진다
