@@ -10,7 +10,7 @@
 
 나눔
   - head   = 민머리 얼굴 + 머리 윗부분 머리카락(두피를 덮는 부분은 얼굴 앞, 나머지는 얼굴 뒤). 목은 칼라 위까지.
-  - hair_1~3 = 턱 아래로 늘어진 머리카락을 세 토막으로 (hair1~3 사슬 뼈). 토막끼리 조금씩 겹친다.
+  - hair_1~3 = 턱 아래로 늘어진 머리카락을 세 토막으로 (hair1~3 사슬 뼈). 토막끼리 26px 겹치고 관절은 겹친 곳 한가운데.
   - torso  = 허리 위 가슴 갑옷(가슴판 아래 V 끝 포함), skirt = 허리 갑옷 + 주름치마.
   - arm_upper/arm_lower = 팔 B(가까운 팔, 무기 든 팔), arm_upper_far/arm_lower_far = 팔 A(먼 팔).
     3/4 오른쪽을 보는 자세에서 팔 A 는 어깨 갑옷이 왼쪽으로 벌어지고 브로치가 가슴 쪽을 향해 먼 팔(왼쪽) 자리에 맞다.
@@ -44,8 +44,8 @@ NECK_CUT = 262                    # 민머리 칸에서 목을 자르는 줄 (�
 NECK = (613, 262)                 # 목 관절 (민머리 칸 좌표)
 SKULL_BROW, SKULL_EAR_X, SKULL_EAR_Y = 158, 600, 218   # 두피: 눈썹 위, 그리고 귀 뒤
 HAIR_CUT = 150                    # 이 줄 위의 머리카락은 머리 그림에, 아래는 사슬로
-HAIR_BANDS = [(140, 228), (218, 312), (302, 400)]       # 사슬 토막 (위, 아래). 10px 씩 겹친다
-HAIR_X = 218                      # 사슬 관절의 가로 위치
+HAIR_BANDS = [(140, 238), (212, 322), (296, 400)]       # 사슬 토막 (위, 아래). 26px 씩 겹쳐 흔들어도 틈이 덜 보인다
+HAIR_X = 190                      # 사슬 관절의 가로 위치: 보이는 뒷머리 덩어리(x 110~243)의 가운데
 TORSO_CUT = 214                   # 몸통/치마를 나누는 줄
 TORSO_V = [(1030, 214), (1096, 214), (1070, 278)]       # 가슴판 아래 V 끝 (몸통에 넣는다)
 WAIST = (1044, 212)               # 몸통 관절
@@ -156,7 +156,8 @@ def build(a):
     P = {}
     P['head'] = (head, neck, COLLAR, 'head')
     for k, (y0, _) in enumerate(HAIR_BANDS, 1):
-        P[f'hair_{k}'] = (bands[k - 1], (HAIR_X, y0 + 10 if k > 1 else HAIR_CUT - 5), None, f'hair{k}')
+        joint_y = (HAIR_BANDS[k - 2][1] + y0) // 2 if k > 1 else HAIR_CUT - 5    # 겹친 부분 한가운데
+        P[f'hair_{k}'] = (bands[k - 1], (HAIR_X, joint_y), None, f'hair{k}')
     P['torso'] = (torso, WAIST, WAIST, 'torso')
     P['skirt'] = (skirt, PELVIS, PELVIS, 'skirt')
     P['drape'] = (cell(a, 1, 2), DRAPE_TOP, DRAPE_AT, 'drape')
@@ -203,6 +204,30 @@ def bones(s, P, ground):
         'lbl': ['lbu', d(lf['hip'], lf['knee']), 'down'],
     }
     return b
+
+
+NEXT = {'pelvis': 'torso', 'torso': 'head', 'hair1': 'hair2', 'hair2': 'hair3', 'afu': 'afl', 'afl': 'wp',
+        'abu': 'abl', 'lfu': 'lfl', 'lbu': 'lbl'}
+END_PART = {'head': 'head', 'hair3': 'hair_3', 'wp': 'weapon', 'abl': 'arm_lower_far', 'lfl': 'leg_lower',
+            'lbl': 'leg_lower_far', 'skirt': 'skirt', 'drape': 'drape'}
+
+
+def bone_tips(b, parts):
+    """Godot 편집기에서 뼈 모양이 팔·다리를 따라가도록, 뼈마다 끝점(뼈 기준 도트). 다음 관절이 있으면 그곳,
+    마지막 뼈는 그 부위 그림의 끝(머리는 정수리, 나머지는 아래 끝)."""
+    tips = {}
+    for bone in b:
+        if bone in NEXT:
+            tips[bone] = b[NEXT[bone]][1]
+        elif bone in END_PART:
+            name = END_PART[bone]
+            a = np.asarray(Image.open(os.path.join(OUT, name + '.png')))[..., 3] > 0
+            ys = np.nonzero(a.any(1))[0]
+            row = ys.min() if bone == 'head' else ys.max()
+            band = a[row:row + 4] if bone == 'head' else a[max(row - 3, 0):row + 1]
+            px, py = parts[name]['pivot']
+            tips[bone] = [round(float(np.nonzero(band.any(0))[0].mean()) - px, 1), float(row - py)]
+    return tips
 
 
 DRAW_ORDER = [['hair1', 'hair_1', 0.86], ['hair2', 'hair_2', 0.86], ['hair3', 'hair_3', 0.86], ['drape', 'drape', 1.0],
@@ -294,6 +319,7 @@ def main():
                 '원본 assets/src/karin_parts_sheet_v2.png, tools/parts_src/karin/cut_v2.py 로 만든다.',
         'parts': {**parts, **keep_frames},
         'bones': b,
+        'bone_tips': bone_tips(b, parts),
         'draw_order': DRAW_ORDER,
     }
     json.dump(spec, open(spec_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

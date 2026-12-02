@@ -30,8 +30,14 @@ func _init() -> void:
 			bone.name = b
 			bone.position = Vector2(bones[b][1][0], bones[b][1][1])
 			bone.set_autocalculate_length_and_angle(false)
-			bone.set_length(24.0)
-			bone.set_bone_angle(PI / 2.0 if bones[b][2] != "up" and bones[b][2] != "root" else -PI / 2.0)
+			var tips: Dictionary = def.get("bone_tips", {})
+			if tips.has(b):  # 뼈 모양이 팔·다리를 따라가도록 끝점을 parts.json 에서 읽는다 (편집기에서 고르기 쉽게)
+				var tip := Vector2(tips[b][0], tips[b][1])
+				bone.set_length(maxf(tip.length(), 4.0))
+				bone.set_bone_angle(tip.angle())
+			else:
+				bone.set_length(24.0)
+				bone.set_bone_angle(PI / 2.0 if bones[b][2] != "up" and bones[b][2] != "root" else -PI / 2.0)
 			(nodes[parent] if parent != "" else skel).add_child(bone)
 			bone.owner = root
 			bone.rest = bone.transform
