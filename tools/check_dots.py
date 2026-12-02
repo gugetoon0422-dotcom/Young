@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""전투 화면 도트 규칙 검사 (docs/ART_RULES.md).
+
+전투 그림을 만들거나 고칠 때마다 반드시 실행한다. 위반이 하나라도 있으면 종료 코드 1.
+
+    python3 tools/check_dots.py            # 전체
+    python3 tools/check_dots.py adel isol  # 캐릭터 지정
+
+검사 항목
+  1. 그림 파일: RGBA, 알파는 0 또는 255만 (반투명 가장자리·안티에일리어싱 금지)
+  2. 부위 크기: docs/ART_PARTS.md 표와 같은지 (무기는 캐릭터마다 달라 제외)
+  3. 색 수: 캐릭터 한 명의 부위 전체 24색 이내 (권장, 넘으면 경고)
+  4. 키: 조립했을 때 똑바로 선 키가 76~80도트인지 (rig.gd 수치 + 머리 그림으로 계산)
+  5. 엔진: 카메라 확대, 스프라이트 배율 변경, 안티에일리어싱 그리기가 없는지
+"""
+import os
+import re
+import sys
+
+from PIL import Image
+
+ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+ART = os.path.join(ROOT, 'game', 'art')
+SCRIPTS = os.path.join(ROOT, 'game', 'scripts')
+PARTS_DOC = os.path.join(ROOT, 'docs', 'ART_PARTS.md')
+HEIGHT_RANGE = (76, 80)
+MAX_COLOURS = 24
+
+errors, warnings = [], []
+
+
+def err(msg):
+    errors.append(msg)
+
+
+def warn(msg):
+    warnings.append(msg)
+
+
+def part_sizes():
+    """ART_PARTS.md 표에서 부위 이름 → (가로, 세로)."""
+    sizes = {}
+    if not os.path.exists(PARTS_DOC):
+        warn('docs/ART_PARTS.md 가 없어 부위 크기 검사를 건너뜀')
+        return sizes
+    for line in open(PARTS_DOC, encoding='utf-8'):
+        m = re.match(r'\|\s*`(\w+)`\s*\|[^|]*\|\s*([^|]*?)\s*\|', line)
+        if not m or m.group(1) == 'weapon':
+            continue
+        s = re.search(r'(\d+)\s*×\s*(\d+)', m.group(2))
+        if s:
+            sizes[m.group(1)] = (int(s.group(1)), int(s.group(2)))
+    return sizes
+
+
+def rig_numbers():
+    """rig.gd 에서 뼈 위치와 머리 그림의 관절 위치."""
+    path = os.path.join(SCRIPTS, 'rig.gd')
+    if not os.path.exists(path):
+        return None
+    src = open(path, encoding='utf-8').read()
+    bones = {k: (float(x), float(y)) for k, x, y in
+             re.findall(r'"(\w+)":\s*\["\w*",\s*Vector2\(([-\d.]+),\s*([-\d.]+)\)', src)}
+    pivots = {k: (float(x), float(y)) for k, x, y in
+              re.findall(r'\["\w+",\s*"(\w+)",\s*Vector2\(([-\d.]+),\s*([-\d.]+)\)', src)}
+    return bones, pivots
+
+
+def check_character(key, sizes, rig):
+    folder = os.path.join(ART, key)
+    colours = set()
+    for name in sorted(os.listdir(folder)):
+        if not name.endswith('.png'):
+            continue
+        part = name[:-4]
+        path = os.path.join(folder, name)
+        im = Image.open(path)
+        if im.mode != 'RGBA':
+            err(f'{key}/{name}: RGBA 가 아님 ({im.mode})')
+            im = im.convert('RGBA')
+        hist = im.getchannel('A').histogram()
+        bad = [a for a in range(1, 255) if hist[a]]
+        if bad:
+            err(f'{key}/{name}: 반투명 픽셀 {len(bad)}단계 (알파 {bad[:5]}...) — 0 또는 255 만 허용')
+        if part in sizes and im.size != sizes[part]:
+            err(f'{key}/{name}: 크기 {im.size[0]}×{im.size[1]}, 규격 {sizes[part][0]}×{sizes[part][1]}')
+        colours |= {c[:3] for _, c in im.getcolors(im.width * im.height) if c[3] == 255}
+    if len(colours) > MAX_COLOURS:
+        warn(f'{key}: {len(colours)}색 사용 — 권장 {MAX_COLOURS}색 이내')
+    if rig:
+        bones, pivots = rig
+        head = os.path.join(folder, 'head.png')
+        if all(b in bones for b in ('pelvis', 'torso', 'head')) and 'head' in pivots and os.path.exists(head):
+            a = Image.open(head).convert('RGBA').getchannel('A')
+            top = next(y for y in range(a.height) if any(a.getpixel((x, y)) for x in range(a.width)))
+            neck_y = bones['pelvis'][1] + bones['torso'][1] + bones['head'][1]
+            height = round(-neck_y + pivots['head'][1] - top)
+            lo, hi = HEIGHT_RANGE
+            msg = f'{key}: 똑바로 선 키 {height}도트'
+            if not lo <= height <= hi:
+                err(f'{msg} — 규격 {lo}~{hi}도트')
+            else:
+                print(f'  ok  {msg}')
+    return len(colours)
+
+
+def check_engine():
+    for name in sorted(os.listdir(SCRIPTS)):
+        if not name.endswith('.gd'):
+            continue
+        for i, line in enumerate(open(os.path.join(SCRIPTS, name), encoding='utf-8'), 1):
+            code = line.split('#', 1)[0]
+            if re.search(r'\bzoom\b', code):
+                err(f'{name}:{i}: 카메라 확대 사용 — 금지 (오의 연출 포함)')
+            m = re.search(r'\bscale(\.[xy])?\s*=\s*(.+)', code)
+            if m and not re.fullmatch(r'(-?1(\.0)?|facing|-facing|Vector2\(\s*-?1(\.0)?\s*,\s*-?1(\.0)?\s*\))', m.group(2).strip()):
+                err(f'{name}:{i}: 배율 변경 "{code.strip()}" — 좌우·상하 뒤집기(±1)만 허용')
+            if re.search(r'draw_\w+\(.*\btrue\s*\)\s*$', code) and 'antialias' in code:
+                err(f'{name}:{i}: 안티에일리어싱 그리기 — 금지')
+    main = os.path.join(SCRIPTS, 'main.gd')
+    if os.path.exists(main):
+        src = open(main, encoding='utf-8').read()
+        if 'snap_2d_transforms_to_pixel = true' not in src:
+            err('main.gd: 전투 화면의 픽셀 맞춤(snap_2d_transforms_to_pixel)이 꺼져 있음')
+        if 'TEXTURE_FILTER_NEAREST' not in src:
+            err('main.gd: 확대 필터가 NEAREST 가 아님')
+
+
+def main():
+    keys = sys.argv[1:] or sorted(d for d in os.listdir(ART) if os.path.isdir(os.path.join(ART, d)))
+    sizes = part_sizes()
+    rig = rig_numbers()
+    print('도트 규칙 검사 (docs/ART_RULES.md)')
+    for k in keys:
+        if not os.path.isdir(os.path.join(ART, k)):
+            err(f'{k}: game/art/{k}/ 가 없음')
+            continue
+        n = check_character(k, sizes, rig)
+        print(f'  --  {k}: {n}색')
+    check_engine()
+    for w in warnings:
+        print('  경고', w)
+    for e in errors:
+        print('  위반', e)
+    print(f'결과: 위반 {len(errors)}건, 경고 {len(warnings)}건')
+    sys.exit(1 if errors else 0)
+
+
+if __name__ == '__main__':
+    main()
