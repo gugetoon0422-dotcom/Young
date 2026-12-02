@@ -140,7 +140,8 @@ DRAW = [["ribb1", "ribbon_seg", 0.8], ["ribb2", "ribbon_seg", 0.8], ["hair1", "h
         ["torso", "torso", 1.0], ["skirt", "skirt", 1.0], ["rib1", "ribbon_seg", 1.0], ["rib2", "ribbon_seg", 1.0], ["rib3", "ribbon_seg", 1.0],
         ["head", "head", 1.0], ["wp", "weapon", 1.0], ["afu", "arm_upper", 1.0], ["afl", "arm_lower", 1.0]]
 PIVOTS = {"head": P(10, 17), "torso": P(7, 20), "skirt": P(17, 2), "arm_upper": P(4, 3), "arm_lower": P(3, 2), "leg_upper": P(3.5, 2),
-          "leg_lower": P(3, 2), "hair_seg": P(5, 2), "ribbon_seg": P(2.5, 1)}
+          "leg_lower": P(3, 2), "hair_seg": P(5, 2), "ribbon_seg": P(2.5, 1),
+          "skirt_run_a": P(23, 2), "skirt_run_b": P(23, 2)}
 
 
 def make(key, p):
@@ -187,6 +188,16 @@ def make(key, p):
     d.line((0, 23, 31, 23), fill=GOLD)
     d.line((23, 8, 27, 22), fill=shade(skirt, 0.82))
     save(im, 'skirt')
+
+    # 달릴 때의 치마: 뒤로 쓸려 가고 앞이 열려 다리가 보인다 (a 크게 날림 / b 모였다가 처짐)
+    for name, pts, hem in (('skirt_run_a', [(18, 0), (26, 0), (28, 6), (24, 13), (15, 23), (3, 26), (0, 21), (7, 9)], [(15, 23), (3, 26), (0, 21), (3, 20), (14, 19)]),
+                           ('skirt_run_b', [(18, 0), (26, 0), (28, 7), (25, 16), (19, 26), (7, 24), (2, 17), (9, 7)], [(19, 26), (7, 24), (2, 17), (6, 17), (18, 22)])):
+        im, d = canvas(30, 28)
+        d.polygon(pts, fill=skirt)
+        d.polygon([pts[0], (20, 0), pts[5], pts[6], pts[7]], fill=shade(skirt, 0.82))
+        d.polygon(hem, fill=band)
+        d.line((pts[1][0] - 1, 1, pts[3][0] - 1, pts[3][1]), fill=band)
+        save(im, name)
 
     im, d = canvas(6, 11)
     d.ellipse((0, 0, 5, 6), fill=sleeve)

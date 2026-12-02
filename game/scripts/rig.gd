@@ -28,6 +28,8 @@ var bones := {}              # 이름 → [부모, 위치, 종류]
 var order: Array = []        # 부모가 먼저 오도록 늘어놓은 뼈 이름
 var draw_list: Array = []    # [뼈, 부위, 밝기]
 var sprites: Array = []
+var shown: Array = []         # 지금 각 자리에 끼워져 있는 부위 이름
+var tex := {}                # 부위 이름 → 그림
 var xf := {}                 # 뼈 이름 → 계산된 위치·회전
 var rot := {}                # 뼈 이름 → 화면 기준 회전(라디안)
 var sway := {}               # 사슬 뼈의 각도(도, 아래로 늘어진 상태가 0, 뒤로 날리면 -)
@@ -66,15 +68,26 @@ func _ready() -> void:
 	var shin: Dictionary = def["parts"]["leg_lower"]
 	shin_len = shin["size"][1] - shin["pivot"][1] - 1.0
 	for d in draw_list:
-		var part: Dictionary = def["parts"][d[1]]
 		var spr := Sprite2D.new()
-		spr.texture = load(ART + key + SIZE + d[1] + ".png")
 		spr.centered = false
-		spr.offset = -Vector2(part["pivot"][0], part["pivot"][1])
+		sprites.append(spr)
+		shown.append("")
+		_put(sprites.size() - 1, d[1])
 		spr.self_modulate = Color(d[2], d[2], d[2])
 		add_child(spr)
-		sprites.append(spr)
 	apply()
+
+
+## i 번째 자리에 부위 그림을 끼운다. 관절 위치는 그 부위의 pivot 을 따른다
+func _put(i: int, part_name: String) -> void:
+	if shown[i] == part_name:
+		return
+	var part: Dictionary = load_def(key)["parts"][part_name]
+	if not tex.has(part_name):
+		tex[part_name] = load(ART + key + SIZE + part_name + ".png")
+	sprites[i].texture = tex[part_name]
+	sprites[i].offset = -Vector2(part["pivot"][0], part["pivot"][1])
+	shown[i] = part_name
 
 
 ## 몸의 속도를 받아 사슬 뼈를 늦게 따라오게 한다
@@ -120,6 +133,12 @@ func apply() -> void:
 		var dy: float = roundf(-pose["lift"] - low)
 		for b in order:
 			xf[b].origin.y += dy
+	# 자세가 바꿔 끼울 그림을 정했으면 끼운다. 이 캐릭터에 그 그림이 없으면 기본 그림 그대로 둔다
+	var swap: Dictionary = pose.get("parts", {})
+	var parts: Dictionary = load_def(key)["parts"]
+	for i in range(draw_list.size()):
+		var want: String = swap.get(draw_list[i][0], draw_list[i][1])
+		_put(i, want if parts.has(want) else draw_list[i][1])
 	for i in range(draw_list.size()):
 		sprites[i].transform = xf[draw_list[i][0]]
 

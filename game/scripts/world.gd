@@ -525,8 +525,8 @@ func _draw() -> void:
 # ── 자세 모음 ──
 func _build_sheet() -> void:
 	var names := ["idle", "run", "jump", "fall", "dash", "hurt", "g1w", "g1h", "g2h", "g3h", "g4w", "g4h"]
-	if args.get("sheet", "") == "run":  # --sheet=run : 달리기 8장
-		names = ["run0", "run1", "run2", "run3", "run4", "run5", "run6", "run7"]
+	if args.get("sheet", "") == "run":  # --sheet=run : 달리기 10장
+		names = ["run0", "run1", "run2", "run3", "run4", "run5", "run6", "run7", "run8", "run9"]
 	for i in range(names.size()):
 		var r := NobleRig.new()
 		r.key = args.get("lead", "adel")

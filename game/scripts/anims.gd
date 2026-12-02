@@ -140,38 +140,53 @@ static func events(move: Dictionary) -> Array:
 	return out
 
 
-## 달리기 한 걸음(4장). 앞다리 기준으로 적고, 나머지 반 바퀴는 좌우 팔다리를 바꿔서 쓴다 → 한 바퀴 8장.
-##   0 착지(앞발이 멀리 닿음) → 1 눌림(몸이 가장 낮음) → 2 박차기(뒷발로 밀어냄) → 3 체공(두 발이 모두 뜸)
-## lift 는 낮은 쪽 발이 지면에서 뜬 높이. 몸의 높낮이는 따로 적지 않고 발이 땅에 닿도록 뼈대가 맞춘다.
-## f=앞으로 나가는 다리, b=뒤에 남는 다리, sf/sb=같은 쪽 팔(다리와 반대로 흔든다)
+## 달리기: 한 걸음 5장, 한 바퀴 10장 (레퍼런스 분석: docs/STANDARDS.md 5장).
+##   0 발이 막 떨어짐 → 1 체공(가장 크게 벌어짐) → 2 앞발 착지 → 3 몸이 발 위를 지남 → 4 박차기
+## 각도는 화면 기준이다(0 = 아래로 늘어뜨림, + = 앞쪽). [위쪽 마디, 아래쪽 마디]
+## lead = 이번 걸음에 앞으로 나가는 다리, trail = 뒤에 남는 다리. lift = 낮은 쪽 발이 지면에서 뜬 높이(도트).
+## 머리 각도와 몸통 기울기는 한 바퀴 내내 고정한다. 몸의 높이는 발이 땅에 닿도록 뼈대가 맞춘다.
+const RUN_LEAN := 42.0
 const RUN := [
-	{"lift": 0.0, "torso": 34.0, "f": [62.0, -12.0], "b": [-52.0, -78.0], "arm_f": [-72.0, 18.0], "arm_b": [58.0, 86.0]},
-	{"lift": 0.0, "torso": 38.0, "f": [22.0, -46.0], "b": [-6.0, -118.0], "arm_f": [-38.0, 40.0], "arm_b": [22.0, 92.0]},
-	{"lift": 0.0, "torso": 32.0, "f": [-42.0, -6.0], "b": [66.0, -104.0], "arm_f": [36.0, 84.0], "arm_b": [-52.0, 30.0]},
-	{"lift": 30.0, "torso": 28.0, "f": [-64.0, -40.0], "b": [78.0, -52.0], "arm_f": [60.0, 88.0], "arm_b": [-78.0, 14.0]},
+	{"lead": [50.0, -20.0], "trail": [-36.0, -36.0], "lift": 4.0, "skirt": "skirt_run_a"},
+	{"lead": [48.0, 22.0], "trail": [-62.0, -92.0], "lift": 8.0, "skirt": "skirt_run_a"},
+	{"lead": [36.0, 22.0], "trail": [-55.0, -115.0], "lift": 0.0, "skirt": "skirt_run_a"},
+	{"lead": [32.0, -22.0], "trail": [-38.0, -128.0], "lift": 0.0, "skirt": "skirt_run_b"},
+	{"lead": [-30.0, -36.0], "trail": [28.0, -80.0], "lift": 0.0, "skirt": "skirt_run_b"},
 ]
+## 무기를 들지 않은 팔(뒤팔). 반대쪽 다리가 앞일 때 앞으로 접고, 아니면 뒤로 곧게 뻗는다.
+## 끝 자세에서 3장 머물고 2장 만에 넘어간다.
+const RUN_ARM := [
+	[20.0, 112.0], [22.0, 116.0], [18.0, 110.0], [-12.0, 40.0], [-58.0, -50.0],
+	[-96.0, -102.0], [-100.0, -104.0], [-94.0, -100.0], [-42.0, -10.0], [2.0, 72.0],
+]
+## 무기 든 팔(앞팔)은 뒤로 뻗어 검을 끌고 달린다. 걸음에 맞춰 조금만 흔들린다.
+const RUN_SWORD_ARM := [-66.0, -70.0, -72.0, -68.0, -62.0, -60.0, -62.0, -64.0, -66.0, -66.0]
 
 
 static func run_pose(frame: int) -> Dictionary:
-	var k: Dictionary = RUN[frame % 4]
-	var swap := (frame % 8) >= 4
+	frame = frame % 10
+	var k: Dictionary = RUN[frame % 5]
+	var near_leads := frame < 5   # 앞 5장은 앞다리(화면 쪽 다리)가 나가는 걸음
 	var p: Dictionary = BASE.duplicate()
-	p["lift"] = k["lift"]   # 낮은 쪽 발끝을 지면에서 이만큼 띄운다(뼈대가 발 높이를 맞춘다). 0 이면 발이 땅에 닿는다
-	p["torso"] = k["torso"]
-	p["head"] = -k["torso"] * 0.72
-	var lf: Array = k["b"] if swap else k["f"]
-	var lb: Array = k["f"] if swap else k["b"]
-	var af: Array = k["arm_b"] if swap else k["arm_f"]
-	var ab: Array = k["arm_f"] if swap else k["arm_b"]
+	p["px"] = 0.0
+	p["py"] = 0.0
+	p["lift"] = k["lift"]
+	p["torso"] = RUN_LEAN
+	p["head"] = -RUN_LEAN + 4.0   # 머리는 몸통이 숙여도 정면을 본다
+	var lf: Array = k["lead"] if near_leads else k["trail"]
+	var lb: Array = k["trail"] if near_leads else k["lead"]
 	p["lfu"] = lf[0]
-	p["lfl"] = lf[1]
+	p["lfl"] = lf[1] - lf[0]
 	p["lbu"] = lb[0]
-	p["lbl"] = lb[1]
-	p["afu"] = af[0]
-	p["afl"] = af[1]
-	p["abu"] = ab[0]
-	p["abl"] = ab[1]
-	p["wp"] = k["torso"] - af[0] - af[1] - 72.0   # 무기는 팔이 어디 있든 늘 뒤로 눕혀 끌고 달린다
+	p["lbl"] = lb[1] - lb[0]
+	var arm: Array = RUN_ARM[frame]
+	p["abu"] = RUN_LEAN + arm[0]
+	p["abl"] = arm[1] - arm[0]
+	var sw: float = RUN_SWORD_ARM[frame]
+	p["afu"] = RUN_LEAN + sw
+	p["afl"] = -14.0
+	p["wp"] = -78.0 - (sw - 14.0)   # 검은 늘 뒤로 눕힌다
+	p["parts"] = {"skirt": k["skirt"]}   # 이 자세에서 바꿔 끼우는 부위 그림 (그 캐릭터에 없으면 기본 그림을 쓴다)
 	return p
 
 
