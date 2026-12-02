@@ -156,7 +156,7 @@ static func events(move: Dictionary) -> Array:
 ## 각도는 화면 기준이다(0 = 아래로 늘어뜨림, + = 앞쪽). [위쪽 마디, 아래쪽 마디]
 ## lead = 이번 걸음에 앞으로 나가는 다리, trail = 뒤에 남는 다리. lift = 낮은 쪽 발이 지면에서 뜬 높이(도트).
 ## 머리 각도와 몸통 기울기는 한 바퀴 내내 고정한다. 몸의 높이는 발이 땅에 닿도록 뼈대가 맞춘다.
-const RUN_LEAN := 60.0
+const RUN_LEAN := 75.0
 const RUN := [
 	{"lead": [50.0, -20.0], "trail": [-36.0, -36.0], "lift": 4.0, "skirt": "skirt_run_a"},
 	{"lead": [48.0, 22.0], "trail": [-62.0, -92.0], "lift": 8.0, "skirt": "skirt_run_a"},
