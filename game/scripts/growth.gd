@@ -29,9 +29,10 @@ static func stage_reward(id: String) -> Array:
 static func bonus(key: String) -> Dictionary:
 	var p: Dictionary = Save.char_data(key)["pts"]
 	var e := Equip.total(key)  # 찬 장비의 효과를 더한다
+	var bl := Bond.STAT_PER_LV * Bond.lv(key)  # 유대 단계만큼 체력·공격력이 오른다
 	return {
-		"hp": 1.0 + 0.05 * p["hp"] + e["hp"],
-		"atk": 1.0 + 0.03 * p["atk"] + e["atk"],
+		"hp": 1.0 + 0.05 * p["hp"] + e["hp"] + bl,
+		"atk": 1.0 + 0.03 * p["atk"] + e["atk"] + bl,
 		"cd": maxf(0.4, 1.0 - 0.02 * p["tec"] - e["cd"]),
 		"ult": 1.0 + 0.03 * p["tec"] + e["ult"],
 		"sup": 1.0 + 0.06 * p["sup"] + e["sup"],
@@ -89,5 +90,6 @@ static func grant(id: String, roster: Dictionary, first: bool) -> Dictionary:
 			ups.append("%s  Lv.%d" % [Chars.LIST[k]["name"], int(Save.char_data(k)["lv"])])
 	Save.data["gold"] = int(Save.data["gold"]) + gold
 	var got := Equip.drop(id, first)
+	var closer := Bond.after_battle(roster)
 	Save.save_file()
-	return {"exp": gained_exp, "gold": gold, "ups": ups, "first": first, "item": Equip.label(got) if not got.is_empty() else ""}
+	return {"exp": gained_exp, "gold": gold, "ups": ups, "first": first, "item": Equip.label(got) if not got.is_empty() else "", "bond": Bond.PER_BATTLE, "closer": closer}

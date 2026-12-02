@@ -116,7 +116,7 @@ func _draw() -> void:
 			draw_rect(Rect2(560, 580, 800, 270), Color(0.1, 0.05, 0.22, 0.86))
 			draw_rect(Rect2(560, 580, 800, 270), Color("ffd766"), false, 4.0)
 			_text(Vector2(560, 634), "보상" + ("  (첫 방어 1.5배)" if rw["first"] else ""), 30, Color("ffe9a8"), HORIZONTAL_ALIGNMENT_CENTER, 800.0)
-			_text(Vector2(560, 686), "출전한 귀족 전원  경험치 +%d      금화 +%d" % [rw["exp"], rw["gold"]], 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 800.0)
+			_text(Vector2(560, 686), "귀족 전원  경험치 +%d · 유대 +%d      금화 +%d      교류 기회 +1" % [rw["exp"], rw.get("bond", 0), rw["gold"]], 26, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 800.0)
 			if rw.get("item", "") != "":
 				_text(Vector2(560, 728), "장비 획득:  " + rw["item"], 30, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 800.0)
 			var ups: Array = rw["ups"]
