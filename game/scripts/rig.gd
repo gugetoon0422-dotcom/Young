@@ -110,12 +110,15 @@ func update_sway(delta: float, vel: Vector2) -> void:
 
 func apply() -> void:
 	scale.x = facing
+	var offs: Dictionary = pose.get("offs", {})
 	for b in order:
 		var def: Array = bones[b]
 		var parent: String = def[0]
 		var parent_rot: float = rot[parent] if parent != "" else 0.0
 		var world_rot := 0.0
 		var pos: Vector2 = def[1]
+		if offs.has(b):  # 이 자세에서만 관절 자리를 옮긴다(예: 깊이 숙였을 때 어깨를 몸통 안쪽으로)
+			pos += Vector2(offs[b][0], offs[b][1])
 		match def[2]:
 			"root":
 				pos += Vector2(pose["px"], pose["py"])

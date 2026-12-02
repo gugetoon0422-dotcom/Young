@@ -171,7 +171,10 @@ const RUN_ARM := [
 	[-68.0, -22.0], [-72.0, -27.0], [-66.0, -20.0], [-35.0, 15.0], [0.0, 65.0],
 ]
 ## 무기 든 팔(앞팔)은 팔꿈치를 굽히지 않고 뒤로 곧게 뻗어 검을 끌고 달린다. 걸음에 맞춰 조금만 흔들린다.
-const RUN_SWORD_ARM := [-66.0, -70.0, -72.0, -68.0, -62.0, -60.0, -62.0, -64.0, -66.0, -66.0]
+## 몸통이 거의 누워 있으므로 팔은 수평보다 조금 위로 들어 손이 허리보다 높게 온다.
+const RUN_SWORD_ARM := [-102.0, -105.0, -106.0, -103.0, -99.0, -97.0, -99.0, -101.0, -102.0, -102.0]
+## 깊이 숙이면 정면용 어깨 자리(몸통 앞뒤 끝)가 몸에서 빠져 보인다. 달릴 때만 두 어깨를 몸통 안쪽으로 모은다. 값은 몸통 기준 도트(1080 규격 크기에 맞춘 값).
+const RUN_SHOULDER := {"afu": [-9.0, 3.0], "abu": [20.0, 5.0]}
 
 
 static func run_pose(frame: int) -> Dictionary:
@@ -196,7 +199,8 @@ static func run_pose(frame: int) -> Dictionary:
 	var sw: float = RUN_SWORD_ARM[frame]
 	p["afu"] = RUN_LEAN + sw
 	p["afl"] = 0.0
-	p["wp"] = -78.0 - sw   # 검은 늘 뒤로 눕힌다
+	p["wp"] = -84.0 - sw   # 검은 늘 뒤로 눕힌다
+	p["offs"] = RUN_SHOULDER
 	# 덧자락(망토)은 한 걸음 5장 동안 전체가 일렁이는 그림 5장을 차례로 쓴다. 없으면 예전 2장(a/b)으로 대신한다
 	p["parts"] = {"skirt": k["skirt"], "drape": ["drape_run_%d" % (frame % 5), k["skirt"].replace("skirt", "drape")]}   # 이 자세에서 바꿔 끼우는 부위 그림 (그 캐릭터에 없으면 기본 그림을 쓴다)
 	return p
@@ -214,6 +218,8 @@ static func blend(a: Dictionary, b: Dictionary, k: float) -> Dictionary:
 		out[key] = lerpf(a[key], b[key], k)
 	if a.has("parts"):  # 바꿔 끼운 그림은 다음 자세로 넘어갈 때까지 유지한다
 		out["parts"] = a["parts"]
+	if a.has("offs"):
+		out["offs"] = a["offs"]
 	return out
 
 
