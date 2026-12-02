@@ -1,0 +1,8 @@
+# 임시 대본
+@bg gate
+@show adel left
+adel: 선봉은 물러갔습니다. 성문도 무사합니다.
+@name greg 집사장 그레고르
+@show greg right
+greg: 수고하셨습니다. 다만 이건 시작일 뿐입니다. 숲길 쪽에서 이리 떼의 울음이 들립니다.
+lord: 쉬어라. 다음에 대비한다.

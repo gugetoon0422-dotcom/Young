@@ -1,0 +1,24 @@
+# 임시 대본. 인물·말투·내용은 스토리 스레드가 확정하면 바꾼다. (대본 쓰는 법: docs/SCRIPT_FORMAT.md)
+@bg black
+해가 기울 무렵, 영지의 성문 너머로 먼지가 일었다.
+@bg mansion
+@name greg 집사장 그레고르
+@show greg right
+greg: 영주님, 깨어 계셨습니까. 정찰대가 돌아왔습니다.
+greg: 성문 쪽으로 정체 모를 무리가 다가오고 있다고 합니다.
+lord: 수는?
+greg: 선봉만 스물 남짓. 뒤로 더 있을 것입니다.
+@show adel left
+adel: 영주님. 출정 준비는 끝났습니다. 명만 내려 주십시오.
+@choice
+- 성문은 반드시 지킨다. 모두 나서라. -> firm
+- 무리하지 마라. 다치지 않는 것이 먼저다. -> gentle
+@label firm
+adel: 예. 한 놈도 성문에 닿지 못하게 하겠습니다.
+@jump after
+@label gentle
+adel: ……걱정해 주시는군요. 그래도 성문은 지키겠습니다.
+@label after
+greg: 귀족 분들의 상태는 제가 살피겠습니다. 영주님은 지휘에 전념하십시오.
+@hide
+영주는 싸우지 않는다. 지휘하고, 싸우러 나간 이들을 돌본다.
