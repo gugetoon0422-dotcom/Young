@@ -27,6 +27,9 @@ var show_history := false
 var skip_ask := 0.0          # Esc 를 한 번 누른 뒤 다시 누르기를 기다리는 시간
 var on_done: Callable
 var active := false
+var rewards_on := true       # 유대 같은 보상을 주는지(다시 보기에서는 주지 않는다)
+var toast := ""              # 화면 위에 잠깐 뜨는 알림
+var toast_t := 0.0
 var t := 0.0
 
 
@@ -75,6 +78,24 @@ func start(id: String, done: Callable) -> bool:
 	return true
 
 
+## 기록에 나오는 장면 이름들(순서대로). res://story/index.txt 에 적힌 것
+static func scene_list() -> Array:
+	var out: Array = []
+	for raw in FileAccess.get_file_as_string("res://story/index.txt").split("\n"):
+		var line := raw.strip_edges()
+		if line != "" and not line.begins_with("#") and FileAccess.file_exists("res://story/%s.txt" % line):
+			out.append(line)
+	return out
+
+
+## 장면의 제목(대본의 @title 줄). 없으면 장면 이름
+static func title_of(id: String) -> String:
+	for raw in FileAccess.get_file_as_string("res://story/%s.txt" % id).split("\n"):
+		if raw.strip_edges().begins_with("@title "):
+			return raw.strip_edges().substr(7).strip_edges()
+	return id
+
+
 ## 다음 대사나 선택지가 나올 때까지 지시문을 실행한다
 func _run() -> void:
 	text = ""
@@ -102,6 +123,12 @@ func _run() -> void:
 					cast = {}
 			"name":
 				names[p[1]] = " ".join(p.slice(2))
+			"bond":  # @bond 키 점수 : 그 귀족과의 유대를 올린다
+				if rewards_on and p.size() > 2 and Chars.LIST.has(p[1]):
+					var up := Bond.add(p[1], int(p[2]))
+					toast = "%s  유대 +%d" % [Chars.LIST[p[1]]["name"], int(p[2])] + ("  →  " + Bond.LV_NAMES[up] if up > 0 else "")
+					toast_t = 2.6
+					Save.save_file()
 			"jump":
 				pc = labels.get(p[1], cmds.size())
 			"choice":
@@ -132,6 +159,7 @@ func _process(delta: float) -> void:
 		return
 	t += delta
 	skip_ask -= delta
+	toast_t -= delta
 	shown += SPEED * delta
 	# Ctrl 을 누르고 있으면 빨리 넘긴다(선택지에서는 멈춘다)
 	if Input.is_key_pressed(KEY_CTRL) and choices.is_empty() and not show_history and int(t * 14.0) != int((t - delta) * 14.0):
@@ -213,6 +241,8 @@ func _draw() -> void:
 		draw_multiline_string(font_light, Vector2(170, 850), part, HORIZONTAL_ALIGNMENT_LEFT, 1580.0, 38, 4, Color.WHITE if who != "" else Color(0.86, 0.84, 0.96))
 		if shown >= text.length() and int(t * 2.5) % 2 == 0:
 			_text(Vector2(1740, 1000), "▼", 28, Color("ffd766"))
+	if toast_t > 0.0:
+		_text(Vector2(0, 120), toast, 34, Color("ff9ac0"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	if skip_ask > 0.0:
 		_text(Vector2(0, 60), "Esc 를 한 번 더 누르면 이 장면을 건너뜁니다", 30, Color("ffe9a8"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	_text(Vector2(0, 1060), "Enter 다음      Ctrl 빨리 넘기기      B 지난 대사      Esc 건너뛰기", 24, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_RIGHT, 1800.0)

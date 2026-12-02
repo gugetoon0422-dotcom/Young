@@ -3,15 +3,15 @@ class_name Save
 ##   cleared 깬 스테이지 목록,  roster 마지막으로 쓴 전투 명단
 ##   gold 금화,  chars 귀족별 성장 {lv 레벨, exp 경험치, pts 스테이터스에 넣은 포인트}
 ##   domain 영지 시설의 단계 {시설 id: 단계},  seen 이미 본 대화 장면의 이름들
-##   items 가진 장비,  equip 귀족이 찬 장비 (Equip 참고)
+##   items 가진 장비,  equip 귀족이 찬 장비 (Equip 참고),  bond 귀족별 유대 점수,  talks 남은 교류 기회 (Bond 참고)
 
 const PATH := "user://save.json"
 
-static var data := {"cleared": [], "roster": {}, "gold": 0, "chars": {}, "domain": {}, "seen": [], "items": [], "equip": {}, "next_uid": 1}
+static var data := {"cleared": [], "roster": {}, "gold": 0, "chars": {}, "domain": {}, "seen": [], "items": [], "equip": {}, "next_uid": 1, "bond": {}, "talks": 1}
 
 
 static func load_file() -> void:
-	data = {"cleared": [], "roster": {}, "gold": 0, "chars": {}, "domain": {}, "seen": [], "items": [], "equip": {}, "next_uid": 1}
+	data = {"cleared": [], "roster": {}, "gold": 0, "chars": {}, "domain": {}, "seen": [], "items": [], "equip": {}, "next_uid": 1, "bond": {}, "talks": 1}
 	if FileAccess.file_exists(PATH):
 		var parsed = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 		if parsed is Dictionary:
@@ -37,7 +37,7 @@ static func _roster_ok(r) -> bool:
 	if r["party"].size() != 3:
 		return false
 	for k in all:
-		if not Chars.LIST.has(k) or all.count(k) != 1:
+		if not Chars.LIST.has(k) or all.count(k) != 1 or not Chars.joined(k):
 			return false
 	return true
 

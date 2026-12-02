@@ -95,6 +95,12 @@ func _draw() -> void:
 	var gk: float = world.gate_hp / world.gate_max
 	_bar(Rect2(660, 78, 600, 22), gk, Color("ff3f5a") if gk < 0.3 else Color("3aa0ff"), Color("ffd0a0") if gk < 0.3 else Color("b8f0ff"))
 	_text(Vector2(660, 96), "성문  %d / %d" % [ceili(world.gate_hp), int(world.gate_max)], 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 600.0)
+	var bs: Enemy = world.boss()
+	if bs != null:  # 보스의 체력
+		draw_rect(Rect2(560, 126, 800, 30), Color(0, 0, 0, 0.7))
+		draw_rect(Rect2(564, 130, 792.0 * clampf(bs.hp / bs.max_hp, 0.0, 1.0), 22), Color("ff3fa4"))
+		draw_rect(Rect2(560, 126, 800, 30), Color("ffd766"), false, 3.0)
+		_text(Vector2(560, 150), bs.def["name"], 22, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 800.0)
 	# 우상단: 남은 적, 콤보, 연계 버프
 	_text(Vector2(0, 62), "남은 적  %d" % world.remaining(), 30, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 1880.0)
 	if world.combo >= 2:
@@ -116,7 +122,9 @@ func _draw() -> void:
 			draw_rect(Rect2(560, 580, 800, 270), Color(0.1, 0.05, 0.22, 0.86))
 			draw_rect(Rect2(560, 580, 800, 270), Color("ffd766"), false, 4.0)
 			_text(Vector2(560, 634), "보상" + ("  (첫 방어 1.5배)" if rw["first"] else ""), 30, Color("ffe9a8"), HORIZONTAL_ALIGNMENT_CENTER, 800.0)
-			_text(Vector2(560, 686), "출전한 귀족 전원  경험치 +%d      금화 +%d" % [rw["exp"], rw["gold"]], 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 800.0)
+			_text(Vector2(560, 686), "귀족 전원  경험치 +%d · 유대 +%d      금화 +%d      교류 기회 +1" % [rw["exp"], rw.get("bond", 0), rw["gold"]], 26, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 800.0)
+			if rw.get("join", []).size() > 0:
+				_text(Vector2(0, 560), "새 동료 합류:  " + "  ·  ".join(rw["join"]), 40, Color("9be37a"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 			if rw.get("item", "") != "":
 				_text(Vector2(560, 728), "장비 획득:  " + rw["item"], 30, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 800.0)
 			var ups: Array = rw["ups"]

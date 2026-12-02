@@ -1,0 +1,6 @@
+# 기록(다시 보기)에 나오는 장면의 순서. 한 줄에 장면 이름 하나. 새 장면을 쓰면 여기에도 적는다.
+prologue
+s1_1_intro
+s1_1_outro
+bond_adel_1
+s1_5_outro

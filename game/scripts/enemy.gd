@@ -13,6 +13,10 @@ const TYPES := {
 	# 폭탄 도깨비: 성문에 닿으면 터져 큰 피해를 준다. 그 전에 쓰러뜨리면 그 자리에서 터져 주변의 적이 휘말린다
 	"bomber": {"name": "폭탄 도깨비", "hp": 30.0, "speed": 228.0, "w": 66.0, "h": 108.0, "dmg": 0.0, "gate_dmg": 28.0, "range": 60.0, "aggro": 0.0, "wind": 0.5, "bomb": true},
 	# 공성 거인(대형): 밀리지도 뜨지도 않는다(armor). 강한 일격에만 잠깐 멈춘다. 성문을 크게 부순다
+	# 어둠의 술사: 뒤에 머물며 다친 적을 고친다(heal 한 번에 고치는 양, 그 주기는 wind 의 4배). 먼저 쓰러뜨려야 한다
+	"healer": {"name": "어둠의 술사", "hp": 50.0, "speed": 108.0, "w": 60.0, "h": 186.0, "dmg": 0.0, "gate_dmg": 3.0, "range": 90.0, "aggro": 0.0, "wind": 0.7, "heal": 24.0},
+	# 균열의 기사(보스): 밀리지 않는다. 땅을 내리쳐 충격파를 보내고(점프로 피한다), 체력이 줄면 이리 떼를 부른다
+	"boss": {"name": "균열의 기사", "hp": 1500.0, "speed": 84.0, "w": 270.0, "h": 480.0, "dmg": 22.0, "gate_dmg": 30.0, "range": 260.0, "aggro": 520.0, "wind": 1.1, "armor": true, "boss": true},
 	"brute": {"name": "공성 거인", "hp": 420.0, "speed": 66.0, "w": 180.0, "h": 330.0, "dmg": 18.0, "gate_dmg": 22.0, "range": 190.0, "aggro": 380.0, "wind": 1.0, "armor": true},
 }
 
@@ -36,6 +40,10 @@ var dead := false
 var blocks := 0               # 방패병이 연달아 막은 횟수
 var open_t := 0.0            # 방패가 열려 있는 남은 시간
 var at_gate := false         # 폭탄 도깨비가 성문에서 터졌는지
+var skill_t := 3.0           # 치유·충격파 같은 특수 행동까지 남은 시간
+var calls := 0               # 보스가 부하를 부른 횟수
+var cast_t := 0.0            # 치유 동작 중인 시간
+var slam_t := 0.0            # 보스가 내려치기를 준비하는 시간
 
 
 func setup(w: Node, type_name: String, x: float) -> void:
@@ -98,6 +106,8 @@ func tick(delta: float) -> void:
 	if stun > 0.0:
 		stun -= delta
 		vel.x *= exp(-4.0 * delta)
+	elif on_ground and _special(delta):
+		vel.x = 0.0
 	elif on_ground:
 		var p: Player = world.nearest_target(position)
 		var pdx := (p.position.x - position.x) if p != null else 9999.0
@@ -139,6 +149,51 @@ func tick(delta: float) -> void:
 		vel.y = 0.0
 	position.x = maxf(position.x, world.GATE_X + 30.0)
 	queue_redraw()
+
+
+## 종류별 특수 행동. 이번 프레임에 그 행동을 했으면 true (그동안은 걷지 않는다)
+func _special(delta: float) -> bool:
+	if not def.has("heal") and not def.has("boss"):
+		return false
+	skill_t -= delta
+	if def.has("heal"):
+		# 앞선 무리 뒤를 따라가다가, 다친 적이 가까이 있으면 멈춰서 고친다
+		if skill_t <= 0.0:
+			var worst: Enemy = null
+			for o in world.enemies:
+				if o != self and not o.dead and o.hp < o.max_hp and absf(o.position.x - position.x) < 700.0 and (worst == null or o.hp / o.max_hp < worst.hp / worst.max_hp):
+					worst = o
+			skill_t = def["wind"] * 4.0
+			if worst != null:
+				worst.hp = minf(worst.max_hp, worst.hp + def["heal"])
+				world.fx.main_col = Color("7ad06a")
+				world.fx.sub_col = Color("c8ffb0")
+				world.fx.ring(worst.position + Vector2(0, -worst.def["h"] * 0.5), 110.0, false)
+				world.fx.ring(position + Vector2(0, -150.0), 70.0, false)
+				world.say(worst.position + Vector2(0, -worst.def["h"] - 40.0), "+%d" % int(def["heal"]), Color("9be37a"), 36)
+				cast_t = 0.5
+		cast_t -= delta
+		return cast_t > 0.0
+	# 보스: 체력이 2/3, 1/3 아래로 내려갈 때마다 이리 떼를 부른다
+	if calls < 2 and hp < max_hp * (0.66 - 0.33 * calls):
+		calls += 1
+		world.call_enemies("runner", 4, position.x + 500.0)
+		world.say(position + Vector2(0, -def["h"] - 60.0), "이리 떼를 부른다!", Color("ff8a8a"), 44)
+	# 보스: 몇 초마다 땅을 내리쳐 충격파를 보낸다
+	if skill_t <= 0.0 and state == "move":
+		skill_t = 6.0
+		slam_t = 1.0
+		face = -1.0 if world.player.position.x < position.x else 1.0
+	if slam_t > 0.0:
+		slam_t -= delta
+		if slam_t <= 0.0:
+			world.shake(6.0, 0.35)
+			world.fx.main_col = Color("ff3fa4")
+			world.fx.sub_col = Color("6a4fd0")
+			world.fx.ring(position + Vector2(face * 120.0, 0.0), 260.0, true)
+			world.shoot(position + Vector2(face * 140.0, -36.0), face, def["dmg"] * 0.7, def["gate_dmg"] * 0.5, true)
+		return true
+	return false
 
 
 func _wind(tg: String) -> void:
@@ -205,9 +260,11 @@ func _draw() -> void:
 		draw_rect(Rect2(8, -24 - hop, 3, 3), eye)
 		draw_rect(Rect2(-1, -37 - hop, 2, 6), Color("8a7ad8") if not white else Color.WHITE)
 		draw_rect(Rect2(-2, -40 - hop, 4, 4), Color("ffd766") if int(t * 12.0) % 2 == 0 else Color("ff8a3a"))
-	elif kind == "brute":
+	elif kind == "brute" or kind == "boss":
+		if kind == "boss":  # 보스: 거인 그림을 더 크게, 내려치기 준비 때는 망치를 높이 든다
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(face * DRAW_K * 1.45, DRAW_K * 1.45))
 		var step := sin(t * 5.0) * (2.0 if state == "move" else 0.0)
-		var raise := 14.0 if state == "wind" else 0.0
+		var raise := 14.0 if state == "wind" or slam_t > 0.0 else 0.0
 		draw_rect(Rect2(-22 + step, -40, 16, 40), dark)
 		draw_rect(Rect2(6 - step, -40, 16, 40), dark)
 		draw_rect(Rect2(-30, -92, 60, 56), rim)
@@ -231,7 +288,11 @@ func _draw() -> void:
 		draw_rect(Rect2(-4, -61, 13, 13), dark)
 		draw_colored_polygon(PackedVector2Array([Vector2(0, -62), Vector2(-3, -71), Vector2(5, -62)]), rim)
 		draw_rect(Rect2(6, -57, 2, 3), eye)
-		if kind == "archer":  # 두건과 활
+		if kind == "healer":  # 로브 두건과 지팡이
+			draw_rect(Rect2(-7, -65, 19, 6), Color("3a6a4a") if not white else Color.WHITE)
+			draw_rect(Rect2(14, -66, 2, 44), Color("c9a86a") if not white else Color.WHITE)
+			draw_circle(Vector2(15, -70), 5.0 if cast_t > 0.0 else 3.5, Color("9be37a") if not white else Color.WHITE)
+		elif kind == "archer":  # 두건과 활
 			draw_rect(Rect2(-6, -64, 17, 5), Color("8a3a6a") if not white else Color.WHITE)
 			var pull := 4.0 if state == "wind" else 0.0
 			draw_arc(Vector2(12, -40), 13.0, -1.2, 1.2, 8, Color("c9a86a") if not white else Color.WHITE, 2.0)
@@ -247,16 +308,16 @@ func _draw() -> void:
 		# 창: 공격 예고 때 뒤로 당겼다가 내지른다
 		var back := 10.0 if state == "wind" else 0.0
 		var out := 8.0 if state == "recover" else 0.0
-		if kind != "archer":
+		if kind != "archer" and kind != "healer":
 			draw_rect(Rect2(-6 - back + out, -40, 34, 2), Color("8a7ad8") if not white else Color.WHITE)
 			draw_colored_polygon(PackedVector2Array([Vector2(28 - back + out, -43), Vector2(36 - back + out, -39), Vector2(28 - back + out, -35)]), eye)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(DRAW_K, DRAW_K))
 	var top: float = -def["h"] / DRAW_K
-	if state == "wind":  # 공격 예고
+	if state == "wind" or slam_t > 0.0:  # 공격 예고
 		if int(t * 16.0) % 2 == 0:
 			draw_rect(Rect2(-1, top - 18.0, 3, 8), Color("ff3f5a"))
 			draw_rect(Rect2(-1, top - 8.0, 3, 3), Color("ff3f5a"))
-	if hp < max_hp and not dead:
+	if hp < max_hp and not dead and not def.has("boss"):  # 보스의 체력은 화면 위에 따로 보여 준다
 		var bw := 46.0 if def.has("armor") else 22.0  # 대형은 체력 막대도 길다
 		draw_rect(Rect2(-bw * 0.5 - 1.0, top - 6.0, bw + 2.0, 3), Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(-bw * 0.5, top - 5.0, bw * clampf(hp / max_hp, 0.0, 1.0), 1), Color("ff5a8a"))

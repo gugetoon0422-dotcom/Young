@@ -348,18 +348,37 @@ func _archers(dt: float) -> void:
 
 
 ## 적의 화살. 귀족에게 맞거나 성문에 닿으면 사라진다
-func shoot(from: Vector2, dir: float, dmg: float, gate_dmg: float) -> void:
-	shots.append({"pos": from, "dir": dir, "dmg": dmg, "gate": gate_dmg, "life": 3.0})
+## wave 가 true 면 땅을 타고 가는 충격파다: 땅에 서 있는 귀족만 맞는다(점프로 피한다)
+func shoot(from: Vector2, dir: float, dmg: float, gate_dmg: float, wave := false) -> void:
+	shots.append({"pos": from, "dir": dir, "dmg": dmg, "gate": gate_dmg, "life": 3.0, "wave": wave})
+
+
+## 적이 부하를 부른다
+func call_enemies(kind: String, count: int, x: float) -> void:
+	for i in range(count):
+		var e := Enemy.new()
+		e.setup(self, kind, minf(WORLD_W + 120.0, x + i * 110.0))
+		enemy_layer.add_child(e)
+		enemies.append(e)
+
+
+## 살아 있는 보스. 없으면 null
+func boss() -> Enemy:
+	for e in enemies:
+		if not e.dead and e.def.has("boss"):
+			return e
+	return null
 
 
 func _tick_shots(dt: float) -> void:
 	for i in range(shots.size() - 1, -1, -1):
 		var s: Dictionary = shots[i]
-		s["pos"].x += s["dir"] * 1080.0 * dt
+		s["pos"].x += s["dir"] * (780.0 if s["wave"] else 1080.0) * dt
 		s["life"] -= dt
 		var gone: bool = s["life"] <= 0.0
 		for c in [player, auto]:
-			if not gone and c.alive() and c.mode != "bench" and absf(c.position.x - s["pos"].x) < 42.0 and s["pos"].y > c.position.y - 230.0 and s["pos"].y < c.position.y:
+			var reach: bool = c.ground if s["wave"] else (s["pos"].y > c.position.y - 230.0 and s["pos"].y < c.position.y)
+			if not gone and c.alive() and c.mode != "bench" and absf(c.position.x - s["pos"].x) < (70.0 if s["wave"] else 42.0) and reach:
 				if c.inv <= 0.0 and c.state != "dash":
 					c.hurt(s["dmg"], s["dir"])
 					gone = true
@@ -622,13 +641,17 @@ func _build_sheet() -> void:
 	var names := ["idle", "run", "jump", "fall", "dash", "hurt", "g1w", "g1h", "g2h", "g3h", "g4w", "g4h"]
 	if args.get("sheet", "") == "enemies":  # --sheet=enemies : 적 종류를 한 줄로 세워 본다
 		var kinds: Array = Enemy.TYPES.keys()
+		var x := 360.0
 		for i in range(kinds.size()):
+			var w: float = Enemy.TYPES[kinds[i]]["w"]
+			x += w * 0.5
 			var e := Enemy.new()
-			e.setup(self, kinds[i], 420.0 + i * 260.0)
+			e.setup(self, kinds[i], x)
 			add_child(e)
 			if kinds[i] == "bomber" or kinds[i] == "brute":
 				e.state = "wind"
-			main.label_at(e.position + Vector2(-70, 40), Enemy.TYPES[kinds[i]]["name"])
+			main.label_at(Vector2(x - 70.0, GROUND_Y + 40.0 + (i % 2) * 44.0), Enemy.TYPES[kinds[i]]["name"])
+			x += w * 0.5 + 110.0
 		return
 	if args.get("sheet", "1").contains(","):  # --sheet=hsw,hsm,hsh : 적은 자세만
 		names = Array(args["sheet"].split(","))

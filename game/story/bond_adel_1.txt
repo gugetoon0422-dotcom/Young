@@ -1,0 +1,19 @@
+# 임시 대본 (교류 틀 확인용). 아델린 유대 1단계에서 열린다.
+@title 아델린 · 훈련장의 오후
+@bg mansion
+@show adel center
+adel: 또 서류만 보고 있었지? 창밖 좀 봐. 날이 이렇게 좋은데.
+lord: 영지 일이 밀려서.
+adel: 그러니까 내가 대신 싸워 주는 거잖아. 너는 뒤에서 잘 보고 있기만 하면 돼.
+@choice
+- 고맙다. 덕분에 버티고 있어. -> thanks
+- 무리하지는 마라. -> care
+@label thanks
+@bond adel 10
+adel: ……갑자기 그런 말 하면 반칙이야. 뭐, 듣기 싫지는 않네.
+@jump end
+@label care
+@bond adel 5
+adel: 걱정은 내가 할게. 영주는 영주 일이나 해.
+@label end
+adel: 다음 출정 때도 내 자리 비워 둬. 약속이야.

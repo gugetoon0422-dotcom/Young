@@ -1,4 +1,5 @@
 # 임시 대본
+@title 1-1 새벽의 선봉 · 출전
 @bg gate
 @show adel left
 adel: 저기 옵니다. 황혼병 셋…… 아니, 뒤에 더 있군요.

@@ -16,6 +16,8 @@ const MANSION := [
 	["출정", "스테이지를 골라 전장으로 나선다.", true],
 	["귀족 관리", "레벨과 스테이터스를 살핀다.", true],
 	["영지", "성문과 방어 시설을 강화한다.", true],
+	["교류", "귀족들과 이야기를 나눈다.", true],
+	["기록", "지나간 이야기를 다시 본다.", true],
 	["타이틀로", "", true],
 ]
 
@@ -30,6 +32,10 @@ var mansion_sel := 0
 var noble_i := 0             # 귀족 관리에서 보고 있는 귀족
 var stat_i := 0              # 고른 스테이터스 줄
 var domain_i := 0            # 영지에서 고른 시설
+var record_i := 0            # 기록에서 고른 장면
+var bond_i := 0              # 교류에서 고른 귀족
+var bond_msg := ""
+var bond_msg_t := 0.0
 var slot_i := 0              # 장비 화면에서 고른 자리
 var item_i := 0              # 장비 화면에서 고른 장비
 var in_list := false         # 장비 화면: 자리를 고르는 중(false)인지 장비를 고르는 중(true)인지
@@ -76,11 +82,11 @@ func key(code: int) -> void:
 			elif down:
 				mansion_sel = (mansion_sel + 1) % MANSION.size()
 			elif ok and MANSION[mansion_sel][2]:
-				open(["stages", "nobles", "domain", "title"][mansion_sel])
+				open(["stages", "nobles", "domain", "bond", "record", "title"][mansion_sel])
 			elif back:
 				open("title")
 		"nobles":
-			var keys: Array = Chars.LIST.keys()
+			var keys: Array = Chars.keys()
 			if left:
 				noble_i = (noble_i + keys.size() - 1) % keys.size()
 			elif right:
@@ -100,7 +106,7 @@ func key(code: int) -> void:
 			elif back:
 				open("mansion")
 		"equip":
-			var ekeys: Array = Chars.LIST.keys()
+			var ekeys: Array = Chars.keys()
 			var ek: String = ekeys[noble_i]
 			var slot: String = Equip.SLOTS[slot_i][0]
 			var list := Equip.owned(slot)
@@ -142,6 +148,33 @@ func key(code: int) -> void:
 						_equip_say("금화가 %d 모자랍니다." % (c - int(Save.data["gold"])))
 				elif back or left:
 					in_list = false
+		"bond":
+			var bkeys: Array = Chars.keys()
+			if up:
+				bond_i = (bond_i + bkeys.size() - 1) % bkeys.size()
+			elif down:
+				bond_i = (bond_i + 1) % bkeys.size()
+			elif ok:
+				var bk: String = bkeys[bond_i]
+				var story := Bond.pending_scene(bk)
+				if story != "":  # 열린 이야기가 있으면 그것부터 본다(기회를 쓰지 않는다)
+					main.play_scene(story, func() -> void: main.to_menu("bond"))
+				else:
+					var msg := Bond.talk(bk)
+					bond_msg = msg if msg != "" else "교류 기회가 없습니다. 스테이지를 막으면 생깁니다."
+					bond_msg_t = 3.0
+			elif back:
+				open("mansion")
+		"record":
+			var scenes := Dialogue.scene_list()
+			if up and scenes.size() > 0:
+				record_i = (record_i + scenes.size() - 1) % scenes.size()
+			elif down and scenes.size() > 0:
+				record_i = (record_i + 1) % scenes.size()
+			elif ok and scenes.size() > 0 and Save.data["seen"].has(scenes[record_i]):
+				main.play_scene(scenes[record_i], func() -> void: main.to_menu("record"), true)
+			elif back:
+				open("mansion")
 		"domain":
 			if up:
 				domain_i = (domain_i + Domain.LIST.size() - 1) % Domain.LIST.size()
@@ -187,7 +220,7 @@ func key(code: int) -> void:
 
 ## 그 자리의 귀족을 다음 사람으로 바꾼다. 그 사람이 다른 자리에 있었다면 서로 자리를 맞바꾼다
 func _cycle(i: int, d: int) -> void:
-	var keys: Array = Chars.LIST.keys()
+	var keys: Array = Chars.keys()
 	var next: String = keys[(keys.find(slots[i]) + d + keys.size()) % keys.size()]
 	var j := slots.find(next)
 	if j >= 0:
@@ -223,6 +256,10 @@ func _draw() -> void:
 			_draw_nobles()
 		"equip":
 			_draw_equip()
+		"bond":
+			_draw_bond()
+		"record":
+			_draw_record()
 		"domain":
 			_draw_domain()
 		"stages":
@@ -268,7 +305,7 @@ func _draw_mansion() -> void:
 	for i in range(MANSION.size()):
 		var item: Array = MANSION[i]
 		var on := i == mansion_sel
-		var y := 260.0 + i * 130.0
+		var y := 250.0 + i * 118.0
 		var fill := Color(0.5, 0.16, 0.3, 0.96) if on and item[2] else Color(0.14, 0.08, 0.3, 0.94)
 		_panel(Rect2(100, y, 640, 104), fill, Color("ffd766") if on else Color("8a7ab8"), on)
 		_text(Vector2(140, y + 66), item[0], 48, Color.WHITE if item[2] else Color(0.55, 0.55, 0.62))
@@ -277,7 +314,7 @@ func _draw_mansion() -> void:
 
 
 func _draw_nobles() -> void:
-	var keys: Array = Chars.LIST.keys()
+	var keys: Array = Chars.keys()
 	var k: String = keys[noble_i]
 	var c: Dictionary = Chars.LIST[k]
 	var d: Dictionary = Save.char_data(k)
@@ -337,7 +374,7 @@ func _equip_say(msg: String) -> void:
 
 
 func _draw_equip() -> void:
-	var keys: Array = Chars.LIST.keys()
+	var keys: Array = Chars.keys()
 	var k: String = keys[noble_i]
 	var c: Dictionary = Chars.LIST[k]
 	var b := Growth.bonus(k)
@@ -392,6 +429,99 @@ func _draw_equip() -> void:
 		_text(Vector2(80, 1050), "← →  귀족      ↑ ↓  자리      Enter  장비 고르기      Backspace  벗기기      Esc  귀족 관리", 28, Color.WHITE)
 
 
+func _draw_bond() -> void:
+	var keys: Array = Chars.keys()
+	bond_i = clampi(bond_i, 0, keys.size() - 1)
+	var k: String = keys[bond_i]
+	var c: Dictionary = Chars.LIST[k]
+	if illust.has(k):
+		var tex: Texture2D = illust[k]
+		var h := 960.0
+		var w := tex.get_width() * h / tex.get_height()
+		draw_texture_rect(tex, Rect2(1500.0 - w * 0.5, 110.0, w, h), false)
+	_text(Vector2(80, 100), "교류", 64, Color("ffd766"))
+	_text(Vector2(80, 150), "함께 출전하거나 이야기를 나누면 유대가 쌓입니다. 유대가 깊어지면 그 귀족의 이야기가 열립니다.", 26, Color.WHITE)
+	_text(Vector2(80, 100), "교류 기회  %d / %d" % [Bond.talks(), Bond.TALKS_MAX], 40, Color("ff9ac0"), HORIZONTAL_ALIGNMENT_RIGHT, 1000.0)
+	for i in range(keys.size()):
+		var kk: String = keys[i]
+		var kc: Dictionary = Chars.LIST[kk]
+		var on := i == bond_i
+		var y := 190.0 + i * 104.0
+		var l := Bond.lv(kk)
+		var pr := Bond.progress(kk)
+		_panel(Rect2(80, y, 1000, 92), Color(0.5, 0.16, 0.3, 0.96) if on else Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
+		draw_rect(Rect2(80, y, 12, 92), Color(kc["main"]))
+		_text(Vector2(112, y + 58), kc["name"], 38, Color.WHITE)
+		for q in range(Bond.MAX_LV):
+			draw_rect(Rect2(330.0 + q * 40.0, y + 22, 30, 26), Color("ff7ab0") if q < l else Color(1, 1, 1, 0.15))
+		_text(Vector2(330, y + 78), Bond.LV_NAMES[l], 22, Color("ffe9a8"))
+		draw_rect(Rect2(560, y + 36, 300, 14), Color(0, 0, 0, 0.5))
+		draw_rect(Rect2(560, y + 36, 300.0 * clampf(float(pr[0]) / pr[1], 0.0, 1.0), 14), Color("ff7ab0"))
+		_text(Vector2(560, y + 78), "최대" if l >= Bond.MAX_LV else "%d / %d" % [pr[0], pr[1]], 22, Color(0.86, 0.84, 0.96))
+		if Bond.pending_scene(kk) != "":
+			_text(Vector2(80, y + 58), "새 이야기", 28, Color("9be37a"), HORIZONTAL_ALIGNMENT_RIGHT, 976.0)
+	# 고른 귀족
+	_panel(Rect2(80, 930, 1000, 76), Color(0.14, 0.08, 0.3, 0.94), Color(c["main"]), false)
+	var l2 := Bond.lv(k)
+	_text(Vector2(104, 978), "%s  ·  %s  ·  유대 효과: 체력·공격력 +%d%%" % [c["full"], c["note"], roundi(Bond.STAT_PER_LV * l2 * 100.0)], 24, Color.WHITE)
+	bond_msg_t -= get_process_delta_time()
+	if bond_msg_t > 0.0:
+		draw_rect(Rect2(0, 480, 1920, 90), Color(0.06, 0.03, 0.16, 0.85))
+		_text(Vector2(0, 538), bond_msg, 36, Color("ff9ac0"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	var hint := "Enter  이야기 보기" if Bond.pending_scene(k) != "" else "Enter  교류하기 (기회 1)"
+	_text(Vector2(80, 1050), "↑ ↓  귀족      %s      Esc  저택" % hint, 28, Color.WHITE)
+
+
+func _draw_record() -> void:
+	var scenes := Dialogue.scene_list()
+	var seen: Array = Save.data["seen"]
+	record_i = clampi(record_i, 0, maxi(0, scenes.size() - 1))
+	_text(Vector2(80, 100), "기록", 64, Color("ffd766"))
+	_text(Vector2(80, 150), "지나간 이야기를 다시 볼 수 있습니다. 아직 보지 못한 이야기는 가려져 있습니다.", 28, Color.WHITE)
+	# 왼쪽: 이야기 목록 (고른 줄이 보이도록 9줄씩)
+	var first := clampi(record_i - 4, 0, maxi(0, scenes.size() - 9))
+	for n in range(first, mini(scenes.size(), first + 9)):
+		var known: bool = seen.has(scenes[n])
+		var on := n == record_i
+		var y := 190.0 + (n - first) * 92.0
+		_panel(Rect2(80, y, 1100, 80), Color(0.5, 0.16, 0.3, 0.96) if on and known else Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
+		_text(Vector2(110, y + 52), "%02d" % (n + 1), 28, Color("ffe9a8") if known else Color(0.5, 0.5, 0.58))
+		_text(Vector2(180, y + 54), Dialogue.title_of(scenes[n]) if known else "？？？", 34, Color.WHITE if known else Color(0.5, 0.5, 0.58))
+		if on and known:
+			_text(Vector2(80, y + 52), "Enter 다시 보기", 24, Color("ffe9a8"), HORIZONTAL_ALIGNMENT_RIGHT, 1070.0)
+	if scenes.is_empty():
+		_text(Vector2(80, 260), "아직 기록된 이야기가 없습니다.", 30, Color(0.7, 0.7, 0.8))
+	# 오른쪽: 지금까지의 발자취
+	var known_n := 0
+	for id in scenes:
+		if seen.has(id):
+			known_n += 1
+	var cleared := 0
+	for id in Stages.ORDER:
+		if Save.is_cleared(id):
+			cleared += 1
+	var top_lv := 1
+	for k in Chars.keys():
+		top_lv = maxi(top_lv, int(Save.char_data(k)["lv"]))
+	var built := 0
+	for f in Domain.LIST:
+		built += Domain.lv(f["id"])
+	_panel(Rect2(1240, 190, 600, 440), Color(0.14, 0.08, 0.3, 0.94), Color("8a7ab8"), false)
+	_text(Vector2(1270, 244), "발자취", 34, Color("ffd766"))
+	var rows := [
+		["본 이야기", "%d / %d" % [known_n, scenes.size()]],
+		["막아 낸 스테이지", "%d / %d" % [cleared, Stages.ORDER.size()]],
+		["가장 높은 레벨", "Lv.%d" % top_lv],
+		["영지 강화", "%d / %d 단계" % [built, Domain.LIST.size() * Domain.MAX_LV]],
+		["가진 장비", "%d 개" % Save.data["items"].size()],
+		["금화", "%d" % int(Save.data["gold"])],
+	]
+	for i in range(rows.size()):
+		_text(Vector2(1270, 304 + i * 54), rows[i][0], 28, Color(0.86, 0.84, 0.96))
+		_text(Vector2(1240, 304 + i * 54), rows[i][1], 30, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 570.0)
+	_text(Vector2(80, 1050), "↑ ↓  선택      Enter  다시 보기      Esc  저택", 28, Color.WHITE)
+
+
 func _draw_domain() -> void:
 	_text(Vector2(80, 100), "영지", 64, Color("ffd766"))
 	_text(Vector2(80, 150), "전투에서 번 금화로 성문과 방어 시설을 강화합니다. 강화는 모든 스테이지에 적용됩니다.", 28, Color.WHITE)
@@ -425,7 +555,8 @@ func _draw_domain() -> void:
 
 
 func _draw_stages() -> void:
-	_text(Vector2(0, 120), "제 1 장", 72, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	var chap: String = Stages.ORDER[stage_sel].split("-")[0]
+	_text(Vector2(0, 120), "제 %s 장  %s" % [chap, Stages.CHAPTERS.get(chap, "")], 64, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	_text(Vector2(0, 176), "출전할 스테이지를 고르십시오   (%d / %d)" % [stage_sel + 1, Stages.ORDER.size()], 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	var n := Stages.ORDER.size()
 	stage_scroll = lerpf(stage_scroll, float(stage_sel), minf(1.0, get_process_delta_time() * 12.0))
