@@ -144,6 +144,11 @@ func _draw() -> void:
 				draw_rect(Rect2(x, p.y - th * 0.4, length, maxf(3.0, th * 0.8)), Color.WHITE)
 	for bo in bolts:  # 화살: 어두운 외곽선 + 밝은 심 (이펙트와 구분되게 단색)
 		var bp: Vector2 = bo["pos"].floor()
+		if bo.get("wave", false):  # 충격파: 땅을 타고 가는 세로 물결
+			draw_rect(Rect2(bp.x - 24.0, bp.y - 96.0, 48.0, 132.0), Color("2a1838"))
+			draw_rect(Rect2(bp.x - 18.0, bp.y - 90.0, 36.0, 126.0), Color("ff3fa4"))
+			draw_rect(Rect2(bp.x - 6.0, bp.y - 78.0, 12.0, 114.0), Color.WHITE)
+			continue
 		draw_rect(Rect2(bp.x - 21.0, bp.y - 6.0, 42.0, 12.0), Color("2a1838"))
 		draw_rect(Rect2(bp.x - 18.0, bp.y - 3.0, 36.0, 6.0), Color("ff7ab8"))
 		draw_rect(Rect2(bp.x + bo["dir"] * 12.0 - 6.0, bp.y - 3.0, 12.0, 6.0), Color.WHITE)

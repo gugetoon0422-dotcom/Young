@@ -37,7 +37,7 @@ static func _roster_ok(r) -> bool:
 	if r["party"].size() != 3:
 		return false
 	for k in all:
-		if not Chars.LIST.has(k) or all.count(k) != 1:
+		if not Chars.LIST.has(k) or all.count(k) != 1 or not Chars.joined(k):
 			return false
 	return true
 

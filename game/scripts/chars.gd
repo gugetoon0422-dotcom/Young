@@ -1,6 +1,7 @@
 class_name Chars
 ## 캐릭터 데이터. 인물은 스토리 스레드의 확정 내용(docs/story/characters.md)을 따른다.
 ##   name   화면에 보이는 이름,  full 정식 이름,  role 어울리는 자리(control 조종 / buff 버프 / auto 오토),  note 한 줄 소개
+##   join   그 스테이지를 막아야 합류한다(없으면 처음부터 함께한다). 스토리의 합류 시점을 따른다
 ##   atk    공격력 배율,  tempo 동작 길이 배율(클수록 느리고 묵직함),  reach 공격 범위 배율
 ##   main/sub 이펙트 주색·보조색
 ##   buff   버프 출전 시 팀 전체에 주는 효과:
@@ -23,13 +24,13 @@ const LIST := {
 	"bella": {"name": "벨라", "full": "벨라", "role": "buff", "note": "왕가의 서출, 나비 봉인의 수장", "hp": 95.0, "speed": 600.0, "atk": 0.95, "tempo": 0.9, "reach": 0.9, "main": "b06cff", "sub": "ff7ad0",
 		"skills": ["pierce", "flurry"], "skill_names": ["나비 찌르기", "환영 난무"], "ult": "ult_flurry", "ult_name": "나비의 봉인", "ult_sub": "蝶封", "face": [550, 169, 118],
 		"buff": {"vuln": 0.15}, "buff_text": "약점 간파: 적이 받는 피해 +15%"},
-	"lia": {"name": "리아", "full": "리아", "role": "control", "note": "대마탑의 천재 마법사", "hp": 80.0, "speed": 540.0, "atk": 1.05, "tempo": 1.0, "reach": 1.35, "main": "ffd95a", "sub": "8a6cff",
+	"lia": {"name": "리아", "full": "리아", "role": "control", "note": "대마탑의 천재 마법사", "join": "1-5", "hp": 80.0, "speed": 540.0, "atk": 1.05, "tempo": 1.0, "reach": 1.35, "main": "ffd95a", "sub": "8a6cff",
 		"skills": ["pillars", "nova"], "skill_names": ["빛의 탄환", "떠오르는 마법진"], "ult": "ult_pillars", "ult_name": "빛의 방정식", "ult_sub": "光方程式", "face": [517, 169, 118],
 		"buff": {"cd": 0.2}, "buff_text": "스킬 대기 -20%"},
 	"arcia": {"name": "아르시아", "full": "아르시아", "role": "auto", "note": "원정대를 이끄는 용족", "hp": 130.0, "speed": 555.0, "atk": 1.4, "tempo": 1.1, "reach": 1.25, "main": "ff5a4a", "sub": "ffc04a",
 		"skills": ["nova", "pierce"], "skill_names": ["용의 부채", "화염 돌파"], "ult": "ult_rain", "ult_name": "용의 숨결", "ult_sub": "龍息", "face": [501, 200, 120],
 		"buff": {"atk": 0.15}, "buff_text": "공격력 +15%"},
-	"rosetta": {"name": "로제타", "full": "로제타", "role": "auto", "note": "늑대 수인 용병", "hp": 125.0, "speed": 660.0, "atk": 1.15, "tempo": 0.85, "reach": 0.9, "main": "c8d0e0", "sub": "ffb040",
+	"rosetta": {"name": "로제타", "full": "로제타", "role": "auto", "note": "늑대 수인 용병", "join": "1-5", "hp": 125.0, "speed": 660.0, "atk": 1.15, "tempo": 0.85, "reach": 0.9, "main": "c8d0e0", "sub": "ffb040",
 		"skills": ["pierce", "flurry"], "skill_names": ["늑대 돌진", "발톱 연타"], "ult": "ult_flurry", "ult_name": "달 사냥", "ult_sub": "月狩", "face": [504, 169, 118],
 		"buff": {"tag": 0.3}, "buff_text": "교대 대기 -30%"},
 }
@@ -37,4 +38,24 @@ const LIST := {
 const ROLE_NAMES := {"control": "조종형", "buff": "버프형", "auto": "오토형"}
 
 ## 전투 명단 5명: 조종 3 + 버프 1 + 오토 1. (편성 화면이 생기기 전의 기본값)
-const DEFAULT_ROSTER := {"party": ["adel", "karin", "lia"], "buff": "elli", "auto": "rosetta"}
+const DEFAULT_ROSTER := {"party": ["adel", "karin", "bella"], "buff": "elli", "auto": "arcia"}
+
+
+## 그 귀족이 지금 함께하고 있는지
+static func joined(key: String) -> bool:
+	var need: String = LIST[key].get("join", "")
+	return need == "" or Save.is_cleared(need)
+
+
+## 지금 함께하는 귀족들의 키
+static func keys() -> Array:
+	return LIST.keys().filter(func(k: String) -> bool: return joined(k))
+
+
+## 그 스테이지를 막으면 새로 합류하는 귀족들의 이름
+static func joining_at(stage_id: String) -> Array:
+	var out: Array = []
+	for k in LIST.keys():
+		if LIST[k].get("join", "") == stage_id:
+			out.append(LIST[k]["name"])
+	return out

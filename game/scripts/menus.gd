@@ -86,7 +86,7 @@ func key(code: int) -> void:
 			elif back:
 				open("title")
 		"nobles":
-			var keys: Array = Chars.LIST.keys()
+			var keys: Array = Chars.keys()
 			if left:
 				noble_i = (noble_i + keys.size() - 1) % keys.size()
 			elif right:
@@ -106,7 +106,7 @@ func key(code: int) -> void:
 			elif back:
 				open("mansion")
 		"equip":
-			var ekeys: Array = Chars.LIST.keys()
+			var ekeys: Array = Chars.keys()
 			var ek: String = ekeys[noble_i]
 			var slot: String = Equip.SLOTS[slot_i][0]
 			var list := Equip.owned(slot)
@@ -149,7 +149,7 @@ func key(code: int) -> void:
 				elif back or left:
 					in_list = false
 		"bond":
-			var bkeys: Array = Chars.LIST.keys()
+			var bkeys: Array = Chars.keys()
 			if up:
 				bond_i = (bond_i + bkeys.size() - 1) % bkeys.size()
 			elif down:
@@ -220,7 +220,7 @@ func key(code: int) -> void:
 
 ## 그 자리의 귀족을 다음 사람으로 바꾼다. 그 사람이 다른 자리에 있었다면 서로 자리를 맞바꾼다
 func _cycle(i: int, d: int) -> void:
-	var keys: Array = Chars.LIST.keys()
+	var keys: Array = Chars.keys()
 	var next: String = keys[(keys.find(slots[i]) + d + keys.size()) % keys.size()]
 	var j := slots.find(next)
 	if j >= 0:
@@ -314,7 +314,7 @@ func _draw_mansion() -> void:
 
 
 func _draw_nobles() -> void:
-	var keys: Array = Chars.LIST.keys()
+	var keys: Array = Chars.keys()
 	var k: String = keys[noble_i]
 	var c: Dictionary = Chars.LIST[k]
 	var d: Dictionary = Save.char_data(k)
@@ -374,7 +374,7 @@ func _equip_say(msg: String) -> void:
 
 
 func _draw_equip() -> void:
-	var keys: Array = Chars.LIST.keys()
+	var keys: Array = Chars.keys()
 	var k: String = keys[noble_i]
 	var c: Dictionary = Chars.LIST[k]
 	var b := Growth.bonus(k)
@@ -430,7 +430,7 @@ func _draw_equip() -> void:
 
 
 func _draw_bond() -> void:
-	var keys: Array = Chars.LIST.keys()
+	var keys: Array = Chars.keys()
 	bond_i = clampi(bond_i, 0, keys.size() - 1)
 	var k: String = keys[bond_i]
 	var c: Dictionary = Chars.LIST[k]
@@ -501,7 +501,7 @@ func _draw_record() -> void:
 		if Save.is_cleared(id):
 			cleared += 1
 	var top_lv := 1
-	for k in Chars.LIST.keys():
+	for k in Chars.keys():
 		top_lv = maxi(top_lv, int(Save.char_data(k)["lv"]))
 	var built := 0
 	for f in Domain.LIST:
@@ -555,7 +555,8 @@ func _draw_domain() -> void:
 
 
 func _draw_stages() -> void:
-	_text(Vector2(0, 120), "제 1 장", 72, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	var chap: String = Stages.ORDER[stage_sel].split("-")[0]
+	_text(Vector2(0, 120), "제 %s 장  %s" % [chap, Stages.CHAPTERS.get(chap, "")], 64, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	_text(Vector2(0, 176), "출전할 스테이지를 고르십시오   (%d / %d)" % [stage_sel + 1, Stages.ORDER.size()], 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	var n := Stages.ORDER.size()
 	stage_scroll = lerpf(stage_scroll, float(stage_sel), minf(1.0, get_process_delta_time() * 12.0))

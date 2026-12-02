@@ -90,6 +90,7 @@ static func grant(id: String, roster: Dictionary, first: bool) -> Dictionary:
 			ups.append("%s  Lv.%d" % [Chars.LIST[k]["name"], int(Save.char_data(k)["lv"])])
 	Save.data["gold"] = int(Save.data["gold"]) + gold
 	var got := Equip.drop(id, first)
+	var joiners: Array = Chars.joining_at(id) if first else []
 	var closer := Bond.after_battle(roster)
 	Save.save_file()
-	return {"exp": gained_exp, "gold": gold, "ups": ups, "first": first, "item": Equip.label(got) if not got.is_empty() else "", "bond": Bond.PER_BATTLE, "closer": closer}
+	return {"exp": gained_exp, "gold": gold, "ups": ups, "first": first, "item": Equip.label(got) if not got.is_empty() else "", "bond": Bond.PER_BATTLE, "closer": closer, "join": joiners}
