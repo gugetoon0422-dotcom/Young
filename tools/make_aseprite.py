@@ -2,6 +2,7 @@
 """캐릭터 부위 PNG 를 Aseprite 파일 하나로 묶는다.
 
     python3 tools/make_aseprite.py adel        # → game/art/adel/adel.aseprite
+    python3 tools/make_aseprite.py karin/960   # parts.json 이 있는 폴더 → game/art/karin/960/karin.aseprite
 
 파일 구성
   - 부위마다 레이어 하나. 레이어 이름 = 부위 이름(head, torso ...)
@@ -130,8 +131,72 @@ def sort_key(c):
     return (round(h * 12) % 12 if s > 0.12 else 99, l)
 
 
+def pack(sizes, width):
+    """부위를 줄 단위로 배치. 부위 사이 4도트."""
+    x, y, row_h, out = 4, 4, 0, {}
+    for name, (w, h) in sizes:
+        if x + w + 4 > width:
+            x, y, row_h = 4, y + row_h + 6, 0
+        out[name] = (x, y)
+        x += w + 6
+        row_h = max(row_h, h)
+    return out, y + row_h + 4
+
+
+def main_json(folder, key):
+    """parts.json 이 있는 폴더(960 부위)를 Aseprite 파일로."""
+    global CANVAS
+    import json
+    spec = json.load(open(os.path.join(folder, 'parts.json'), encoding='utf-8'))
+    parts = {n: Image.open(os.path.join(folder, n + '.png')).convert('RGBA') for n in spec['parts']}
+    names = sorted(parts, key=lambda n: -parts[n].height)
+    pos, used_h = pack([(n, parts[n].size) for n in names], 150)
+    # 조립 미리보기: parts.json 의 뼈, 모든 관절 0도
+    b = spec['bones']; at = {}
+
+    def where(n):
+        if n not in at:
+            par, (x, y), _ = b[n]
+            px, py = where(par) if par else (0.0, 0.0)
+            at[n] = (px + x, py + y)
+        return at[n]
+    height = spec.get('standing_height', 120)
+    CANVAS = (150 + 80, max(used_h, height + 16))
+    ground, cx = CANVAS[1] - 4, 150 + 40
+    pre = Image.new('RGBA', CANVAS, (0, 0, 0, 0))
+    for bone, part, k in spec['draw_order']:
+        p = parts[part]
+        if k < 1:
+            r, g, bl, a = p.split()
+            p = Image.merge('RGBA', [c.point(lambda v: int(v * k)) for c in (r, g, bl)] + [a])
+        x, y = where(bone); pvx, pvy = spec['parts'][part]['pivot']
+        pre.alpha_composite(p, (int(round(cx + x - pvx)), int(round(ground + y - pvy))))
+    colours = set()
+    for im in parts.values():
+        colours |= {c[:3] for _, c in im.getcolors(im.width * im.height) if c[3] == 255}
+    chunks = [colour_profile_chunk(), palette_chunk(sorted(colours, key=sort_key))]
+    chunks.append(layer_chunk('조립 미리보기 (참고, 내보내지 않음)', 1 | 64))
+    chunks.append(user_data_chunk('parts.json 의 뼈로 똑바로 선 자세를 조립한 모습.'))
+    for n in names:
+        chunks.append(layer_chunk(n, 1 | 2))
+    chunks.append(cel_chunk(0, 0, 0, pre))
+    for i, n in enumerate(names, 1):
+        chunks.append(cel_chunk(i, pos[n][0], pos[n][1], parts[n]))
+    for n in names:
+        (x, y), im = pos[n], parts[n]
+        jx, jy = spec['parts'][n]['pivot']
+        chunks.append(slice_chunk(n, x, y, im.width, im.height, int(jx), int(jy)))
+        chunks.append(user_data_chunk(f'{n}.png  {im.width}×{im.height}  관절 ({jx:g}, {jy:g})'))
+    out = os.path.join(folder, key + '.aseprite')
+    write_aseprite(out, chunks)
+    print(f'{os.path.relpath(out, ROOT)}: 부위 {len(names)}개, {len(colours)}색, 캔버스 {CANVAS[0]}×{CANVAS[1]}')
+
+
 def main():
     key = sys.argv[1] if len(sys.argv) > 1 else 'adel'
+    folder = os.path.join(ART, key)
+    if os.path.exists(os.path.join(folder, 'parts.json')):
+        return main_json(folder, key.split('/')[0])
     folder = os.path.join(ART, key)
     bones, sprites = rig_numbers()
     pivots = {f: (x, y) for _, f, x, y, _ in sprites}

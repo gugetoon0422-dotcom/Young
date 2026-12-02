@@ -104,6 +104,46 @@ def check_character(key, sizes, rig):
     return len(colours)
 
 
+def check_960(key):
+    """game/art/<키>/960/ — 960×540 전환용 새 부위 (parts.json 의 크기·관절·뼈로 검사)."""
+    import json
+    folder = os.path.join(ART, key, '960')
+    spec = json.load(open(os.path.join(folder, 'parts.json'), encoding='utf-8'))
+    colours = set()
+    for part, ps in spec['parts'].items():
+        path = os.path.join(folder, part + '.png')
+        if not os.path.exists(path):
+            err(f'{key}/960/{part}.png 가 없음')
+            continue
+        im = Image.open(path)
+        if im.mode != 'RGBA':
+            err(f'{key}/960/{part}.png: RGBA 가 아님 ({im.mode})')
+            im = im.convert('RGBA')
+        hist = im.getchannel('A').histogram()
+        if any(hist[1:255]):
+            err(f'{key}/960/{part}.png: 반투명 픽셀 — 0 또는 255 만 허용')
+        if list(im.size) != list(ps['size']):
+            err(f'{key}/960/{part}.png: 크기 {im.size[0]}×{im.size[1]}, parts.json {ps["size"][0]}×{ps["size"][1]}')
+        colours |= {c[:3] for _, c in im.getcolors(im.width * im.height) if c[3] == 255}
+    if len(colours) > MAX_COLOURS:
+        warn(f'{key}/960: {len(colours)}색 사용 — {MAX_COLOURS}색 이내')
+    b = spec['bones']
+    head = Image.open(os.path.join(folder, 'head.png')).convert('RGBA').getchannel('A')
+    top = next(y for y in range(head.height) if any(head.getpixel((x, y)) for x in range(head.width)))
+    neck_y = b['pelvis'][1][1] + b['torso'][1][1] + b['head'][1][1]
+    height = round(-neck_y + spec['parts']['head']['pivot'][1] - top)
+    ll = spec['parts']['leg_lower']
+    feet = b['pelvis'][1][1] + b['lfu'][1][1] + b['lfl'][1][1] + (ll['size'][1] - ll['pivot'][1])
+    lo, hi = HEIGHT_RANGE
+    msg = f'{key}/960: 똑바로 선 키 {height}도트, 발끝 {feet:+g}도트'
+    if not lo <= height <= hi:
+        err(f'{msg} — 규격 {lo}~{hi}도트')
+    elif abs(feet) > 1:
+        err(f'{msg} — 발이 지면(0)에서 떨어져 있음')
+    else:
+        print(f'  ok  {msg}, {len(colours)}색')
+
+
 UI_SCRIPTS = {'hud.gd'}  # 고해상도로 얹는 UI 층. 규칙 8의 예외라 검사하지 않는다
 
 
@@ -143,6 +183,8 @@ def main():
             continue
         n = check_character(k, sizes, rig)
         print(f'  --  {k}: {n}색')
+        if os.path.exists(os.path.join(ART, k, '960', 'parts.json')):
+            check_960(k)
     check_engine()
     for w in warnings:
         print('  경고', w)

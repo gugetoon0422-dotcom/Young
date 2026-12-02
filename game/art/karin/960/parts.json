@@ -1,0 +1,330 @@
+{
+ "resolution": [
+  960,
+  540
+ ],
+ "standing_height": 118,
+ "note": "카린 전투 부위 (960×540, 4등신). 단위 도트. pivot=그림 안의 관절 위치, bones=부모 기준 위치(모든 관절 0도일 때). 뼈 종류: up 위로 선 뼈 / down 아래로 늘어진 뼈 / chain 흔들리는 사슬.",
+ "parts": {
+  "head": {
+   "size": [
+    30,
+    36
+   ],
+   "pivot": [
+    15,
+    33
+   ]
+  },
+  "torso": {
+   "size": [
+    22,
+    32
+   ],
+   "pivot": [
+    10,
+    28
+   ]
+  },
+  "arm_upper": {
+   "size": [
+    14,
+    25
+   ],
+   "pivot": [
+    6,
+    7
+   ]
+  },
+  "arm_lower": {
+   "size": [
+    12,
+    22
+   ],
+   "pivot": [
+    5,
+    2
+   ]
+  },
+  "skirt": {
+   "size": [
+    28,
+    20
+   ],
+   "pivot": [
+    13,
+    15
+   ]
+  },
+  "leg_upper": {
+   "size": [
+    11,
+    23
+   ],
+   "pivot": [
+    5,
+    1
+   ]
+  },
+  "leg_lower": {
+   "size": [
+    14,
+    31
+   ],
+   "pivot": [
+    4,
+    2
+   ]
+  },
+  "drape": {
+   "size": [
+    52,
+    54
+   ],
+   "pivot": [
+    29,
+    1
+   ]
+  },
+  "hair_seg": {
+   "size": [
+    10,
+    14
+   ],
+   "pivot": [
+    5,
+    0
+   ]
+  },
+  "weapon": {
+   "size": [
+    11,
+    56
+   ],
+   "pivot": [
+    5,
+    6
+   ]
+  }
+ },
+ "bones": {
+  "pelvis": [
+   "",
+   [
+    0,
+    -49
+   ],
+   "root"
+  ],
+  "skirt": [
+   "pelvis",
+   [
+    0,
+    0
+   ],
+   "chain"
+  ],
+  "drape": [
+   "pelvis",
+   [
+    0,
+    -3.5
+   ],
+   "chain"
+  ],
+  "torso": [
+   "pelvis",
+   [
+    1.5,
+    -12
+   ],
+   "up"
+  ],
+  "head": [
+   "torso",
+   [
+    -1,
+    -24
+   ],
+   "up"
+  ],
+  "hair1": [
+   "head",
+   [
+    -11,
+    -8
+   ],
+   "chain"
+  ],
+  "hair2": [
+   "hair1",
+   [
+    0,
+    11
+   ],
+   "chain"
+  ],
+  "hair3": [
+   "hair2",
+   [
+    0,
+    11
+   ],
+   "chain"
+  ],
+  "afu": [
+   "torso",
+   [
+    8,
+    -18
+   ],
+   "down"
+  ],
+  "afl": [
+   "afu",
+   [
+    0,
+    14
+   ],
+   "down"
+  ],
+  "wp": [
+   "afl",
+   [
+    0,
+    17
+   ],
+   "down"
+  ],
+  "abu": [
+   "torso",
+   [
+    -12,
+    -18
+   ],
+   "down"
+  ],
+  "abl": [
+   "abu",
+   [
+    0,
+    14
+   ],
+   "down"
+  ],
+  "lfu": [
+   "pelvis",
+   [
+    5.5,
+    0
+   ],
+   "down"
+  ],
+  "lfl": [
+   "lfu",
+   [
+    0,
+    20
+   ],
+   "down"
+  ],
+  "lbu": [
+   "pelvis",
+   [
+    -5.5,
+    0
+   ],
+   "down"
+  ],
+  "lbl": [
+   "lbu",
+   [
+    0,
+    20
+   ],
+   "down"
+  ]
+ },
+ "draw_order": [
+  [
+   "hair1",
+   "hair_seg",
+   0.86
+  ],
+  [
+   "hair2",
+   "hair_seg",
+   0.86
+  ],
+  [
+   "hair3",
+   "hair_seg",
+   0.86
+  ],
+  [
+   "drape",
+   "drape",
+   1.0
+  ],
+  [
+   "abu",
+   "arm_upper",
+   0.8
+  ],
+  [
+   "abl",
+   "arm_lower",
+   0.8
+  ],
+  [
+   "lbu",
+   "leg_upper",
+   0.8
+  ],
+  [
+   "lbl",
+   "leg_lower",
+   0.8
+  ],
+  [
+   "lfu",
+   "leg_upper",
+   1.0
+  ],
+  [
+   "lfl",
+   "leg_lower",
+   1.0
+  ],
+  [
+   "skirt",
+   "skirt",
+   1.0
+  ],
+  [
+   "torso",
+   "torso",
+   1.0
+  ],
+  [
+   "head",
+   "head",
+   1.0
+  ],
+  [
+   "wp",
+   "weapon",
+   1.0
+  ],
+  [
+   "afu",
+   "arm_upper",
+   1.0
+  ],
+  [
+   "afl",
+   "arm_lower",
+   1.0
+  ]
+ ]
+}
