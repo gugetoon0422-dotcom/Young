@@ -34,6 +34,9 @@ var hover := 0.8
 var ground_y := 290.0
 var pose_acc := 0.0
 var target: Dictionary = Anims.pose("idle")
+var max_hp := 100.0
+var hp := 100.0
+var inv := 0.0
 
 
 func _ready() -> void:
@@ -44,6 +47,29 @@ func _ready() -> void:
 	rig = NobleRig.new()
 	add_child(rig)
 	mirror.sway = rig.sway
+
+
+func alive() -> bool:
+	return state != "down"
+
+
+## 피격. 대시 중이거나 무적 시간이면 맞지 않는다
+func hurt(dmg: float, dir: float) -> void:
+	if inv > 0.0 or state == "down" or state == "dash":
+		return
+	hp -= dmg
+	inv = 0.7
+	state = "hurt"
+	st = 0.3
+	vel = Vector2(dir * 150.0, -130.0)
+	ground = false
+	pose_acc = POSE_STEP
+	world.player_hurt(self, dmg)
+	if hp <= 0.0:
+		hp = 0.0
+		state = "down"
+		st = 3.0
+		inv = 0.0
 
 
 func start_move(name: String, ci: int) -> void:
@@ -68,10 +94,27 @@ func tick(delta: float) -> void:
 	skill_cd -= delta
 	buf -= delta
 	land_t -= delta
+	inv -= delta
 	var dir := (1.0 if inp.down("right") else 0.0) - (1.0 if inp.down("left") else 0.0)
 	var chest := global_position + Vector2(facing * 6.0, -44.0)
 
-	if state == "dash":
+	if state == "hurt":
+		st -= delta
+		target = Anims.pose("hurt")
+		if st <= 0.0:
+			state = "idle"
+	elif state == "down":
+		st -= delta
+		vel.x *= 0.9
+		target = Anims.pose("down")
+		if st <= 0.0:  # 성문 앞에서 다시 일어선다
+			state = "idle"
+			hp = max_hp * 0.6
+			inv = 2.0
+			position = Vector2(world.GATE_X + 60.0, ground_y)
+			vel = Vector2.ZERO
+			world.fx.ring(position + Vector2(0, -40), 60.0, false)
+	elif state == "dash":
 		st -= delta
 		vel.y = 0.0
 		ghost_t -= delta
@@ -207,7 +250,7 @@ func tick(delta: float) -> void:
 		hover = 0.8
 	else:
 		ground = false
-	position.x = clampf(position.x, 30.0, world.WORLD_W - 30.0)
+	position.x = clampf(position.x, world.GATE_X + 24.0, world.WORLD_W - 30.0)
 
 	# 몸의 자세는 끊어서, 천의 흔들림은 매 프레임 갱신한다
 	pose_acc += delta
@@ -222,6 +265,7 @@ func tick(delta: float) -> void:
 	mirror.apply()
 	mirror.position.y = (ground_y - position.y) * 2.0 + 2.0
 	mirror.visible = position.y > ground_y - 60.0
+	rig.visible = not (inv > 0.0 and state != "hurt" and int(t * 20.0) % 2 == 0)  # 무적 시간에는 깜빡인다
 
 
 func _run_pose(ph: float) -> Dictionary:

@@ -1,13 +1,12 @@
 extends Node2D
-## 전투 캐릭터 시험 장면.
+## 전투 장면. 스테이지 1-1 (3웨이브) 을 처음부터 끝까지 한 판 돌린다.
 ## 전투 화면은 640×360 도트로 그려 정수 배율(1080p 에서 3배)로 키우고, 글자 같은 UI 는 그 위에 고해상도로 얹는다.
 ## 조작: A/D 이동, Space 점프(2단), J 공격(4연타), W+J 띄우기, K 스킬, Shift 대시
-## 실행 옵션(-- 뒤에): --demo 자동 시연, --sheet 자세 모음, --shot=<파일> --shot-frame=<n> 화면 저장 후 종료
+## 실행 옵션(-- 뒤에): --auto 자동 플레이(검증용), --sheet 자세 모음, --shot=<파일> --shot-frame=<n> 화면 저장 후 종료
 
 var world: World
 var font: Font
 var hud: CanvasLayer
-var combo_label: Label
 var args := {}
 var frames := 0
 
@@ -32,19 +31,16 @@ func _ready() -> void:
 
 	hud = CanvasLayer.new()
 	add_child(hud)
-	if not args.has("sheet"):
-		var help := _label("전투 캐릭터 시험  —  4등신 도트, 부위별 그림 + 뼈대 + 이펙트\nA/D 이동   Space 점프   J 공격   W+J 띄우기   K 스킬   Shift 대시", 28, Color.WHITE)
-		help.position = Vector2(36, 26)
-		hud.add_child(help)
-		combo_label = _label("", 96, Color("ffe45c"))
-		combo_label.position = Vector2(1520, 220)
-		hud.add_child(combo_label)
-
 	world = World.new()
 	world.main = self
 	world.args = args
 	vp.add_child(world)
 	world.setup()
+	if not args.has("sheet"):
+		var h := Hud.new()
+		h.world = world
+		h.font = font
+		hud.add_child(h)
 
 
 func _process(_delta: float) -> void:
@@ -65,10 +61,6 @@ func _label(text: String, size: int, color: Color) -> Label:
 	l.label_settings = s
 	l.text = text
 	return l
-
-
-func set_combo(n: int) -> void:
-	combo_label.text = "%d HIT" % n if n >= 2 else ""
 
 
 func label_at(pos: Vector2, text: String) -> void:
