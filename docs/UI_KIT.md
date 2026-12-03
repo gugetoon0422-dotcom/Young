@@ -41,12 +41,12 @@
 
 이 세 부품은 두 벌이 있다. 고르기 전까지 `kit/` 에는 내지 않는다(`tools/ui_kit.py` 의 `HOLD`).
 
-- A안: 개발 스레드가 만든 것 — `game/art/ui/kit/raw/` (지금 대화 화면이 쓰는 것)
+- A안: 개발 스레드가 만든 것 — `game/art/ui/kit/raw/`. 대화창은 장식을 줄여 다시 그린 `dialog_frame_v2.png` 를 지금 대화 화면이 쓴다.
 - B안: 일러스트 스레드가 나머지 7개와 한 세션에서 만든 것 — `assets/src/ui/kit_b/`
 
 ![대화창 A안과 B안](img/ui_kit_dialog_AB.jpg)
 
-고르면 그 그림을 `raw/` 에 두고 `HOLD` 에서 빼고 `python3 tools/ui_kit.py` 를 돌린다.
+고르면 그 그림을 `raw/<이름>.png` 이름으로 두고 `HOLD` 에서 빼고 `python3 tools/ui_kit.py` 를 돌린다(`dialog_frame_v2` 를 고르면 `dialog_frame.png` 로 바꿔 둔다).
 다듬은 대화창은 9분할 바탕 + 위·아래 장식 조각이 되고, 안쪽 짙은 판은 한 가지 색, 불투명도 88% 로 고르게 맞춘다.
 
 ## 늘려 본 시험
