@@ -64,7 +64,7 @@ def plain_runs(a, axis):
     for f in (0.3, 0.38, 0.46, 0.54, 0.62, 0.7):   # 기준 줄이 장식에 걸리지 않은 경우를 고른다
         ref = small[:, int(sw * f)]
         d = np.abs(small - ref[:, None, :]).mean(axis=(0, 2))
-        plain = d < 6.0
+        plain = d < float(np.clip(np.median(d) * 3.0, 1.5, 6.0))   # 가는 선만 있는 틀은 문턱을 낮춘다
         runs, s = [], None
         for x in range(sw):
             if plain[x] and s is None:
