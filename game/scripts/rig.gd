@@ -187,6 +187,16 @@ func apply() -> void:
 		if name != "" and all_parts.has(name):
 			frame_pick = name
 			break
+	# 통짜 그림 동작: parts.json 의 "frame_anims" 에 지금 동작 이름이 있으면, 흐른 시간에 맞는 장을 보여 준다(자세의 "frame" 보다 우선).
+	#   {"g1": {"keys": [[시각(초), 그림 이름], ...], "loop": 되풀이 길이(초, 0 이면 마지막 장에서 멈춤)}}
+	var fa: Dictionary = load_def(key).get("frame_anims", {})
+	if anim_name != "" and fa.has(anim_name):
+		var keys: Array = fa[anim_name]["keys"]
+		var loop: float = fa[anim_name].get("loop", 0.0)
+		var at: float = fmod(anim_t, loop) if loop > 0.0 else anim_t
+		for k in keys:
+			if at >= k[0] and all_parts.has(k[1]):
+				frame_pick = k[1]
 	full.visible = frame_pick != ""
 	if frame_pick != "":
 		if full_name != frame_pick:
