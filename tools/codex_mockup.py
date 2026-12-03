@@ -3,12 +3,14 @@
     python3 tools/codex_mockup.py
 
 만드는 것
-  - docs/img/codex_mockup_karin.png : 도감 화면 시안 (1920×1080). 깃발 띠(소속 나라 색 + 문장) → 캐릭터 → 이름, 오른쪽 능력치 창.
+  - docs/img/codex_mockup_karin.png : 처음 구성의 도감 시안(1920×1080, 지금은 안 씀. 지금 화면은 docs/img/codex_screen.jpg). 깃발 띠(소속 나라 색 + 문장) → 캐릭터 → 이름, 오른쪽 능력치 창.
   - docs/img/nation_banners.png     : 다섯 나라 깃발 띠 시안
-  - game/art/ui/nations/<나라>.png   : 나라 문장 (흰색, 투명 배경 256×256. 게임에서 색을 입혀 쓴다)
-  - game/art/ui/nations.json        : 나라 이름과 띠 색(위·아래)·문장 색
+  - game/art/ui/nations/<나라>.png   : 나라 문장 (디렉터가 준 그림 assets/src/nations/ 을 512×512 로. 색을 입히지 않고 그대로 쓴다)
+  - game/art/ui/nations.json        : 나라 이름과 띠 색(위·아래)·글자 색
+  - game/art/ui/banners/<나라>.png   : 도감 깃발 띠 완성 그림 310×1080 (천 질감 + 금줄·금술 + 천에 스며든 문장 + 나라 이름).
+                                      나라가 없는 인물은 none.png (무늬 없는 회색 띠)
 
-나라 색과 문장은 제안안이다(디렉터가 화면 배치는 확정, 나라 색·문장은 따로 정하지 않음).
+나라 문장은 디렉터가 준 그림(2026-12-03)이고, 띠 색은 그 문장의 바탕색에 맞췄다.
 도감 화면은 UI 라서 도트 규칙(1장)의 예외다(9번). 부드러운 가장자리를 쓴다.
 """
 import math, sys
@@ -21,63 +23,19 @@ W, H = 1920, 1080
 F = lambda n, s: ImageFont.truetype(R + 'game/fonts/' + n, s)
 SERIF, BOLD, REG = 'NanumMyeongjoBold.ttf', 'NexonLv1Gothic-Bold.otf', 'NexonLv1Gothic-Regular.otf'
 
-NATIONS = {  # 제안안 (디렉터 확정 전)
-    'hartwal': dict(name='하르트발 왕국', en='HARTWAL', c1=(122, 20, 34), c2=(196, 44, 60), em=(236, 226, 214)),
-    'lumiere': dict(name='루미에르 왕국', en='LUMIERE', c1=(24, 44, 104), c2=(58, 98, 178), em=(240, 206, 120)),
-    'silvanen': dict(name='실바넨 왕국', en='SILVANEN', c1=(24, 62, 40), c2=(62, 120, 76), em=(220, 232, 214)),
-    'kazarin': dict(name='카자린 왕국', en='KAZARIN', c1=(128, 64, 22), c2=(204, 118, 48), em=(250, 236, 206)),
-    'yeti': dict(name='설인 부족 연합', en='FROST TRIBES', c1=(54, 70, 88), c2=(118, 142, 166), em=(240, 246, 252)),
+NATIONS = {  # 띠 색은 디렉터가 준 문장(assets/src/nations/)의 바탕색에 맞춘다
+    'hartwal': dict(name='하르트발 왕국', en='HARTWAL', c1=(92, 14, 22), c2=(176, 36, 50), em=(236, 214, 170)),
+    'lumiere': dict(name='루미에르 왕국', en='LUMIERE', c1=(20, 44, 104), c2=(52, 92, 176), em=(240, 214, 140)),
+    'silvanen': dict(name='실바넨 왕국', en='SILVANEN', c1=(10, 44, 20), c2=(40, 100, 56), em=(236, 228, 200)),
+    'kazarin': dict(name='카자린 왕국', en='KAZARIN', c1=(120, 36, 8), c2=(196, 96, 40), em=(250, 232, 196)),
+    'yeti': dict(name='설인 부족 연합', en='FROST TRIBES', c1=(34, 50, 78), c2=(96, 124, 156), em=(232, 240, 250)),
 }
 
 
-def emblem(d, key, cx, cy, r, col):
-    """나라 문장 (간단한 도형 시안)."""
-    w = max(2, r // 14)
-    if key == 'hartwal':      # "굳센 성벽": 방패 안의 성벽과 그 앞에 선 검
-        sh = [(cx - r * .78, cy - r * .72), (cx + r * .78, cy - r * .72), (cx + r * .78, cy + r * .05),
-              (cx, cy + r * .98), (cx - r * .78, cy + r * .05)]
-        d.polygon(sh, outline=col, width=w)
-        wy = cy + r * .05
-        d.rectangle((cx - r * .58, wy - r * .18, cx + r * .58, wy + r * .1), fill=col)
-        for i in range(4):
-            x0 = cx - r * .58 + i * r * .33
-            d.rectangle((x0, wy - r * .34, x0 + r * .18, wy - r * .18), fill=col)
-        d.line((cx, cy - r * 1.05, cx, cy + r * .7), fill=col, width=w * 2)
-        d.line((cx - r * .3, cy - r * .55, cx + r * .3, cy - r * .55), fill=col, width=w * 2)
-        d.ellipse((cx - w * 2.2, cy - r * 1.18, cx + w * 2.2, cy - r * .98), fill=col)
-    elif key == 'lumiere':    # 빛살 문장
-        for i in range(16):
-            a = i * math.pi / 8
-            l = r * (1.0 if i % 2 == 0 else .7)
-            d.polygon([(cx + math.cos(a) * l, cy + math.sin(a) * l), (cx + math.cos(a + .14) * r * .35, cy + math.sin(a + .14) * r * .35),
-                       (cx + math.cos(a - .14) * r * .35, cy + math.sin(a - .14) * r * .35)], fill=col)
-        d.ellipse((cx - r * .32, cy - r * .32, cx + r * .32, cy + r * .32), outline=col, width=w)
-    elif key == 'silvanen':   # 숲과 활: 세운 활 앞의 큰 잎
-        d.arc((cx - r * 1.4, cy - r, cx - r * .1, cy + r), -70, 70, fill=col, width=w)
-        d.line((cx - r * .55, cy - r * .94, cx - r * .55, cy + r * .94), fill=col, width=max(1, w // 2))
-        pts = [(cx + r * .15 + math.sin(t) * r * .42, cy - math.cos(t) * r * .95) for t in np.linspace(0, math.pi, 24)]
-        pts += [(cx + r * .15 - math.sin(t) * r * .42, cy + math.cos(t) * r * .95) for t in np.linspace(0, math.pi, 24)]
-        d.polygon(pts, fill=col)
-        d.line((cx + r * .15, cy - r * .85, cx + r * .15, cy + r * .9), fill=(0, 0, 0, 0), width=max(1, w // 2))
-        for k in (-.4, 0, .4):
-            d.line((cx + r * .15, cy + r * k + r * .15, cx + r * .4, cy + r * k - r * .1), fill=(0, 0, 0, 0), width=max(1, w // 3))
-            d.line((cx + r * .15, cy + r * k + r * .15, cx - r * .1, cy + r * k - r * .1), fill=(0, 0, 0, 0), width=max(1, w // 3))
-    elif key == 'kazarin':    # 바람과 교역: 나침 바람꽃
-        for i in range(8):
-            a = i * math.pi / 4 - math.pi / 2
-            l = r * (1.0 if i % 2 == 0 else .55)
-            d.polygon([(cx + math.cos(a) * l, cy + math.sin(a) * l), (cx + math.cos(a + .4) * r * .2, cy + math.sin(a + .4) * r * .2),
-                       (cx + math.cos(a - .4) * r * .2, cy + math.sin(a - .4) * r * .2)], fill=col)
-        d.ellipse((cx - r * .78, cy - r * .78, cx + r * .78, cy + r * .78), outline=col, width=max(1, w // 2))
-    elif key == 'yeti':       # 서리 결정 + 뿔
-        for i in range(6):
-            a = i * math.pi / 3
-            x1, y1 = cx + math.cos(a) * r, cy + math.sin(a) * r
-            d.line((cx, cy, x1, y1), fill=col, width=w)
-            for t in (.55, .8):
-                bx, by = cx + math.cos(a) * r * t, cy + math.sin(a) * r * t
-                for s in (-1, 1):
-                    d.line((bx, by, bx + math.cos(a + s * .8) * r * .22, by + math.sin(a + s * .8) * r * .22), fill=col, width=max(1, w - 1))
+def emblem_img(key, size):
+    """디렉터가 준 나라 문장(게임용 512px)을 size 로."""
+    im = Image.open(R + 'game/art/ui/nations/' + key + '.png').convert('RGBA')
+    return im.resize((size, size), Image.LANCZOS)
 
 
 def background():
@@ -99,24 +57,101 @@ def frame(d):
         d.line((x + sx * 6, y + sy * 70, x + sx * 6, y + sy * 6, x + sx * 70, y + sy * 6), fill=gold, width=3)
 
 
+GOLD_D, GOLD, GOLD_L = np.array([96, 64, 22]), np.array([188, 146, 66]), np.array([244, 210, 134])
+BANNER_W, BANNER_H = 310, 1080
+
+
+def fabric(w, h):
+    """천 질감(assets/src/ui/fabric.webp, 디렉터가 준 천 사진)에서 주름 밝기와 올(직물 무늬) 밝기를 뽑는다. 둘 다 평균 1 근처.
+    주름이 세로에 가깝게 서도록 90° 돌려 쓴다."""
+    src = Image.open(R + 'assets/src/ui/fabric.webp').convert('L').rotate(90, expand=True)
+    sc = max(w / src.width, h / src.height)
+    src = src.resize((round(src.width * sc), round(src.height * sc)), Image.LANCZOS)
+    x0, y0 = (src.width - w) // 2, (src.height - h) // 2
+    src = src.crop((x0, y0, x0 + w, y0 + h))
+    a = np.asarray(src, np.float32)
+    low = np.asarray(src.filter(ImageFilter.GaussianBlur(22)), np.float32)
+    fold = np.clip((low / low.mean()) ** 0.85, 0.55, 1.28)
+    weave = np.clip(1 + (a - low) / 255 * 1.4, 0.7, 1.3)
+    return fold, weave
+
+
+def braid(n, along):
+    """꼰 금줄 한 가닥의 색: 폭 n, 길이 방향 좌표 along 에 따라 비스듬한 마디가 반복된다."""
+    i = np.arange(n)[None, :]
+    ph = ((along[:, None] + i * 1.2) % 7) / 7
+    t = np.where(ph < 0.5, ph * 2, 2 - ph * 2)                 # 0 → 1 → 0
+    col = GOLD_D[None, None] * (1 - t[..., None]) + GOLD_L[None, None] * t[..., None]
+    col[:, 0], col[:, -1] = GOLD_D * 0.8, GOLD_D * 0.8           # 양쪽 가장자리는 어둡게
+    return col
+
+
+def banner_image(key):
+    """도감 깃발 띠 한 장(310×1080): 천 질감 + 양옆 금줄 + 아래 V 자 끝단의 금술 + 천에 스며든 문장 + 나라 이름."""
+    w, h = BANNER_W, BANNER_H
+    n = NATIONS.get(key, dict(c1=(54, 52, 60), c2=(116, 112, 124), em=(228, 224, 232)))
+    fold, weave = fabric(w, h)
+    t = np.linspace(0, 1, h)[:, None, None]
+    base = np.array(n['c1'], np.float32) * (0.5 - t * 0.15) + np.array(n['c2'], np.float32) * (0.5 + t * 0.15)   # 아래로 갈수록 조금 밝게
+    base = np.broadcast_to(base * 0.86, (h, w, 3))                    # 받은 천 사진처럼 조금 깊은 색으로
+    rgb = base * fold[..., None] * weave[..., None]
+    alpha = np.full((h, w), 255.0)
+    # 문장: 머리 뒤로 일부 가리도록 크게, 천의 주름과 올이 그대로 비치게, 조금 투명하게
+    if key in NATIONS:
+        size, cy = 270, 262
+        e = np.asarray(emblem_img(key, size), np.float32)
+        ex, ey = (w - size) // 2, cy - size // 2
+        reg = (slice(ey, ey + size), slice(ex, ex + size))
+        ea = e[..., 3:4] / 255 * 0.78
+        tinted = (e[..., :3] * 0.82 + base[reg] * 0.18) * fold[reg][..., None] * weave[reg][..., None]
+        rgb[reg] = rgb[reg] * (1 - ea) + tinted * ea
+        # 나라 이름 (수놓은 듯 천 질감을 받는다)
+        sh = Image.new('L', (w, h), 0)
+        ImageDraw.Draw(sh).text((w // 2 + 1, 68), n['name'], font=F(SERIF, 27), fill=255, anchor='mm', stroke_width=3, stroke_fill=255)
+        sa = np.asarray(sh.filter(ImageFilter.GaussianBlur(3)), np.float32)[..., None] / 255 * 0.55
+        rgb = rgb * (1 - sa) + rgb * 0.35 * sa                          # 글자 뒤 그늘
+        layer = Image.new('L', (w, h), 0)
+        ImageDraw.Draw(layer).text((w // 2, 66), n['name'], font=F(SERIF, 27), fill=255, anchor='mm')
+        ta = np.asarray(layer, np.float32)[..., None] / 255 * 0.95
+        tc = np.array(n['em'], np.float32) * fold[..., None] * weave[..., None]
+        rgb = rgb * (1 - ta) + tc * ta
+    # 양옆 금줄 (폭 7)
+    ys = np.arange(h, dtype=np.float32)
+    bw = 7
+    rgb[:, :bw] = braid(bw, ys) * fold[:, :bw, None]
+    rgb[:, w - bw:] = braid(bw, ys)[:, ::-1] * fold[:, w - bw:, None]
+    # 아래 끝: V 자로 자르고 금줄 + 짧은 금술
+    xs = np.arange(w, dtype=np.float32)
+    edge = 992 + (1046 - 992) * (1 - np.abs(xs - w / 2) / (w / 2))          # 열마다 천이 끝나는 높이
+    yy = ys[:, None]
+    alpha[yy > edge[None, :]] = 0
+    band = (yy <= edge[None, :]) & (yy > edge[None, :] - 7)
+    along = xs + 0.0
+    bcol = braid(7, along)                                               # (w, 7, 3)
+    for x in range(w):
+        e0 = int(edge[x])
+        for k in range(7):
+            y = e0 - k
+            if 0 <= y < h:
+                rgb[y, x] = bcol[x, k] * fold[y, x]
+    rng = np.random.default_rng(7)
+    for x in range(1, w - 1, 3):                                         # 금술: 3px 마다 한 가닥
+        L = 10 + rng.integers(0, 5)
+        top = int(edge[x]) + 1
+        shade = 0.8 + 0.4 * ((x // 3) % 2)
+        for y in range(top, min(top + L, h)):
+            f = 1 - (y - top) / (L + 2) * 0.45
+            rgb[y, x] = GOLD * shade * f
+            alpha[y, x] = 255
+            if x + 1 < w:
+                rgb[y, x + 1] = GOLD_D * shade * f
+                alpha[y, x + 1] = 255
+    out = np.dstack([np.clip(rgb, 0, 255), alpha]).astype(np.uint8)
+    return Image.fromarray(out, 'RGBA')
+
+
 def banner(img, key, x0, x1):
-    n = NATIONS[key]
-    band = Image.new('RGBA', (x1 - x0, H))
-    a = np.zeros((H, x1 - x0, 4), np.float32)
-    t = np.linspace(0, 1, H)[:, None]
-    for c in range(3):
-        a[..., c] = n['c1'][c] * (1 - t) + n['c2'][c] * t
-    a[..., 3] = 255 * np.clip(1.15 - t * 0.55, 0, 1)          # 아래로 갈수록 살짝 옅게 (배경으로 스며듦)
-    band = Image.fromarray(a.astype(np.uint8))
-    d = ImageDraw.Draw(band)
-    em = n['em'] + (255,)
-    w = x1 - x0
-    d.line((14, 0, 14, H), fill=em[:3] + (90,), width=2)
-    d.line((w - 14, 0, w - 14, H), fill=em[:3] + (90,), width=2)
-    emblem(d, key, w // 2, 112, 52, em)
-    d.text((w // 2, 196), n['name'], font=F(SERIF, 26), fill=em, anchor='mm')
-    d.text((w // 2, 226), n['en'], font=F(BOLD, 14), fill=em[:3] + (190,), anchor='mm')
-    img.alpha_composite(band, (x0, 0))
+    img.alpha_composite(banner_image(key), (x0, 0))
 
 
 def bar(d, x, y, label, value, frac, col):
@@ -218,41 +253,43 @@ def mockup(OUT):
 
 
 def banners(OUT):
-    # 나라 깃발 띠 시안 모음
-    strip = Image.new('RGBA', (5 * 260 + 6 * 24, 420), (234, 229, 221, 255))
-    for i, k in enumerate(NATIONS):
-        b = Image.new('RGBA', (260, 420), (0, 0, 0, 0))
-        n = NATIONS[k]
-        a = np.zeros((420, 260, 4), np.uint8)
-        t = np.linspace(0, 1, 420)[:, None]
-        for c in range(3):
-            a[..., c] = (n['c1'][c] * (1 - t) + n['c2'][c] * t).astype(np.uint8)
-        a[..., 3] = 255
-        b = Image.fromarray(a)
-        bd = ImageDraw.Draw(b)
-        emblem(bd, k, 130, 150, 70, n['em'] + (255,))
-        bd.text((130, 270), n['name'], font=F(SERIF, 26), fill=n['em'] + (255,), anchor='mm')
-        bd.text((130, 304), n['en'], font=F(BOLD, 15), fill=n['em'] + (190,), anchor='mm')
-        strip.alpha_composite(b, (24 + i * 284, 0))
+    """다섯 나라 깃발 띠 모음 (위 520px 만)."""
+    keys = list(NATIONS)
+    strip = Image.new('RGBA', (len(keys) * (BANNER_W + 24) + 24, 560), (234, 229, 221, 255))
+    for i, k in enumerate(keys):
+        strip.alpha_composite(banner_image(k).crop((0, 0, BANNER_W, 560)), (24 + i * (BANNER_W + 24), 0))
     strip.convert('RGB').save(OUT)
 
 
+def export_banners():
+    out = R + 'game/art/ui/banners/'
+    os.makedirs(out, exist_ok=True)
+    for k in list(NATIONS) + ['none']:
+        banner_image(k).save(out + k + '.png')
+
+
 def export_emblems():
+    """assets/src/nations/<나라>.webp (디렉터 원본) → game/art/ui/nations/<나라>.png (512×512).
+    원본은 거의 불투명한 곳도 알파가 250 안팎이라, 240 이상은 255 로 올려 문장이 비쳐 보이지 않게 한다."""
     out = R + 'game/art/ui/nations/'
     os.makedirs(out, exist_ok=True)
     hexc = lambda c: '%02x%02x%02x' % c
     for k in NATIONS:
-        big = Image.new('RGBA', (1024, 1024), (0, 0, 0, 0))
-        emblem(ImageDraw.Draw(big), k, 512, 512, 400, (255, 255, 255, 255))
-        big.resize((256, 256), Image.LANCZOS).save(out + k + '.png')
+        im = Image.open(R + 'assets/src/nations/' + k + '.webp').convert('RGBA')
+        a = np.asarray(im).copy()
+        a[..., 3] = np.where(a[..., 3] >= 240, 255, a[..., 3])
+        a[a[..., 3] == 0] = 0
+        Image.fromarray(a).resize((512, 512), Image.LANCZOS).save(out + k + '.png')
     meta = {k: {'name': n['name'], 'en': n['en'], 'top': hexc(n['c1']), 'bottom': hexc(n['c2']), 'emblem': hexc(n['em'])}
             for k, n in NATIONS.items()}
-    meta['_note'] = '도감 화면의 깃발 띠 색(위→아래)과 문장 색. 제안안이며 디렉터가 바꿀 수 있다. tools/codex_mockup.py 로 만든다.'
+    meta['_note'] = ('도감 화면의 깃발 띠 색(위→아래)과 글자 색(emblem). 문장 그림은 nations/<나라>.png 로, 색이 다 들어 있으니 '
+                     '색을 입히지 말고 그대로 그린다. tools/codex_mockup.py 로 만든다.')
     json.dump(meta, open(R + 'game/art/ui/nations.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 
 
 if __name__ == '__main__':
+    export_emblems()
+    export_banners()
     mockup(R + 'docs/img/codex_mockup_karin.png')
     banners(R + 'docs/img/nation_banners.png')
-    export_emblems()
     print('docs/img/codex_mockup_karin.png, docs/img/nation_banners.png, game/art/ui/nations/*.png, game/art/ui/nations.json')

@@ -221,29 +221,43 @@ func _draw() -> void:
 	if not choices.is_empty():
 		Ui.shade(self, Rect2(0, 0, 1920, 1080), 0.45, 0.45)
 		Ui.text(self, Ui.title_font, Vector2(0, 250), "어떻게 하시겠습니까", 40, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
-		Ui.rule(self, Vector2(710, 278), 500.0, Ui.GOLD)
+		var dv := Ui.kit("divider_simple")
+		if dv != null:
+			draw_texture_rect(dv, Rect2(560, 262, 800, 50), false)
+		else:
+			Ui.rule(self, Vector2(710, 278), 500.0, Ui.GOLD)
 		for i in range(choices.size()):
 			var on := i == choice_i
 			var y := 330.0 + i * 104.0
 			Ui.ribbon(self, Rect2(470, y, 980, 76), on)
 			Ui.text(self, Ui.body_font, Vector2(470, y + 50), choices[i][0], 34, Ui.GOLD_HI if on else Ui.TEXT, HORIZONTAL_ALIGNMENT_CENTER, 980.0)
 	else:
-		Ui.plate(self, box)
+		var frame := Ui.kit("dialog_frame_v2")
+		if frame != null:  # 부품 그림(고풍스러운 바로크 틀)이 있으면 그것을 쓴다. 0.9배로 놓아 안쪽 판이 (148, 770)~(1771, 1056)
+			draw_texture_rect(frame, Rect2(38, 674, 1843, 461), false)
+		else:
+			Ui.plate(self, box)
 		if who != "":
 			var nm := _name(who)
-			var nw := maxf(280.0, Ui.title_font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x + 120.0)
-			Ui.ribbon(self, Rect2(190, 768, nw, 60))
-			Ui.text(self, Ui.title_font, Vector2(190, 811), nm, 38, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, nw)
+			var plate := Ui.kit("name_plate")
+			if plate != null:
+				draw_texture_rect(plate, Rect2(250, 668, 476, 119), false)
+				Ui.text(self, Ui.title_font, Vector2(250, 740), nm, 34, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, 476.0)
+			else:
+				var nw := maxf(280.0, Ui.title_font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x + 120.0)
+				Ui.ribbon(self, Rect2(190, 768, nw, 60))
+				Ui.text(self, Ui.title_font, Vector2(190, 811), nm, 38, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, nw)
 		var part := text.substr(0, int(shown))
-		draw_multiline_string(Ui.body_font, Vector2(214, 884 if who != "" else 872), part, HORIZONTAL_ALIGNMENT_LEFT, 1490.0, 36, 3, Ui.TEXT if who != "" else Ui.SUB)
+		var has_frame := frame != null
+		draw_multiline_string(Ui.body_font, Vector2(256 if has_frame else 214, 862 if has_frame else (884 if who != "" else 872)), part, HORIZONTAL_ALIGNMENT_LEFT, 1410.0 if has_frame else 1490.0, 36, 4, Ui.TEXT if who != "" else Ui.SUB)
 		if shown >= text.length():
-			Ui.diamond(self, Vector2(1716, 986 + sin(t * 5.0) * 4.0), 9.0, Ui.GOLD_HI)
+			Ui.diamond(self, Vector2(1680, 1004 + sin(t * 5.0) * 4.0), 9.0, Ui.GOLD_HI)
 	if toast_t > 0.0:
 		Ui.ribbon(self, Rect2(660, 86, 600, 56))
 		Ui.text(self, Ui.body_font, Vector2(660, 124), toast, 28, Color("ffb0cc"), HORIZONTAL_ALIGNMENT_CENTER, 600.0)
 	if skip_ask > 0.0:
 		Ui.text(self, Ui.body_font, Vector2(0, 60), "Esc 를 한 번 더 누르면 이 장면을 건너뜁니다", 28, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
-	Ui.text(self, Ui.body_font, Vector2(0, 1060), "Enter 다음      Ctrl 빨리 넘기기      B 지난 대사      Esc 건너뛰기", 22, Color(Ui.SUB, 0.8), HORIZONTAL_ALIGNMENT_RIGHT, 1770.0)
+	Ui.text(self, Ui.body_font, Vector2(0, 44), "Enter 다음      Ctrl 빨리 넘기기      B 지난 대사      Esc 건너뛰기", 20, Color(Ui.SUB, 0.75), HORIZONTAL_ALIGNMENT_RIGHT, 1880.0)
 	if show_history:
 		draw_rect(Rect2(0, 0, 1920, 1080), Color(Ui.BASE, 0.94))
 		Ui.text(self, Ui.title_font, Vector2(150, 110), "지난 대사", 54, Ui.GOLD_HI)

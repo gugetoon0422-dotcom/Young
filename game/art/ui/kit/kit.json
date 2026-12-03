@@ -1,0 +1,176 @@
+{
+ "panel_frame": {
+  "file": "panel_frame.png",
+  "size": [
+   464,
+   460
+  ],
+  "use": "창·능력치 창 테두리 (안쪽 투명)",
+  "margin": [
+   112,
+   118,
+   112,
+   118
+  ],
+  "stretch": "가로·세로",
+  "pieces": {
+   "top": {
+    "file": "panel_frame_top.png",
+    "size": [
+     111,
+     118
+    ]
+   },
+   "bottom": {
+    "file": "panel_frame_bottom.png",
+    "size": [
+     111,
+     118
+    ]
+   },
+   "left": {
+    "file": "panel_frame_left.png",
+    "size": [
+     112,
+     89
+    ]
+   },
+   "right": {
+    "file": "panel_frame_right.png",
+    "size": [
+     112,
+     89
+    ]
+   }
+  }
+ },
+ "dialog_frame": {
+  "file": "dialog_frame.png",
+  "size": [
+   908,
+   186
+  ],
+  "use": "대화창 (안쪽 짙은 판, 반투명)",
+  "margin": [
+   58,
+   32,
+   58,
+   32
+  ],
+  "stretch": "가로·세로",
+  "pieces": {
+   "bottom": {
+    "file": "dialog_frame_bottom.png",
+    "size": [
+     160,
+     32
+    ]
+   }
+  }
+ },
+ "title_plate": {
+  "file": "title_plate.png",
+  "size": [
+   423,
+   111
+  ],
+  "use": "화면 제목, 큰 이름판",
+  "margin": [
+   104,
+   0,
+   104,
+   0
+  ],
+  "stretch": "가로만 (높이는 그대로)",
+  "pieces": {
+   "center": {
+    "file": "title_plate_center.png",
+    "size": [
+     134,
+     111
+    ]
+   }
+  }
+ },
+ "button": {
+  "file": "button.png",
+  "size": [
+   417,
+   67
+  ],
+  "use": "버튼 (보통)",
+  "margin": [
+   132,
+   0,
+   132,
+   0
+  ],
+  "stretch": "가로만 (높이는 그대로)"
+ },
+ "button_hover": {
+  "file": "button_hover.png",
+  "size": [
+   417,
+   67
+  ],
+  "use": "버튼 (골랐을 때). button 과 크기·여백이 같다",
+  "margin": [
+   132,
+   0,
+   132,
+   0
+  ],
+  "stretch": "가로만 (높이는 그대로)"
+ },
+ "divider_floral": {
+  "file": "divider_floral.png",
+  "size": [
+   727,
+   118
+  ],
+  "use": "큰 구분 장식",
+  "margin": [
+   79,
+   0,
+   79,
+   0
+  ],
+  "stretch": "가로만 (높이는 그대로)",
+  "pieces": {
+   "center": {
+    "file": "divider_floral_center.png",
+    "size": [
+     309,
+     118
+    ]
+   }
+  }
+ },
+ "corner": {
+  "file": "corner.png",
+  "size": [
+   274,
+   277
+  ],
+  "use": "화면 귀퉁이 장식 (왼쪽 위). 다른 귀퉁이는 뒤집어 쓴다"
+ },
+ "medallion": {
+  "file": "medallion.png",
+  "size": [
+   238,
+   240
+  ],
+  "use": "초상·아이콘 둥근 테두리 (안쪽 투명)"
+ },
+ "_how": {
+  "margin": "9분할 여백 [왼, 위, 오른, 아래] (픽셀). Godot NinePatchRect 의 patch_margin 에 그대로 넣는다",
+  "pieces": {
+   "center": "바탕의 가로 가운데, 위쪽을 바탕 위쪽에 맞춤",
+   "top": "바탕의 가로 가운데, 위쪽을 바탕 위쪽에 맞춤",
+   "bottom": "바탕의 가로 가운데, 아래쪽을 바탕 아래쪽에 맞춤",
+   "left": "바탕의 세로 가운데, 왼쪽을 바탕 왼쪽에 맞춤",
+   "right": "바탕의 세로 가운데, 오른쪽을 바탕 오른쪽에 맞춤"
+  },
+  "note": "장식 조각은 바탕을 늘려 그린 다음 그 위에 원래 크기로 얹는다. 원본은 raw/, 다시 만들기: python3 tools/ui_kit.py"
+ }
+}

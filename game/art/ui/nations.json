@@ -2,37 +2,37 @@
  "hartwal": {
   "name": "하르트발 왕국",
   "en": "HARTWAL",
-  "top": "7a1422",
-  "bottom": "c42c3c",
-  "emblem": "ece2d6"
+  "top": "5c0e16",
+  "bottom": "b02432",
+  "emblem": "ecd6aa"
  },
  "lumiere": {
   "name": "루미에르 왕국",
   "en": "LUMIERE",
-  "top": "182c68",
-  "bottom": "3a62b2",
-  "emblem": "f0ce78"
+  "top": "142c68",
+  "bottom": "345cb0",
+  "emblem": "f0d68c"
  },
  "silvanen": {
   "name": "실바넨 왕국",
   "en": "SILVANEN",
-  "top": "183e28",
-  "bottom": "3e784c",
-  "emblem": "dce8d6"
+  "top": "0a2c14",
+  "bottom": "286438",
+  "emblem": "ece4c8"
  },
  "kazarin": {
   "name": "카자린 왕국",
   "en": "KAZARIN",
-  "top": "804016",
-  "bottom": "cc7630",
-  "emblem": "faecce"
+  "top": "782408",
+  "bottom": "c46028",
+  "emblem": "fae8c4"
  },
  "yeti": {
   "name": "설인 부족 연합",
   "en": "FROST TRIBES",
-  "top": "364658",
-  "bottom": "768ea6",
-  "emblem": "f0f6fc"
+  "top": "22324e",
+  "bottom": "607c9c",
+  "emblem": "e8f0fa"
  },
- "_note": "도감 화면의 깃발 띠 색(위→아래)과 문장 색. 제안안이며 디렉터가 바꿀 수 있다. tools/codex_mockup.py 로 만든다."
+ "_note": "도감 화면의 깃발 띠 색(위→아래)과 글자 색(emblem). 문장 그림은 nations/<나라>.png 로, 색이 다 들어 있으니 색을 입히지 말고 그대로 그린다. tools/codex_mockup.py 로 만든다."
 }
