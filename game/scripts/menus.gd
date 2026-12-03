@@ -505,9 +505,8 @@ func _draw_codex() -> void:
 		if ResourceLoader.exists(crest_path):
 			if not crests.has(crest_path):  # 가져온 그림이 투명 정보를 잃는 경우가 있어, 그림 데이터에서 다시 만든다
 				crests[crest_path] = ImageTexture.create_from_image(load(crest_path).get_image())
-			draw_texture_rect(crests[crest_path], Rect2(730 - 55, 112 - 55, 110, 110), false, em)
-		draw_string(Ui.title_font, Vector2(575, 205), nat["name"], HORIZONTAL_ALIGNMENT_CENTER, 310.0, 26, em)
-		draw_string(Ui.bold_font, Vector2(575, 232), nat["en"], HORIZONTAL_ALIGNMENT_CENTER, 310.0, 14, Color(em, 0.8))
+			draw_texture_rect(crests[crest_path], Rect2(730 - 75, 22, 150, 150), false)  # 색이 들어 있는 문장이라 색을 입히지 않는다
+		draw_string(Ui.title_font, Vector2(575, 196), nat["name"], HORIZONTAL_ALIGNMENT_CENTER, 310.0, 24, em)
 	else:
 		draw_string(Ui.title_font, Vector2(575, 205), c["org"], HORIZONTAL_ALIGNMENT_CENTER, 310.0, 26, em)
 	# 3. 캐릭터 일러스트 (뒤에 그림자)
