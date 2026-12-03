@@ -46,6 +46,10 @@
 
 ![대화창 A안과 B안](img/ui_kit_dialog_AB.jpg)
 
+개발 스레드의 `dialog_frame_v2`(디렉터 요청: 꽃 장식 작게, 귀퉁이 섬세하게)를 같은 방식(9분할 + 위·아래 조각)으로 붙여 본 것:
+
+![대화창 v2](img/ui_kit_dialog_v2.jpg)
+
 고르면 그 그림을 `raw/<이름>.png` 이름으로 두고 `HOLD` 에서 빼고 `python3 tools/ui_kit.py` 를 돌린다(`dialog_frame_v2` 를 고르면 `dialog_frame.png` 로 바꿔 둔다).
 다듬은 대화창은 9분할 바탕 + 위·아래 장식 조각이 되고, 안쪽 짙은 판은 한 가지 색, 불투명도 88% 로 고르게 맞춘다.
 
