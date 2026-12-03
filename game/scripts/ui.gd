@@ -31,6 +31,46 @@ static func kit(name: String) -> Texture2D:
 	return kit_tex[name]
 
 
+static var kit_info := {}           # 부품의 9분할 여백과 조각 (art/ui/kit/kit.json)
+
+
+## 다듬은 부품을 9분할로 그린다: 귀퉁이 장식은 그대로 두고 가운데만 늘린다. 조각(위·아래 가운데 장식)이 있으면 얹는다.
+## 그 부품이 없으면 false 를 돌려준다
+static func frame(ci: CanvasItem, name: String, r: Rect2) -> bool:
+	if kit_info.is_empty() and FileAccess.file_exists("res://art/ui/kit/kit.json"):
+		kit_info = JSON.parse_string(FileAccess.get_file_as_string("res://art/ui/kit/kit.json"))
+	var info: Dictionary = kit_info.get(name, {})
+	var tex := kit(name)
+	if info.is_empty() or tex == null:
+		return false
+	var box := StyleBoxTexture.new()
+	box.texture = tex
+	var m: Array = info["margin"]
+	box.texture_margin_left = m[0]
+	box.texture_margin_top = m[1]
+	box.texture_margin_right = m[2]
+	box.texture_margin_bottom = m[3]
+	ci.draw_style_box(box, r)
+	var pieces: Dictionary = info.get("pieces", {})
+	for where in pieces.keys():
+		var pt := kit(String(pieces[where]["file"]).trim_suffix(".png"))
+		if pt == null:
+			continue
+		var sz := Vector2(pt.get_width(), pt.get_height())
+		var pos := Vector2(r.position.x + (r.size.x - sz.x) * 0.5, r.position.y)
+		match where:
+			"bottom":
+				pos.y = r.end.y - sz.y
+			"left":
+				pos = Vector2(r.position.x, r.position.y + (r.size.y - sz.y) * 0.5)
+			"right":
+				pos = Vector2(r.end.x - sz.x, r.position.y + (r.size.y - sz.y) * 0.5)
+			"center":
+				pos.y = r.position.y + (r.size.y - sz.y) * 0.5
+		ci.draw_texture(pt, pos)
+	return true
+
+
 static func load_fonts() -> void:
 	if title_font == null:
 		title_font = load("res://fonts/NanumMyeongjoBold.ttf")
