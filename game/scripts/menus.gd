@@ -33,7 +33,7 @@ var noble_i := 0             # 귀족 관리에서 보고 있는 귀족
 var stat_i := 0              # 고른 스테이터스 줄
 var domain_i := 0            # 영지에서 고른 시설
 var record_i := 0            # 기록에서 고른 장면
-var crests := {}             # 나라 문장 그림
+var crests := {}             # 도감의 깃발 띠 그림
 var nations := {}            # 도감의 나라 깃발 색과 이름 (game/art/ui/nations.json)
 var title_i := 0             # 타이틀에서 고른 항목
 var opt_i := 0               # 설정에서 고른 항목
@@ -493,22 +493,14 @@ func _draw_codex() -> void:
 		var dy := 1.0 if corner.y < 540.0 else -1.0
 		draw_line(corner + Vector2(dx * -8.0, dy * 70.0), corner + Vector2(dx * -8.0, dy * -8.0), gold, 3.0)
 		draw_line(corner + Vector2(dx * -8.0, dy * -8.0), corner + Vector2(dx * 70.0, dy * -8.0), gold, 3.0)
-	# 2. 소속 나라의 깃발 띠
-	var ta := Color(n_top, 1.0)
-	var tb := Color(n_bot, 0.6)
-	draw_polygon(PackedVector2Array([Vector2(575, 0), Vector2(885, 0), Vector2(885, 1080), Vector2(575, 1080)]), PackedColorArray([ta, ta, tb, tb]))
-	var em := Color(nat["emblem"]) if has_nat else Color("e8e2ec")
-	draw_line(Vector2(589, 0), Vector2(589, 1080), Color(em, 0.35), 2.0)
-	draw_line(Vector2(871, 0), Vector2(871, 1080), Color(em, 0.35), 2.0)
-	if has_nat:
-		var crest_path := "res://art/ui/nations/%s.png" % c["nation"]
-		if ResourceLoader.exists(crest_path):
-			if not crests.has(crest_path):  # 가져온 그림이 투명 정보를 잃는 경우가 있어, 그림 데이터에서 다시 만든다
-				crests[crest_path] = ImageTexture.create_from_image(load(crest_path).get_image())
-			draw_texture_rect(crests[crest_path], Rect2(730 - 75, 22, 150, 150), false)  # 색이 들어 있는 문장이라 색을 입히지 않는다
-		draw_string(Ui.title_font, Vector2(575, 196), nat["name"], HORIZONTAL_ALIGNMENT_CENTER, 310.0, 24, em)
-	else:
-		draw_string(Ui.title_font, Vector2(575, 205), c["org"], HORIZONTAL_ALIGNMENT_CENTER, 310.0, 26, em)
+	# 2. 소속 나라의 깃발 띠: 천 질감·금장식·문장·나라 이름이 모두 들어 있는 그림 한 장 (game/art/ui/banners/)
+	var banner_path := "res://art/ui/banners/%s.png" % (c["nation"] if has_nat else "none")
+	if ResourceLoader.exists(banner_path):
+		if not crests.has(banner_path):  # 가져온 그림이 투명 정보를 잃는 경우가 있어, 그림 데이터에서 다시 만든다
+			crests[banner_path] = ImageTexture.create_from_image(load(banner_path).get_image())
+		draw_texture(crests[banner_path], Vector2(575, 0))
+	if not has_nat:  # 나라가 없는 인물은 소속 글자만 얹는다
+		draw_string(Ui.title_font, Vector2(575, 66), c["org"], HORIZONTAL_ALIGNMENT_CENTER, 310.0, 24, Color("e8e2ec"))
 	# 3. 캐릭터 일러스트 (뒤에 그림자)
 	if illust.has(k):
 		var tex: Texture2D = illust[k]
