@@ -31,6 +31,16 @@ static func kit(name: String) -> Texture2D:
 	return kit_tex[name]
 
 
+static var pictures := {}           # 큰 그림(배경 등): 경로 → 그림(없으면 null)
+
+
+## 그림 파일을 읽는다(한 번 읽으면 기억해 둔다). 없으면 null
+static func picture(path: String) -> Texture2D:
+	if not pictures.has(path):
+		pictures[path] = load(path) if ResourceLoader.exists(path) else null
+	return pictures[path]
+
+
 static var kit_info := {}           # 부품의 9분할 여백과 조각 (art/ui/kit/kit.json)
 
 

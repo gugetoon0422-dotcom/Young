@@ -383,34 +383,54 @@ func _draw_keys() -> void:
 
 
 func _draw_mansion() -> void:
-	# 임시 배경: 저택의 집무실
-	draw_rect(Rect2(0, 0, 1920, 1080), Color("2c2148"))
-	for i in range(3):
-		var wx := 980.0 + i * 300.0
-		draw_rect(Rect2(wx, 120, 200, 520), Color("f2c4a0"))
-		draw_rect(Rect2(wx, 120, 200, 520), Color("e0b060"), false, 10.0)
-		draw_rect(Rect2(wx + 95, 120, 10, 520), Color("e0b060"))
-		draw_rect(Rect2(wx, 370, 200, 10), Color("e0b060"))
-	draw_rect(Rect2(0, 820, 1920, 260), Color("3a2440"))
-	draw_rect(Rect2(0, 820, 1920, 10), Color("e0b060"))
+	Ui.load_fonts()
+	# 배경: 저택 집무실 그림(game/bg/mansion.png). 없으면 짙은 바탕
+	var bg := Ui.picture("res://bg/mansion.png")
+	if bg != null:
+		var k := maxf(1920.0 / bg.get_width(), 1080.0 / bg.get_height())
+		var sz := Vector2(bg.get_width(), bg.get_height()) * k
+		draw_texture_rect(bg, Rect2((Vector2(1920, 1080) - sz) * 0.5, sz), false)
+	else:
+		draw_rect(Rect2(0, 0, 1920, 1080), Ui.BASE)
+	# 메뉴가 놓이는 왼쪽을 어둡게 눌러 글자가 읽히게 한다
+	var dark := Color(0.05, 0.02, 0.04, 0.9)
+	var clear := Color(0.05, 0.02, 0.04, 0.0)
+	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(1000, 0), Vector2(1000, 1080), Vector2(0, 1080)]), PackedColorArray([dark, clear, clear, dark]))
+	draw_rect(Rect2(0, 0, 1920, 1080), Color(0.05, 0.02, 0.04, 0.18))
 	if illust.has("greg"):
 		var tex: Texture2D = illust["greg"]
 		var h := 1000.0
 		var w := tex.get_width() * h / tex.get_height()
-		draw_texture_rect(tex, Rect2(1320.0 - w * 0.5, 110.0, w, h), false)
-	draw_rect(Rect2(0, 0, 1920, 1080), Color(0.06, 0.03, 0.16, 0.25))
-	_text(Vector2(100, 130), "영주의 저택", 72, Color("ffd766"))
-	_text(Vector2(100, 130), "금화  %d" % int(Save.data["gold"]), 36, Color("ffe45c"), HORIZONTAL_ALIGNMENT_RIGHT, 640.0)
-	_text(Vector2(100, 184), "어서 오십시오, 영주님. 오늘은 무엇을 하시겠습니까.", 30, Color.WHITE)
+		draw_texture_rect(tex, Rect2(1380.0 - w * 0.5, 110.0, w, h), false)
+	# 네 귀퉁이 장식 (왼쪽 위 그림을 뒤집어 쓴다)
+	var corner := Ui.kit("corner")
+	if corner != null:
+		for c in [[Vector2(18, 18), Vector2(1, 1)], [Vector2(1902, 18), Vector2(-1, 1)], [Vector2(18, 1062), Vector2(1, -1)], [Vector2(1902, 1062), Vector2(-1, -1)]]:
+			draw_set_transform(c[0], 0.0, c[1])
+			draw_texture_rect(corner, Rect2(0, 0, 200, 202), false)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# 제목판
+	if Ui.frame(self, "title_plate", Rect2(130, 96, 600, 111)):
+		Ui.text(self, Ui.title_font, Vector2(130, 166), "영주의 저택", 42, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, 600.0)
+	else:
+		_text(Vector2(100, 130), "영주의 저택", 72, Color("ffd766"))
+	Ui.text(self, Ui.body_font, Vector2(130, 256), "어서 오십시오, 영주님. 오늘은 무엇을 하시겠습니까.", 26, Ui.TEXT, HORIZONTAL_ALIGNMENT_CENTER, 600.0)
+	# 메뉴 버튼
 	for i in range(MANSION.size()):
 		var item: Array = MANSION[i]
 		var on := i == mansion_sel
-		var y := 250.0 + i * 118.0
-		var fill := Color(0.5, 0.16, 0.3, 0.96) if on and item[2] else Color(0.14, 0.08, 0.3, 0.94)
-		_panel(Rect2(100, y, 640, 104), fill, Color("ffd766") if on else Color("8a7ab8"), on)
-		_text(Vector2(140, y + 66), item[0], 48, Color.WHITE if item[2] else Color(0.55, 0.55, 0.62))
-		_text(Vector2(100, y + 62), item[1], 24, Color("ffe9a8") if item[2] else Color(0.55, 0.55, 0.62), HORIZONTAL_ALIGNMENT_RIGHT, 610.0)
-	_text(Vector2(100, 1040), "↑ ↓  선택      Enter  결정      Esc  타이틀", 28, Color.WHITE)
+		var y := 300.0 + i * 86.0
+		var r := Rect2(150.0 - (14.0 if on else 0.0), y, 560.0 + (28.0 if on else 0.0), 67.0)
+		if not Ui.frame(self, "button_hover" if on else "button", r):
+			_panel(r, Color(0.5, 0.16, 0.3, 0.96) if on else Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
+		Ui.text(self, Ui.title_font, Vector2(r.position.x, y + 46), item[0], 34, (Ui.GOLD_HI if on else Ui.TEXT) if item[2] else Color(0.55, 0.55, 0.62), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	# 고른 항목의 설명과 금화
+	var dv := Ui.kit("divider_simple")
+	if dv != null:
+		draw_texture_rect(dv, Rect2(130, 822, 600, 38), false)
+	Ui.text(self, Ui.body_font, Vector2(130, 900), MANSION[mansion_sel][1], 26, Ui.TEXT, HORIZONTAL_ALIGNMENT_CENTER, 600.0)
+	Ui.text(self, Ui.bold_font, Vector2(130, 950), "금화  %d" % int(Save.data["gold"]), 28, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, 600.0)
+	Ui.text(self, Ui.body_font, Vector2(130, 1030), "↑ ↓  선택      Enter  결정      Esc  타이틀", 22, Ui.SUB, HORIZONTAL_ALIGNMENT_CENTER, 600.0)
 
 
 func _draw_nobles() -> void:
