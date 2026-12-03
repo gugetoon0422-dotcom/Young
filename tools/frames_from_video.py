@@ -79,6 +79,9 @@ def main():
     ap.add_argument('--pivot-x', type=float, required=True)
     ap.add_argument('--ground', required=True, help='지면의 화소 높이. bottom 이면 장마다 그림의 맨 아래를 지면으로(공중 자세용)')
     ap.add_argument('--upscale', type=int, default=1, help='시트 칸을 이 배수로 키운 뒤 찍는다(인물이 작은 시트용)')
+    ap.add_argument('--drop-specks', type=int, default=0, help='이 칸 수보다 작은 떨어진 조각을 지운다')
+    ap.add_argument('--halo-frames', default='', help='섬광 둘레 회색 번짐을 지울 영상 장 번호들')
+    ap.add_argument('--halo-x', type=float, default=70, help='그 장에서 지면 기준점보다 이만큼(도트) 앞쪽만 지운다')
     ap.add_argument('--grid', default='', help='시트 그림일 때 칸 수, 예: 5x5')
     ap.add_argument('--palette', default='', help='keep 이면 이 캐릭터의 기존 frame_* 그림에 쓰인 색만 쓴다(색 수를 늘리지 않게)')
     ap.add_argument('--anim', action='append', required=True)
@@ -94,6 +97,22 @@ def main():
     src = read_sheet(a.video, want, [int(v) for v in a.grid.split('x')], a.upscale) if a.grid else read_frames(a.video, want)
     dots = {f: dot(rgb, al, a.px_per_dot, a.pivot_x, (np.nonzero(al)[0].max() + 1) if a.ground == 'bottom' else float(a.ground))
             for f, (rgb, al) in src.items()}
+    # 사이트가 넣은 이펙트 찌꺼기 정리
+    from scipy import ndimage
+    halo = {int(v) for v in a.halo_frames.split(',') if v}
+    for f, (d, piv) in dots.items():
+        if f in halo:     # 섬광 둘레의 회색 번짐: 손보다 앞쪽(--halo-x 도트 너머)의 회색 칸을 지운다. 밝은 섬광 심은 남는다
+            rgb = d[..., :3].astype(int)
+            gray = (rgb.max(2) - rgb.min(2) < 34) & (rgb.max(2) < 215)
+            xs = np.arange(d.shape[1])[None, :] - piv[0]
+            d[gray & (xs > a.halo_x)] = 0
+        if a.drop_specks > 0:   # 몸에서 떨어져 떠다니는 작은 조각(불티 등)
+            lab, n = ndimage.label(d[..., 3] > 0)
+            if n > 1:
+                sizes = ndimage.sum(d[..., 3] > 0, lab, range(1, n + 1))
+                for k, sz in enumerate(sizes, 1):
+                    if sz < a.drop_specks:
+                        d[lab == k] = 0
     # 모든 장을 한 번에 같은 색으로
     order = sorted(dots)
     hmax, wsum = max(dots[f][0].shape[0] for f in order), sum(dots[f][0].shape[1] for f in order)
