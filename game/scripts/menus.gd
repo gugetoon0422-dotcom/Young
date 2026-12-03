@@ -34,7 +34,6 @@ var stat_i := 0              # 고른 스테이터스 줄
 var domain_i := 0            # 영지에서 고른 시설
 var record_i := 0            # 기록에서 고른 장면
 var crests := {}             # 도감의 깃발 띠 그림
-var rims := {}               # 도감: 캐릭터 윤곽 모양의 흰 그림(둘레의 밝은 테용)
 var nations := {}            # 도감의 나라 깃발 색과 이름 (game/art/ui/nations.json)
 var title_i := 0             # 타이틀에서 고른 항목
 var opt_i := 0               # 설정에서 고른 항목
@@ -499,13 +498,13 @@ func _draw_codex() -> void:
 	if ResourceLoader.exists(banner_path):
 		if not crests.has(banner_path):  # 가져온 그림이 투명 정보를 잃는 경우가 있어, 그림 데이터에서 다시 만든다
 			crests[banner_path] = ImageTexture.create_from_image(load(banner_path).get_image())
-		# 문장과 나라 이름이 있는 위쪽은 그대로 두고, 캐릭터 몸이 겹치는 가슴 아래부터 천을 어둡게 한다(캐릭터가 묻히지 않게)
+		# 깃발은 전체를 한 단계 어둡게, 아래로 갈수록 더 어둡게 한다. 그 앞의 인물이 밝게 떠 보이도록
 		var bt: Texture2D = crests[banner_path]
 		var strip := 12.0
 		var yy := 0.0
 		while yy < bt.get_height():
-			var kd := smoothstep(300.0, 720.0, yy) * 0.62
-			var shade_col := Color.WHITE.lerp(Color(0.34, 0.3, 0.36), kd)
+			var kd := 0.52 + smoothstep(260.0, 760.0, yy) * 0.26
+			var shade_col := Color.WHITE.lerp(Color(0.2, 0.17, 0.22), kd)
 			draw_texture_rect_region(bt, Rect2(575, yy, bt.get_width(), strip), Rect2(0, yy, bt.get_width(), strip), shade_col)
 			yy += strip
 	if not has_nat:  # 나라가 없는 인물은 소속 글자만 얹는다
@@ -517,22 +516,7 @@ func _draw_codex() -> void:
 		var w := tex.get_width() * h / tex.get_height()
 		var body := Rect2(730.0 - w * 0.5, 205.0, w, h)
 		draw_texture_rect(tex, Rect2(body.position + Vector2(18, 14), body.size), false, Color(0, 0, 0, 0.35))
-		# 캐릭터 둘레의 밝은 테: 윤곽 모양의 흰 그림을 여러 방향으로 조금씩 밀어 깔아, 뒤가 무슨 색이든 윤곽이 떨어져 보이게 한다
-		if not rims.has(k):
-			var im: Image = tex.get_image()
-			im.convert(Image.FORMAT_RGBA8)
-			var small := im.duplicate()
-			small.resize(im.get_width() / 4, im.get_height() / 4, Image.INTERPOLATE_BILINEAR)
-			for py in range(small.get_height()):
-				for px in range(small.get_width()):
-					small.set_pixel(px, py, Color(1, 1, 1, small.get_pixel(px, py).a))
-			rims[k] = ImageTexture.create_from_image(small)
-		var rim_col := Color(1.0, 0.96, 0.86)
-		for ring in [[14.0, 0.07], [8.0, 0.12], [4.0, 0.2]]:
-			for n in range(12):
-				var off: Vector2 = Vector2.from_angle(n * TAU / 12.0) * float(ring[0])
-				draw_texture_rect(rims[k], Rect2(body.position + off, body.size), false, Color(rim_col, ring[1]))
-		draw_texture_rect(tex, body, false)
+		draw_texture_rect(tex, body, false, Color(1.12, 1.11, 1.1))  # 인물은 조금 밝게
 	# 4. 캐릭터 앞의 큰 이름, 한 줄 소개, 원형 표식
 	var name_col := Color.WHITE.lerp(n_bot, 0.22)
 	draw_string_outline(Ui.title_font, Vector2(300, 862), c["full"], HORIZONTAL_ALIGNMENT_LEFT, -1, 112, 26, Color(0.12, 0.05, 0.08, 0.28))
