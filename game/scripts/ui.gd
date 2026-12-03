@@ -1,10 +1,10 @@
 class_name Ui
-## UI 공통 모양: "문장(紋章)과 금박". 짙은 남보라 판에 가는 금선, 모서리의 작은 문장 장식.
+## UI 공통 모양: 고풍스러운 바로크(디렉터 확정). 검붉은 판·와인빛 진홍에 청동·금선. 장식 부품 그림은 art/ui/kit/ 의 것을 쓴다.
 ## 기준은 docs/STANDARDS.md 의 UI 장. 화면을 그리는 스크립트가 여기의 색과 함수를 함께 쓴다.
 
-const BASE := Color("14102a")        # 가장 어두운 바탕
-const PLATE := Color("1b1536")       # 판(패널)의 색
-const PLATE_HI := Color("2a2150")    # 고른 항목의 판
+const BASE := Color("0e0a0c")        # 가장 어두운 바탕
+const PLATE := Color("1a0e12")       # 판(패널)의 색
+const PLATE_HI := Color("5c1218")    # 고른 항목의 판
 const GOLD := Color("d9b25f")        # 금선
 const GOLD_HI := Color("f6e2a6")     # 밝은 금(강조, 고른 것)
 const GOLD_DIM := Color("8a7440")    # 어두운 금(속선, 덜 중요한 것)

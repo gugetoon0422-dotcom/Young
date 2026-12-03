@@ -283,25 +283,71 @@ func _cycle(i: int, d: int) -> void:
 	slots[i] = next
 
 
+## 메뉴 화면의 글자. 큰 글자(이름·제목)는 명조, 나머지는 고딕. 굵은 테두리 대신 옅은 그림자를 둔다
 func _text(pos: Vector2, text: String, size: int, color: Color, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
-	draw_string_outline(font, pos, text, align, width, size, maxi(6, size / 5), Color(0.1, 0.04, 0.18, 0.95))
-	draw_string(font, pos, text, align, width, size, color)
+	Ui.load_fonts()
+	var f: Font = Ui.title_font if size >= 40 else Ui.bold_font
+	if color == Color("ffd766") or color == Color("ffe45c"):
+		color = Ui.GOLD_HI
+	elif color == Color("ffe9a8"):
+		color = Ui.GOLD
+	draw_string_outline(f, pos + Vector2(0, 2), text, align, width, size, 4, Color(0.04, 0.01, 0.02, 0.6))
+	draw_string(f, pos, text, align, width, size, color)
 
 
-func _panel(rect: Rect2, fill: Color, border: Color, on: bool) -> void:
-	draw_rect(rect, fill)
-	draw_rect(rect, border, false, 6.0 if on else 3.0)
+## 화면 제목: 장식 제목판 위에 명조 글자
+func _title(text: String, center := false) -> void:
+	Ui.load_fonts()
+	var r := Rect2(730.0 if center else 96.0, 6.0, 460.0 if center else 400.0, 111.0)
+	if Ui.frame(self, "title_plate", r):
+		Ui.text(self, Ui.title_font, Vector2(r.position.x, 74), text, 34, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	else:
+		Ui.text(self, Ui.title_font, Vector2(r.position.x, 100), text, 60, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER if center else HORIZONTAL_ALIGNMENT_LEFT, r.size.x)
 
+
+## 판: 고른 것은 와인빛 진홍에 밝은 금선, 아닌 것은 검붉은 판에 청동선. 안쪽에 가는 금줄을 한 겹 더 두른다
+## (fill·border 는 예전 색 지정이 남은 것이라 쓰지 않는다)
+func _panel(rect: Rect2, _fill: Color, _border: Color, on: bool) -> void:
+	var a := Color("7a1820") if on else Color("1e0f13")
+	var b := Color("4a0e14") if on else Color("120a0c")
+	var al := 0.96 if on else 0.9
+	draw_polygon(PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]),
+		PackedColorArray([Color(a, al), Color(a, al), Color(b, al), Color(b, al)]))
+	draw_rect(rect, Ui.GOLD_HI if on else Ui.GOLD_DIM, false, 3.0 if on else 2.0)
+	if rect.size.x > 24.0 and rect.size.y > 24.0:
+		draw_rect(rect.grow(-6.0), Color(Ui.GOLD if on else Ui.GOLD_DIM, 0.45), false, 1.0)
+	for c in [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]:
+		Ui.diamond(self, c, 5.0 if on else 4.0, Ui.GOLD_HI if on else Ui.GOLD)
+
+
+## 화면마다 깔리는 배경: 배경 그림을 어둡게 눌러 깔고 네 귀퉁이에 장식을 둔다
+const SCREEN_BG := {"title": "gate", "domain": "town", "stages": "gate", "formation": "gate", "bond": "yard"}
 
 func _backdrop() -> void:
-	var bands := [Color("2a2452"), Color("3a2f66"), Color("4c3a7a"), Color("63488a"), Color("7e5a94"), Color("9a6f9a")]
-	for i in range(bands.size()):
-		draw_rect(Rect2(0, i * 180.0, 1920, 181), bands[i])
-	draw_rect(Rect2(0, 0, 1920, 1080), Color(0.06, 0.03, 0.16, 0.45))
+	var bg := Ui.picture("res://bg/%s.png" % SCREEN_BG.get(screen, "mansion"))
+	if bg != null:
+		var k := maxf(1920.0 / bg.get_width(), 1080.0 / bg.get_height())
+		var sz := Vector2(bg.get_width(), bg.get_height()) * k
+		draw_texture_rect(bg, Rect2((Vector2(1920, 1080) - sz) * 0.5, sz), false)
+		draw_rect(Rect2(0, 0, 1920, 1080), Color(0.05, 0.02, 0.04, 0.5 if screen == "title" else 0.74))
+	else:
+		draw_rect(Rect2(0, 0, 1920, 1080), Ui.BASE)
+	_corners()
+
+
+func _corners() -> void:
+	var corner := Ui.kit("corner")
+	if corner == null:
+		return
+	# 위쪽 두 귀퉁이에만 둔다(아래에는 조작 안내 글자가 있다)
+	for c in [[Vector2(10, 10), Vector2(1, 1)], [Vector2(1910, 10), Vector2(-1, 1)]]:
+		draw_set_transform(c[0], 0.0, c[1])
+		draw_texture_rect(corner, Rect2(0, 0, 110, 111), false, Color(1, 1, 1, 0.9))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw() -> void:
-	if screen != "codex":
+	if screen != "codex" and screen != "mansion":
 		_backdrop()
 	match screen:
 		"title":
@@ -337,20 +383,22 @@ func _draw_title() -> void:
 		var h := 900.0
 		var w := tex.get_width() * h / tex.get_height()
 		draw_texture_rect(tex, Rect2(180.0 + i * 420.0 - w * 0.5, 220.0, w, h), false, Color(1, 1, 1, 0.9))
-	draw_rect(Rect2(0, 0, 1920, 420), Color(0.06, 0.03, 0.16, 0.6))
+	Ui.shade(self, Rect2(0, 0, 1920, 460), 0.85, 0.0)
+	Ui.shade(self, Rect2(0, 480, 1920, 600), 0.0, 0.85)
 	_text(Vector2(0, 200), "NOBLESSE RAMPART", 130, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	_text(Vector2(0, 290), "성벽의 귀족들", 64, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
-	draw_rect(Rect2(660, 520, 600, 430), Color(0.06, 0.03, 0.16, 0.72))  # 메뉴가 일러스트에 묻히지 않게 뒤를 어둡게
 	for i in range(TITLE.size()):
 		var on := i == title_i
-		var y := 560.0 + i * 96.0
-		_panel(Rect2(710, y, 500, 78), Color(0.5, 0.16, 0.3, 0.96) if on else Color(0.1, 0.05, 0.22, 0.86), Color("ffd766") if on else Color("8a7ab8"), on)
-		_text(Vector2(710, y + 54), TITLE[i], 40, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 500.0)
+		var y := 600.0 + i * 88.0
+		var br := Rect2(700.0 - (14.0 if on else 0.0), y, 520.0 + (28.0 if on else 0.0), 67.0)
+		if not Ui.frame(self, "button_hover" if on else "button", br):
+			_panel(br, Color.BLACK, Color.BLACK, on)
+		Ui.text(self, Ui.title_font, Vector2(br.position.x, y + 46), TITLE[i], 34, Ui.GOLD_HI if on else Ui.TEXT, HORIZONTAL_ALIGNMENT_CENTER, br.size.x)
 	_text(Vector2(0, 1040), "↑ ↓  선택      Enter  결정", 28, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 
 
 func _draw_settings() -> void:
-	_text(Vector2(80, 100), "설정", 64, Color("ffd766"))
+	_title("설정")
 	for i in range(Opt.ITEMS.size()):
 		var it: Dictionary = Opt.ITEMS[i]
 		var on := i == opt_i
@@ -371,7 +419,7 @@ func _draw_settings() -> void:
 
 
 func _draw_keys() -> void:
-	_text(Vector2(80, 100), "조작 안내", 64, Color("ffd766"))
+	_title("조작 안내")
 	for i in range(Opt.KEYS.size()):
 		var y := 180.0 + i * 70.0
 		_panel(Rect2(80, y, 1300, 60), Color(0.14, 0.08, 0.3, 0.94), Color("8a7ab8"), false)
@@ -445,7 +493,7 @@ func _draw_nobles() -> void:
 		var h := 980.0
 		var w := tex.get_width() * h / tex.get_height()
 		draw_texture_rect(tex, Rect2(1440.0 - w * 0.5, 230.0, w * 0.86, h * 0.86), false)
-	_text(Vector2(80, 100), "귀족 관리", 64, Color("ffd766"))
+	_title("귀족 관리")
 	# 위쪽: 귀족 고르기
 	for i in range(keys.size()):
 		var kc: Dictionary = Chars.LIST[keys[i]]
@@ -634,9 +682,9 @@ func _draw_equip() -> void:
 	var k: String = keys[noble_i]
 	var c: Dictionary = Chars.LIST[k]
 	var b := Growth.bonus(k)
-	_text(Vector2(80, 100), "장비", 64, Color("ffd766"))
+	_title("장비")
 	_text(Vector2(80, 100), "금화  %d" % int(Save.data["gold"]), 44, Color("ffe45c"), HORIZONTAL_ALIGNMENT_RIGHT, 1760.0)
-	_text(Vector2(260, 100), "◀  %s   Lv.%d  ▶" % [c["name"], int(Save.char_data(k)["lv"])], 44, Color.WHITE)
+	_text(Vector2(540, 96), "◀  %s   Lv.%d  ▶" % [c["name"], int(Save.char_data(k)["lv"])], 40, Color.WHITE)
 	draw_rect(Rect2(80, 124, 760, 8), Color(c["main"]))
 	# 왼쪽: 세 자리
 	for i in range(Equip.SLOTS.size()):
@@ -695,7 +743,7 @@ func _draw_bond() -> void:
 		var h := 960.0
 		var w := tex.get_width() * h / tex.get_height()
 		draw_texture_rect(tex, Rect2(1500.0 - w * 0.5, 110.0, w, h), false)
-	_text(Vector2(80, 100), "교류", 64, Color("ffd766"))
+	_title("교류")
 	_text(Vector2(80, 150), "함께 출전하거나 이야기를 나누면 유대가 쌓입니다. 유대가 깊어지면 그 귀족의 이야기가 열립니다.", 26, Color.WHITE)
 	_text(Vector2(80, 100), "교류 기회  %d / %d" % [Bond.talks(), Bond.TALKS_MAX], 40, Color("ff9ac0"), HORIZONTAL_ALIGNMENT_RIGHT, 1000.0)
 	for i in range(keys.size()):
@@ -732,7 +780,7 @@ func _draw_record() -> void:
 	var scenes := Dialogue.scene_list()
 	var seen: Array = Save.data["seen"]
 	record_i = clampi(record_i, 0, maxi(0, scenes.size() - 1))
-	_text(Vector2(80, 100), "기록", 64, Color("ffd766"))
+	_title("기록")
 	_text(Vector2(80, 150), "지나간 이야기를 다시 볼 수 있습니다. 아직 보지 못한 이야기는 가려져 있습니다.", 28, Color.WHITE)
 	# 왼쪽: 이야기 목록 (고른 줄이 보이도록 9줄씩)
 	var first := clampi(record_i - 4, 0, maxi(0, scenes.size() - 9))
@@ -779,7 +827,7 @@ func _draw_record() -> void:
 
 
 func _draw_domain() -> void:
-	_text(Vector2(80, 100), "영지", 64, Color("ffd766"))
+	_title("영지")
 	_text(Vector2(80, 150), "전투에서 번 금화로 성문과 방어 시설을 강화합니다. 강화는 모든 스테이지에 적용됩니다.", 28, Color.WHITE)
 	_text(Vector2(80, 100), "금화  %d" % int(Save.data["gold"]), 44, Color("ffe45c"), HORIZONTAL_ALIGNMENT_RIGHT, 1760.0)
 	for i in range(Domain.LIST.size()):
@@ -812,7 +860,7 @@ func _draw_domain() -> void:
 
 func _draw_stages() -> void:
 	var chap: String = Stages.ORDER[stage_sel].split("-")[0]
-	_text(Vector2(0, 120), "제 %s 장  %s" % [chap, Stages.CHAPTERS.get(chap, "")], 64, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	_title("제 %s 장  %s" % [chap, Stages.CHAPTERS.get(chap, "")], true)
 	_text(Vector2(0, 176), "출전할 스테이지를 고르십시오   (%d / %d)" % [stage_sel + 1, Stages.ORDER.size()], 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	var n := Stages.ORDER.size()
 	stage_scroll = lerpf(stage_scroll, float(stage_sel), minf(1.0, get_process_delta_time() * 12.0))
@@ -841,7 +889,7 @@ func _draw_stages() -> void:
 
 func _draw_formation() -> void:
 	var id: String = Stages.ORDER[stage_sel]
-	_text(Vector2(80, 100), "출전 편성", 64, Color("ffd766"))
+	_title("출전 편성")
 	_text(Vector2(80, 150), "%s  %s" % [id, Stages.LIST[id]["name"]], 32, Color.WHITE)
 	for i in range(5):
 		var on := i == row
