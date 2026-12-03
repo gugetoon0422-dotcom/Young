@@ -496,13 +496,17 @@ func _draw_codex() -> void:
 	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(edge_top, 0), Vector2(edge_bot, 1080), Vector2(0, 1080)]), PackedColorArray([n_top, n_top.lerp(n_bot, 0.35), n_bot, n_bot.lerp(n_top, 0.4)]))
 	draw_line(Vector2(edge_top + 14.0, 0), Vector2(edge_bot + 14.0, 1080), Color(n_bot, 0.55), 3.0)
 	draw_line(Vector2(edge_top + 26.0, 0), Vector2(edge_bot + 26.0, 1080), Color(gold, 0.5), 1.0)
+	# 2-2. 천 질감을 배경 전체에 얇게 깐다 (색면과 밝은 면 모두)
+	if not crests.has("fabric"):
+		crests["fabric"] = ImageTexture.create_from_image(load("res://ui/fabric_overlay.png").get_image())
+	draw_texture_rect(crests["fabric"], Rect2(0, 0, 1920, 1080), false, Color(1, 1, 1, 0.3))
 	# 3. 아주 흐린 문장: 색면 위에 크게 하나, 밝은 면 오른쪽 아래에 더 흐리게 하나
 	if has_nat:
 		var crest_path := "res://art/ui/nations/%s.png" % c["nation"]
 		if ResourceLoader.exists(crest_path):
 			if not crests.has(crest_path):  # 가져온 그림이 투명 정보를 잃는 경우가 있어, 그림 데이터에서 다시 만든다
 				crests[crest_path] = ImageTexture.create_from_image(load(crest_path).get_image())
-			draw_texture_rect(crests[crest_path], Rect2(10, 300, 560, 560), false, Color(1, 1, 1, 0.13))  # 배경 문장의 자리는 고정
+			draw_texture_rect(crests[crest_path], Rect2(10, 260, 560, 560), false, Color(1, 1, 1, 0.13))  # 배경 문장의 자리는 고정(화면 세로 가운데)
 			draw_texture_rect(crests[crest_path], Rect2(1500, 640, 460, 460), false, Color(1, 1, 1, 0.07))
 	# 4. 왼쪽의 귀족 목록: 얼굴과 이름을 세로로 늘어놓는다. 고른 귀족은 밝은 판으로 튀어나온다
 	draw_string(Ui.title_font, Vector2(44, 78), "귀족 도감", HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color(1, 1, 1, 0.9))
