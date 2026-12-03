@@ -19,13 +19,16 @@ from PIL import Image
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 
 
-def read_sheet(path, want, grid):
+def read_sheet(path, want, grid, up=1):
     """투명 배경의 시트 그림(가로 grid[0]칸 × 세로 grid[1]칸)에서 칸을 꺼낸다. 장 번호는 왼쪽 위부터 가로로."""
     a = np.asarray(Image.open(path).convert('RGBA'))
     cw, ch = a.shape[1] // grid[0], a.shape[0] // grid[1]
     out = {}
     for i in want:
         c = a[(i // grid[0]) * ch:(i // grid[0] + 1) * ch, (i % grid[0]) * cw:(i % grid[0] + 1) * cw]
+        if up > 1:   # 인물이 작게 찍힌 시트는 부드럽게 키운 뒤 찍는다(--px-per-dot, --pivot-x, --ground 는 키운 뒤의 화소)
+            big = Image.fromarray(c).resize((c.shape[1] * up, c.shape[0] * up), Image.LANCZOS)
+            c = np.asarray(big)
         out[i] = (c[..., :3].copy(), c[..., 3] >= 128)
     return out
 
@@ -75,6 +78,7 @@ def main():
     ap.add_argument('--px-per-dot', type=float, required=True)
     ap.add_argument('--pivot-x', type=float, required=True)
     ap.add_argument('--ground', required=True, help='지면의 화소 높이. bottom 이면 장마다 그림의 맨 아래를 지면으로(공중 자세용)')
+    ap.add_argument('--upscale', type=int, default=1, help='시트 칸을 이 배수로 키운 뒤 찍는다(인물이 작은 시트용)')
     ap.add_argument('--grid', default='', help='시트 그림일 때 칸 수, 예: 5x5')
     ap.add_argument('--palette', default='', help='keep 이면 이 캐릭터의 기존 frame_* 그림에 쓰인 색만 쓴다(색 수를 늘리지 않게)')
     ap.add_argument('--anim', action='append', required=True)
@@ -87,7 +91,7 @@ def main():
         anims[name] = [(float(k.split('=')[0]), int(k.split('=')[1])) for k in keys.split(',')]
     loops = {s.split('=')[0]: float(s.split('=')[1]) for s in a.loop}
     want = {f for ks in anims.values() for _, f in ks}
-    src = read_sheet(a.video, want, [int(v) for v in a.grid.split('x')]) if a.grid else read_frames(a.video, want)
+    src = read_sheet(a.video, want, [int(v) for v in a.grid.split('x')], a.upscale) if a.grid else read_frames(a.video, want)
     dots = {f: dot(rgb, al, a.px_per_dot, a.pivot_x, (np.nonzero(al)[0].max() + 1) if a.ground == 'bottom' else float(a.ground))
             for f, (rgb, al) in src.items()}
     # 모든 장을 한 번에 같은 색으로
