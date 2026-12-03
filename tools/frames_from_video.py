@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """스프라이트 사이트에서 받은 동작 영상(단색 배경)에서 장을 골라 게임 규격 도트의 통짜 그림 동작으로 넣는다.
 
-    python3 tools/frames_from_video.py <영상.mp4> <캐릭터 키> --px-per-dot 3.145 --pivot-x 758 --ground 1509 \
-        --anim g1:0=9,0.04=12,0.08=23 --anim idle:0=0 [--loop idle=1.0] [--colours 48]
+    python3 tools/frames_from_video.py <영상.mp4 또는 시트 그림> <캐릭터 키> --px-per-dot 3.145 --pivot-x 758 --ground 1509 \
+        --anim g1:0=9,0.04=12,0.08=23 --anim idle:0=0 [--loop idle=1.0] [--colours 48] [--grid 5x5] [--palette keep]
 
 - 배경(테두리에서 이어진 단색)을 빼고, 모든 장을 같은 격자·같은 발 위치(--pivot-x, --ground 는 영상 화소)로 찍는다(tools/dotify.py 와 같은 방식).
 - --anim 이름:시각=영상 장 번호,...  그 동작에서 그 시각(초)부터 보여 줄 장. 이름은 게임의 동작 이름(docs/RIG_GUIDE.md).
@@ -17,6 +17,17 @@ import numpy as np
 from PIL import Image
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+
+
+def read_sheet(path, want, grid):
+    """투명 배경의 시트 그림(가로 grid[0]칸 × 세로 grid[1]칸)에서 칸을 꺼낸다. 장 번호는 왼쪽 위부터 가로로."""
+    a = np.asarray(Image.open(path).convert('RGBA'))
+    cw, ch = a.shape[1] // grid[0], a.shape[0] // grid[1]
+    out = {}
+    for i in want:
+        c = a[(i // grid[0]) * ch:(i // grid[0] + 1) * ch, (i % grid[0]) * cw:(i % grid[0] + 1) * cw]
+        out[i] = (c[..., :3].copy(), c[..., 3] >= 128)
+    return out
 
 
 def read_frames(path, want):
@@ -63,7 +74,9 @@ def main():
     ap.add_argument('key')
     ap.add_argument('--px-per-dot', type=float, required=True)
     ap.add_argument('--pivot-x', type=float, required=True)
-    ap.add_argument('--ground', type=float, required=True)
+    ap.add_argument('--ground', required=True, help='지면의 화소 높이. bottom 이면 장마다 그림의 맨 아래를 지면으로(공중 자세용)')
+    ap.add_argument('--grid', default='', help='시트 그림일 때 칸 수, 예: 5x5')
+    ap.add_argument('--palette', default='', help='keep 이면 이 캐릭터의 기존 frame_* 그림에 쓰인 색만 쓴다(색 수를 늘리지 않게)')
     ap.add_argument('--anim', action='append', required=True)
     ap.add_argument('--loop', action='append', default=[])
     ap.add_argument('--colours', type=int, default=48)
@@ -73,8 +86,10 @@ def main():
         name, keys = spec.split(':')
         anims[name] = [(float(k.split('=')[0]), int(k.split('=')[1])) for k in keys.split(',')]
     loops = {s.split('=')[0]: float(s.split('=')[1]) for s in a.loop}
-    src = read_frames(a.video, {f for ks in anims.values() for _, f in ks})
-    dots = {f: dot(rgb, al, a.px_per_dot, a.pivot_x, a.ground) for f, (rgb, al) in src.items()}
+    want = {f for ks in anims.values() for _, f in ks}
+    src = read_sheet(a.video, want, [int(v) for v in a.grid.split('x')]) if a.grid else read_frames(a.video, want)
+    dots = {f: dot(rgb, al, a.px_per_dot, a.pivot_x, (np.nonzero(al)[0].max() + 1) if a.ground == 'bottom' else float(a.ground))
+            for f, (rgb, al) in src.items()}
     # 모든 장을 한 번에 같은 색으로
     order = sorted(dots)
     hmax, wsum = max(dots[f][0].shape[0] for f in order), sum(dots[f][0].shape[1] for f in order)
@@ -83,9 +98,21 @@ def main():
         d = dots[f][0]
         big[:d.shape[0], x:x + d.shape[1]], at[f] = d[..., :3], x
         x += d.shape[1]
-    q = np.asarray(Image.fromarray(big).quantize(colors=a.colours, method=Image.Quantize.MEDIANCUT, kmeans=8,
-                                                 dither=Image.Dither.NONE).convert('RGB'))
     out_dir = os.path.join(ROOT, 'game', 'art', a.key, '1080')
+    if a.palette == 'keep':
+        import glob
+        pal = set()
+        for f in glob.glob(os.path.join(out_dir, 'frame_*.png')):
+            im = np.asarray(Image.open(f).convert('RGBA'))
+            pal |= {tuple(c) for c in im[im[..., 3] > 0][:, :3]}
+        pal = np.array(sorted(pal), dtype=int)
+        flat = big.reshape(-1, 3).astype(int)
+        idx = np.concatenate([np.argmin(((flat[i:i + 20000, None, :] - pal[None]) ** 2).sum(2), axis=1)
+                              for i in range(0, len(flat), 20000)])
+        q = pal[idx].reshape(big.shape).astype(np.uint8)
+    else:
+        q = np.asarray(Image.fromarray(big).quantize(colors=a.colours, method=Image.Quantize.MEDIANCUT, kmeans=8,
+                                                     dither=Image.Dither.NONE).convert('RGB'))
     spec_path = os.path.join(out_dir, 'parts.json')
     spec = json.load(open(spec_path, encoding='utf-8'))
     fa = spec.setdefault('frame_anims', {})
