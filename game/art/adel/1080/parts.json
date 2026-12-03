@@ -4,7 +4,7 @@
   1080
  ],
  "standing_height": 236,
- "note": "임시 그림 (tools/gen_parts.py 가 만든 것). 단위 도트.",
+ "note": "부위는 예전 임시 그림(gen_parts)이고, 통짜 동작 그림(frame_*, frame_anims)은 동작 스레드가 tools/frames_from_video.py 로 넣은 것. 다시 만들 때 지우지 말 것. 단위 도트.",
  "parts": {
   "head": {
    "size": [
