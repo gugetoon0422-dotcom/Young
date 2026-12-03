@@ -296,6 +296,8 @@ def main():
         'bone_tips': bone_tips(b, parts),
         'draw_order': DRAW_ORDER,
     }
+    for k, v in old.items():   # 다른 스레드가 붙인 항목(예: 동작 스레드의 frame_anims)은 그대로 둔다
+        spec.setdefault(k, v)
     json.dump(spec, open(spec_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     cols = {tuple(c) for n in parts for c in np.asarray(Image.open(os.path.join(OUT, n + '.png')))[..., :3][
         np.asarray(Image.open(os.path.join(OUT, n + '.png')))[..., 3] > 0]}
