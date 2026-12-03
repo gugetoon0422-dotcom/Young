@@ -44,6 +44,30 @@
    }
   }
  },
+ "dialog_frame": {
+  "file": "dialog_frame.png",
+  "size": [
+   908,
+   186
+  ],
+  "use": "대화창 (안쪽 짙은 판, 반투명)",
+  "margin": [
+   58,
+   32,
+   58,
+   32
+  ],
+  "stretch": "가로·세로",
+  "pieces": {
+   "bottom": {
+    "file": "dialog_frame_bottom.png",
+    "size": [
+     160,
+     32
+    ]
+   }
+  }
+ },
  "title_plate": {
   "file": "title_plate.png",
   "size": [

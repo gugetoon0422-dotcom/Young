@@ -25,7 +25,8 @@ OUT = R / 'game/art/ui/kit'
 # 부품마다: 줄이는 배율, 늘리는 방향('x' 가로만, 'xy' 가로세로, None 늘리지 않음), 쓰임
 PARTS = {
     'panel_frame':    dict(scale=0.5, axes='xy', use='창·능력치 창 테두리 (안쪽 투명)'),
-    'dialog_frame':   dict(scale=0.5, axes='xy', use='대화창 (안쪽 짙은 판, 반투명)'),
+    # 대화창: 디렉터가 고른 것은 개발 스레드가 다시 그린 v2(꽃 작게, 귀퉁이 섬세하게). 위 가운데 꽃은 빼 달라고 함(2026-12-03)
+    'dialog_frame':   dict(scale=0.5, axes='xy', src='dialog_frame_v2', drop=('top',), use='대화창 (안쪽 짙은 판, 반투명)'),
     'title_plate':    dict(scale=0.32, axes='x', use='화면 제목, 큰 이름판'),
     'name_plate':     dict(scale=0.45, axes='x', use='대화창 이름표'),
     'button':         dict(scale=0.55, axes='x', use='버튼 (보통)'),
@@ -36,13 +37,14 @@ PARTS = {
     'medallion':      dict(scale=0.5, axes=None, use='초상·아이콘 둥근 테두리 (안쪽 투명)'),
 }
 # 아직 게임 폴더(kit/)에 내지 않는 부품: 디렉터가 두 벌(개발 스레드·일러스트 스레드 Codex) 중 고르는 중
-HOLD = {'dialog_frame', 'name_plate', 'divider_simple'}
+HOLD = {'name_plate', 'divider_simple'}
 DIALOG_FILL_ALPHA = 224   # 대화창 안쪽 짙은 판의 불투명도(뒤 그림이 살짝 비치게)
 MIN_RUN = 0.08            # 이보다 짧은 민무늬 구간은 장식 속 틈으로 보고 무시한다(길이 비율)
 
 
 def load(name):
-    a = np.array(Image.open(RAW / f'{name}.png').convert('RGBA')).astype(np.float32)
+    src = PARTS.get(name, {}).get('src', name)   # 원본 파일 이름이 부품 이름과 다를 때
+    a = np.array(Image.open(RAW / f'{src}.png').convert('RGBA')).astype(np.float32)
     a[a[..., 3] < 8] = 0
     ys, xs = np.where(a[..., 3] > 0)
     p = 4
@@ -201,6 +203,8 @@ def build(name, spec, done):
         info['margin'] = mg
         info['stretch'] = '가로만 (높이는 그대로)' if axes == 'x' else '가로·세로'
     for where, c in crops.items():
+        if where in spec.get('drop', ()):   # 디렉터가 빼 달라고 한 장식은 내지 않는다(바탕에서는 이미 지워짐)
+            continue
         if c.size == 0 or c[..., 3].max() == 0:
             continue
         cr = resize(c, s)
