@@ -96,6 +96,9 @@ func start_move(name: String, ci: int) -> void:
 	state = "atk"
 	move_name = name
 	move = Anims.MOVES[name]
+	if cdef.get("moves", {}).has(name):  # 캐릭터마다 기술의 연출을 덮어쓸 수 있다(Chars 의 "moves")
+		move = move.duplicate()
+		move.merge(cdef["moves"][name], true)
 	mt = 0.0
 	done = {}
 	chain_i = ci
