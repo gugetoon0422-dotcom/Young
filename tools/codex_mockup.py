@@ -3,7 +3,7 @@
     python3 tools/codex_mockup.py
 
 만드는 것
-  - docs/img/codex_mockup_karin.png : 도감 화면 시안 (1920×1080). 깃발 띠(소속 나라 색 + 문장) → 캐릭터 → 이름, 오른쪽 능력치 창.
+  - docs/img/codex_mockup_karin.png : 처음 구성의 도감 시안(1920×1080, 지금은 안 씀. 지금 화면은 docs/img/codex_screen.jpg). 깃발 띠(소속 나라 색 + 문장) → 캐릭터 → 이름, 오른쪽 능력치 창.
   - docs/img/nation_banners.png     : 다섯 나라 깃발 띠 시안
   - game/art/ui/nations/<나라>.png   : 나라 문장 (디렉터가 준 그림 assets/src/nations/ 을 512×512 로. 색을 입히지 않고 그대로 쓴다)
   - game/art/ui/nations.json        : 나라 이름과 띠 색(위·아래)·글자 색
