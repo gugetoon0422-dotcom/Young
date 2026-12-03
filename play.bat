@@ -4,7 +4,14 @@ setlocal
 cd /d "%~dp0"
 echo [1/3] Updating...
 rem Keep local changes (your animations, files Godot rewrites): set them aside, update, then put them back.
-git pull --autostash
+git pull --no-rebase --no-edit --autostash origin claude/ecstatic-cori-vi3q6b
+if errorlevel 1 (
+  echo.
+  echo [!] Update failed. The game will start with the files you already have.
+  echo     Copy the lines above and send them to Claude.
+  echo.
+  pause
+)
 
 rem --- find Godot: a remembered path first, then nearby folders, Downloads and Desktop (one folder deep) ---
 set "GODOT="
