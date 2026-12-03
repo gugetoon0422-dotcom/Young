@@ -232,26 +232,26 @@ func _draw() -> void:
 			Ui.ribbon(self, Rect2(470, y, 980, 76), on)
 			Ui.text(self, Ui.body_font, Vector2(470, y + 50), choices[i][0], 34, Ui.GOLD_HI if on else Ui.TEXT, HORIZONTAL_ALIGNMENT_CENTER, 980.0)
 	else:
-		var frame := Ui.kit("dialog_frame")
-		if frame != null:  # 부품 그림(고풍스러운 바로크 틀)이 있으면 그것을 쓴다. 안쪽 판이 (121, 778)~(1799, 1017)
-			draw_texture_rect(frame, Rect2(59, 664, 1802, 451), false)
+		var frame := Ui.kit("dialog_frame_v2")
+		if frame != null:  # 부품 그림(고풍스러운 바로크 틀)이 있으면 그것을 쓴다. 0.9배로 놓아 안쪽 판이 (148, 770)~(1771, 1056)
+			draw_texture_rect(frame, Rect2(38, 674, 1843, 461), false)
 		else:
 			Ui.plate(self, box)
 		if who != "":
 			var nm := _name(who)
 			var plate := Ui.kit("name_plate")
 			if plate != null:
-				draw_texture_rect(plate, Rect2(300, 682, 476, 119), false)
-				Ui.text(self, Ui.title_font, Vector2(300, 754), nm, 34, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, 476.0)
+				draw_texture_rect(plate, Rect2(250, 668, 476, 119), false)
+				Ui.text(self, Ui.title_font, Vector2(250, 740), nm, 34, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, 476.0)
 			else:
 				var nw := maxf(280.0, Ui.title_font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x + 120.0)
 				Ui.ribbon(self, Rect2(190, 768, nw, 60))
 				Ui.text(self, Ui.title_font, Vector2(190, 811), nm, 38, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, nw)
 		var part := text.substr(0, int(shown))
 		var has_frame := frame != null
-		draw_multiline_string(Ui.body_font, Vector2(236 if has_frame else 214, 880 if has_frame else (884 if who != "" else 872)), part, HORIZONTAL_ALIGNMENT_LEFT, 1440.0 if has_frame else 1490.0, 36, 3, Ui.TEXT if who != "" else Ui.SUB)
+		draw_multiline_string(Ui.body_font, Vector2(256 if has_frame else 214, 862 if has_frame else (884 if who != "" else 872)), part, HORIZONTAL_ALIGNMENT_LEFT, 1410.0 if has_frame else 1490.0, 36, 4, Ui.TEXT if who != "" else Ui.SUB)
 		if shown >= text.length():
-			Ui.diamond(self, Vector2(1690, 966 + sin(t * 5.0) * 4.0), 9.0, Ui.GOLD_HI)
+			Ui.diamond(self, Vector2(1680, 1004 + sin(t * 5.0) * 4.0), 9.0, Ui.GOLD_HI)
 	if toast_t > 0.0:
 		Ui.ribbon(self, Rect2(660, 86, 600, 56))
 		Ui.text(self, Ui.body_font, Vector2(660, 124), toast, 28, Color("ffb0cc"), HORIZONTAL_ALIGNMENT_CENTER, 600.0)
