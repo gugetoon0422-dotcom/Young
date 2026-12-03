@@ -40,7 +40,7 @@
 
 ## 대화창 (확정, 2026-12-03)
 
-디렉터가 개발 스레드의 다시 그린 대화창(`raw/dialog_frame_v2.png`)으로 가고, 위 가운데 꽃 장식만 빼 달라고 했다.
+디렉터가 개발 스레드의 다시 그린 대화창(v2)으로 가고, 위 가운데 꽃 장식만 빼 달라고 했다. v2 원본은 이제 `raw/dialog_frame.png` 이다(처음 그린 것은 `assets/src/ui/kit_a/dialog_frame_first.png`).
 `kit/dialog_frame.png` 은 꽃을 지운 9분할 바탕이고, 장식 조각은 아래 가운데 마름모(`dialog_frame_bottom.png`) 하나다.
 대화 화면에 붙여 본 것 (그리는 자리 예: Rect2(120, 790, 1680, 250)):
 
@@ -50,16 +50,16 @@
 
 아래는 대화창을 고르기 전에 만든 비교다. 이름표와 짧은 구분선은 아직 두 벌이 있어서, 고르기 전까지 `kit/` 에는 내지 않는다(`tools/ui_kit.py` 의 `HOLD`).
 
-- A안: 개발 스레드가 만든 것 — `game/art/ui/kit/raw/`. 대화창은 장식을 줄여 다시 그린 `dialog_frame_v2.png` 를 지금 대화 화면이 쓴다.
+- A안: 개발 스레드가 만든 것 — `game/art/ui/kit/raw/`
 - B안: 일러스트 스레드가 나머지 7개와 한 세션에서 만든 것 — `assets/src/ui/kit_b/`
 
 ![대화창 A안과 B안](img/ui_kit_dialog_AB.jpg)
 
-개발 스레드의 `dialog_frame_v2`(디렉터 요청: 꽃 장식 작게, 귀퉁이 섬세하게)를 같은 방식(9분할 + 위·아래 조각)으로 붙여 본 것:
+개발 스레드의 v2(디렉터 요청: 꽃 장식 작게, 귀퉁이 섬세하게)를 같은 방식(9분할 + 위·아래 조각)으로 붙여 본 것 (꽃을 빼기 전):
 
 ![대화창 v2](img/ui_kit_dialog_v2.jpg)
 
-고르면 그 그림을 `raw/<이름>.png` 이름으로 두고 `HOLD` 에서 빼고 `python3 tools/ui_kit.py` 를 돌린다(`dialog_frame_v2` 를 고르면 `dialog_frame.png` 로 바꿔 둔다).
+고르면 그 그림을 `raw/<이름>.png` 이름으로 두고 `HOLD` 에서 빼고 `python3 tools/ui_kit.py` 를 돌린다.
 다듬은 대화창은 9분할 바탕 + 위·아래 장식 조각이 되고, 안쪽 짙은 판은 한 가지 색, 불투명도 88% 로 고르게 맞춘다.
 
 ## 늘려 본 시험

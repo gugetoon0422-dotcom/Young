@@ -25,8 +25,8 @@ OUT = R / 'game/art/ui/kit'
 # 부품마다: 줄이는 배율, 늘리는 방향('x' 가로만, 'xy' 가로세로, None 늘리지 않음), 쓰임
 PARTS = {
     'panel_frame':    dict(scale=0.5, axes='xy', use='창·능력치 창 테두리 (안쪽 투명)'),
-    # 대화창: 디렉터가 고른 것은 개발 스레드가 다시 그린 v2(꽃 작게, 귀퉁이 섬세하게). 위 가운데 꽃은 빼 달라고 함(2026-12-03)
-    'dialog_frame':   dict(scale=0.5, axes='xy', src='dialog_frame_v2', drop=('top',), use='대화창 (안쪽 짙은 판, 반투명)'),
+    # 대화창: 디렉터가 고른 것은 개발 스레드가 다시 그린 v2(꽃 작게, 귀퉁이 섬세하게, raw/dialog_frame.png). 위 가운데 꽃은 빼 달라고 함(2026-12-03)
+    'dialog_frame':   dict(scale=0.5, axes='xy', drop=('top',), use='대화창 (안쪽 짙은 판, 반투명)'),
     'title_plate':    dict(scale=0.32, axes='x', use='화면 제목, 큰 이름판'),
     'name_plate':     dict(scale=0.45, axes='x', use='대화창 이름표'),
     'button':         dict(scale=0.55, axes='x', use='버튼 (보통)'),
