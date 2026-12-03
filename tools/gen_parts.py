@@ -280,6 +280,15 @@ def make(key, p):
     bones["pelvis"][1][1] += 2.0  # 발이 지면(0)에 닿도록
     manifest = {"resolution": [1920, 1080], "standing_height": 236, "note": "임시 그림 (tools/gen_parts.py 가 만든 것). 단위 도트.",
                 "parts": parts, "bones": bones, "draw_order": DRAW}
+    # 다른 스레드가 이 파일에 더해 둔 것은 지우지 않는다: 여기서 만들지 않는 부위(통짜 그림 frame_* 등)와 다른 최상위 항목(frame_anims 등)
+    if os.path.exists(mf):
+        prev = json.load(open(mf, encoding='utf-8'))
+        for name, part in prev.get('parts', {}).items():
+            if name not in manifest['parts']:
+                manifest['parts'][name] = part
+        for k, v in prev.items():
+            if k not in manifest:
+                manifest[k] = v
     with open(os.path.join(out, 'parts.json'), 'w', encoding='utf-8') as f:
         json.dump(manifest, f, ensure_ascii=False, indent=1)
 
