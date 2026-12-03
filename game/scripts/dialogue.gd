@@ -28,6 +28,7 @@ var skip_ask := 0.0          # Esc 를 한 번 누른 뒤 다시 누르기를 �
 var on_done: Callable
 var active := false
 var rewards_on := true       # 유대 같은 보상을 주는지(다시 보기에서는 주지 않는다)
+var bg_tex := {}              # 배경 이름 → 그림(없으면 null)
 var toast := ""              # 화면 위에 잠깐 뜨는 알림
 var toast_t := 0.0
 var t := 0.0
@@ -160,7 +161,7 @@ func _process(delta: float) -> void:
 	t += delta
 	skip_ask -= delta
 	toast_t -= delta
-	shown += SPEED * delta
+	shown += SPEED * float(Opt.value("text")) * delta
 	# Ctrl 을 누르고 있으면 빨리 넘긴다(선택지에서는 멈춘다)
 	if Input.is_key_pressed(KEY_CTRL) and choices.is_empty() and not show_history and int(t * 14.0) != int((t - delta) * 14.0):
 		_run()
@@ -199,14 +200,10 @@ func key(code: int) -> void:
 			_run()
 
 
-func _text(pos: Vector2, s: String, size: int, color: Color, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
-	draw_string_outline(font, pos, s, align, width, size, maxi(6, size / 5), Color(0.1, 0.04, 0.18, 0.95))
-	draw_string(font, pos, s, align, width, size, color)
-
-
 func _draw() -> void:
 	if not active:
 		return
+	Ui.load_fonts()
 	_draw_bg()
 	# 인물: 말하는 사람은 밝게, 나머지는 어둡게
 	for k in cast.keys():
@@ -218,47 +215,64 @@ func _draw() -> void:
 		var on: bool = who == k or who == "" and choices.is_empty()
 		var x: float = SLOT_X.get(cast[k], 960.0)
 		draw_texture_rect(tex, Rect2(x - w * 0.5, 90.0 if on else 104.0, w, h), false, Color.WHITE if on else Color(0.5, 0.48, 0.6))
-	# 대사창
-	draw_rect(Rect2(0, 700, 1920, 380), Color(0.05, 0.02, 0.14, 0.55))
-	draw_rect(Rect2(110, 770, 1700, 250), Color(0.08, 0.04, 0.2, 0.9))
-	draw_rect(Rect2(110, 770, 1700, 250), Color("e0b060"), false, 4.0)
+	# 아래쪽 그늘과 대사창 (모양은 Ui: 문장과 금박)
+	Ui.shade(self, Rect2(0, 620, 1920, 460), 0.0, 0.86)
+	var box := Rect2(150, 800, 1620, 226)
 	if not choices.is_empty():
-		_text(Vector2(160, 836), "어떻게 하시겠습니까", 30, Color("ffe9a8"))
+		Ui.shade(self, Rect2(0, 0, 1920, 1080), 0.45, 0.45)
+		Ui.text(self, Ui.title_font, Vector2(0, 250), "어떻게 하시겠습니까", 40, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+		Ui.rule(self, Vector2(710, 278), 500.0, Ui.GOLD)
 		for i in range(choices.size()):
 			var on := i == choice_i
-			var y := 300.0 + i * 110.0
-			draw_rect(Rect2(460, y, 1000, 88), Color(0.5, 0.16, 0.3, 0.96) if on else Color(0.14, 0.08, 0.3, 0.94))
-			draw_rect(Rect2(460, y, 1000, 88), Color("ffd766") if on else Color("8a7ab8"), false, 6.0 if on else 3.0)
-			_text(Vector2(460, y + 58), choices[i][0], 36, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1000.0)
+			var y := 330.0 + i * 104.0
+			Ui.ribbon(self, Rect2(470, y, 980, 76), on)
+			Ui.text(self, Ui.body_font, Vector2(470, y + 50), choices[i][0], 34, Ui.GOLD_HI if on else Ui.TEXT, HORIZONTAL_ALIGNMENT_CENTER, 980.0)
 	else:
+		Ui.plate(self, box)
 		if who != "":
 			var nm := _name(who)
-			var nw := maxf(260.0, font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x + 80.0)
-			draw_rect(Rect2(150, 726, nw, 62), Color(0.5, 0.16, 0.3, 0.98))
-			draw_rect(Rect2(150, 726, nw, 62), Color("e0b060"), false, 4.0)
-			_text(Vector2(150, 770), nm, 38, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, nw)
+			var nw := maxf(280.0, Ui.title_font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x + 120.0)
+			Ui.ribbon(self, Rect2(190, 768, nw, 60))
+			Ui.text(self, Ui.title_font, Vector2(190, 811), nm, 38, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, nw)
 		var part := text.substr(0, int(shown))
-		draw_multiline_string(font_light, Vector2(170, 850), part, HORIZONTAL_ALIGNMENT_LEFT, 1580.0, 38, 4, Color.WHITE if who != "" else Color(0.86, 0.84, 0.96))
-		if shown >= text.length() and int(t * 2.5) % 2 == 0:
-			_text(Vector2(1740, 1000), "▼", 28, Color("ffd766"))
+		draw_multiline_string(Ui.body_font, Vector2(214, 884 if who != "" else 872), part, HORIZONTAL_ALIGNMENT_LEFT, 1490.0, 36, 3, Ui.TEXT if who != "" else Ui.SUB)
+		if shown >= text.length():
+			Ui.diamond(self, Vector2(1716, 986 + sin(t * 5.0) * 4.0), 9.0, Ui.GOLD_HI)
 	if toast_t > 0.0:
-		_text(Vector2(0, 120), toast, 34, Color("ff9ac0"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+		Ui.ribbon(self, Rect2(660, 86, 600, 56))
+		Ui.text(self, Ui.body_font, Vector2(660, 124), toast, 28, Color("ffb0cc"), HORIZONTAL_ALIGNMENT_CENTER, 600.0)
 	if skip_ask > 0.0:
-		_text(Vector2(0, 60), "Esc 를 한 번 더 누르면 이 장면을 건너뜁니다", 30, Color("ffe9a8"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
-	_text(Vector2(0, 1060), "Enter 다음      Ctrl 빨리 넘기기      B 지난 대사      Esc 건너뛰기", 24, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_RIGHT, 1800.0)
+		Ui.text(self, Ui.body_font, Vector2(0, 60), "Esc 를 한 번 더 누르면 이 장면을 건너뜁니다", 28, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	Ui.text(self, Ui.body_font, Vector2(0, 1060), "Enter 다음      Ctrl 빨리 넘기기      B 지난 대사      Esc 건너뛰기", 22, Color(Ui.SUB, 0.8), HORIZONTAL_ALIGNMENT_RIGHT, 1770.0)
 	if show_history:
-		draw_rect(Rect2(0, 0, 1920, 1080), Color(0.04, 0.02, 0.1, 0.92))
-		_text(Vector2(120, 100), "지난 대사", 52, Color("ffd766"))
+		draw_rect(Rect2(0, 0, 1920, 1080), Color(Ui.BASE, 0.94))
+		Ui.text(self, Ui.title_font, Vector2(150, 110), "지난 대사", 54, Ui.GOLD_HI)
+		Ui.rule(self, Vector2(150, 138), 1620.0, Ui.GOLD)
 		var from := maxi(0, history.size() - 9)
 		for i in range(from, history.size()):
-			var y := 180.0 + (i - from) * 94.0
-			_text(Vector2(120, y), history[i][0], 28, Color("ffe9a8"))
-			draw_multiline_string(font_light, Vector2(400, y), history[i][1], HORIZONTAL_ALIGNMENT_LEFT, 1400.0, 28, 2, Color.WHITE)
-		_text(Vector2(120, 1050), "B 또는 Esc  닫기", 26, Color.WHITE)
+			var y := 200.0 + (i - from) * 92.0
+			Ui.text(self, Ui.title_font, Vector2(150, y), history[i][0], 28, Ui.GOLD)
+			draw_multiline_string(Ui.body_font, Vector2(430, y), history[i][1], HORIZONTAL_ALIGNMENT_LEFT, 1340.0, 28, 2, Ui.TEXT)
+		Ui.text(self, Ui.body_font, Vector2(150, 1050), "B 또는 Esc  닫기", 24, Ui.SUB)
 
 
 ## 임시 배경. 이름: mansion 저택 집무실 / gate 성문 앞 저녁 / night 밤 / black 검은 화면
 func _draw_bg() -> void:
+	# 그림 파일(res://bg/<이름>.png|webp|jpg)이 있으면 그것을 화면에 가득 차게 그린다. 없으면 아래의 임시 그림
+	if not bg_tex.has(bg):
+		bg_tex[bg] = null
+		for ext in ["png", "webp", "jpg"]:
+			var path := "res://bg/%s.%s" % [bg, ext]
+			if ResourceLoader.exists(path):
+				bg_tex[bg] = load(path)
+				break
+	if bg_tex[bg] != null:
+		var tex: Texture2D = bg_tex[bg]
+		var k := maxf(1920.0 / tex.get_width(), 1080.0 / tex.get_height())
+		var sz := Vector2(tex.get_width(), tex.get_height()) * k
+		draw_texture_rect(tex, Rect2((Vector2(1920, 1080) - sz) * 0.5, sz), false)
+		draw_rect(Rect2(0, 0, 1920, 1080), Color(Ui.BASE, 0.18))
+		return
 	match bg:
 		"mansion":
 			draw_rect(Rect2(0, 0, 1920, 1080), Color("2c2148"))
@@ -282,4 +296,4 @@ func _draw_bg() -> void:
 				draw_rect(Rect2(i * 90.0, 580, 50, 40), Color("4b416f") if bg == "gate" else Color("241f44"))
 		_:
 			draw_rect(Rect2(0, 0, 1920, 1080), Color("0c0818"))
-	draw_rect(Rect2(0, 0, 1920, 1080), Color(0.06, 0.03, 0.16, 0.2))
+	draw_rect(Rect2(0, 0, 1920, 1080), Color(Ui.BASE, 0.18))

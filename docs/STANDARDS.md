@@ -98,6 +98,10 @@
 - **미정**: UI 스타일, 색 규칙, 글꼴 규칙.
 - 대화 글꼴은 넥슨 Lv.1 고딕(`assets/fonts/`).
 
+- **조작 안내와 설정** (2026-12-02): 타이틀에 시작·설정·조작 안내·끝내기. 설정은 화면(창/전체), 화면 흔들림, 대사 속도, 전투 도움말.
+  전투 중 일시 정지에서도 조작 안내(C)와 설정(O)을 연다. 전투 도움말은 새 조작·새 적이 처음 나올 때 한 번씩 화면 아래에 뜬다. 문구와 항목은 `game/scripts/opt.gd`.
+  소리가 아직 없어 음량 설정은 없다. 패드는 아직 지원하지 않는다.
+
 ## 6. 서사 연출 — 일부 확정
 
 - **확정(틀)**: 대화 화면이 있다. 대본은 장면마다 글 파일 하나(`game/story/<장면 이름>.txt`)로 쓰고, 쓰는 법은 `docs/SCRIPT_FORMAT.md`.
@@ -147,6 +151,7 @@
 | 개발 | 게임 시스템, 전투, UI, 기술, 기준·규격 문서 | `game/` (단 `game/art/` 와 동작 스레드 범위 제외), `src/`, `index.html`, `docs/STANDARDS.md`, `docs/ART_PARTS.md` |
 | 동작 | 전투 캐릭터의 리깅과 동작(애니메이션), 디렉터의 편집기 작업 지원 | `game/rigs/`, `game/scripts/rig.gd`, `game/scripts/anims.gd`, `tools/make_rig_scene.gd`, `docs/RIG_GUIDE.md` |
 | 일러스트 | 일러스트 생성·검수·교체, 전투 캐릭터 부위 그림 | `assets/` (글꼴 제외), `src/illust.js`, `game/art/` |
+| 배경 (Codex 등 외부 도구) | 대화 화면의 배경 그림 | `game/bg/`. 지시서는 `docs/BG_BRIEF.md`, 저장소 안내는 `AGENTS.md` |
 | 스토리 | 세계관, 인물, 시나리오, 대본 | `docs/story/`, `game/story/` (대본 파일) |
 
 스토리 스레드가 확정한 인물·대본을 게임에 넣는 일은 개발 스레드가 한다.

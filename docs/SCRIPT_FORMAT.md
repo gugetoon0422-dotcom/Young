@@ -31,7 +31,7 @@ adel: ……걱정해 주시는군요.
 | --- | --- |
 | `인물: 대사` | 그 인물이 말한다. 인물 자리에는 인물 키(아래)나 이름을 그대로 쓴다. 화면에 서 있는 인물이 말하면 그 인물만 밝아진다 |
 | `그냥 문장` | 이름 없이 나오는 해설 |
-| `@bg 이름` | 배경을 바꾼다. 지금 있는 것: `mansion`(저택 집무실) `gate`(성문 앞 저녁) `night`(밤) `black`(검은 화면). 모두 임시 그림 |
+| `@bg 이름` | 배경을 바꾼다. `game/bg/<이름>.png` 그림이 있으면 그것을 쓴다. 이름 목록은 `docs/BG_BRIEF.md` (mansion yard town gate night forest rift camp pass sabria eladion aelind). 그림이 아직 없으면 mansion·gate·night 는 임시 그림, 나머지는 검은 화면. `black` 은 늘 검은 화면 |
 | `@show 키 자리` | 인물을 세운다. 자리는 `left` `center` `right`. 같은 인물을 다시 쓰면 자리를 옮긴다 |
 | `@hide 키` | 인물을 내보낸다. 키 없이 `@hide` 만 쓰면 모두 내보낸다 |
 | `@name 키 이름` | 그 키가 말할 때 보일 이름을 정한다(예: 처음엔 `???`, 나중에 본명) |

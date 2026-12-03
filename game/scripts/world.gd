@@ -55,6 +55,9 @@ var assists: Array = []      # 연계 교대로 마무리 일격을 치는 중�
 var tag_cd := 0.0
 var tag_max := 6.0
 var archer_t := 1.0          # 궁수대의 다음 화살까지 남은 시간
+var tip := ""                 # 화면 아래에 떠 있는 도움말
+var tip_t := 0.0
+var tip_wait := 0.0          # 다음 도움말까지 두는 틈
 var guest_used := false      # 손님(후드의 인물)이 이미 다녀갔는지. 한 전투에 한 번만 온다
 var guest_t := 0.0           # 손님이 머무는 남은 시간
 var save_used := false       # 버프의 "한 번 버팀"을 이미 썼는지
@@ -193,6 +196,7 @@ func _process(delta: float) -> void:
 		_archers(dt)
 		_tick_shots(dt)
 		_guest(dt)
+		_tips(delta)
 		if enemies.is_empty() and spawn_q.size() > 0 and spawn_q[0][0] > wave_t + 1.0:
 			wave_t = spawn_q[0][0] - 1.0  # 적이 없으면 다음 무리를 앞당긴다
 		if gate_hp <= 0.0:
@@ -386,6 +390,38 @@ func _guest(dt: float) -> void:
 	fx.beam(auto.position + Vector2(0, 12), 1.0, 1080.0, 27.0, 0.3, true)
 	fx.ring(auto.position + Vector2(0, -120), 260.0, false)
 	_banner("%s 이(가) 나타났다" % Chars.GUEST_NAME, 1.8)
+
+
+## 전투 도움말: 그 상황이 처음 왔을 때 한 번씩 띄운다(설정에서 끌 수 있다)
+func _tips(delta: float) -> void:
+	tip_t -= delta
+	tip_wait -= delta
+	if tip_t > 0.0 or tip_wait > 0.0 or args.has("auto") or args.has("sheet"):
+		return
+	var want := ""
+	if wave_t > 1.0:
+		want = "move"
+	for e in enemies:
+		if not e.dead and Opt.TIPS.has(e.kind) and not Save.data["tips_seen"].has(e.kind) and absf(e.position.x - player.position.x) < 1500.0:
+			want = e.kind
+		if e.state == "wind" and absf(e.position.x - player.position.x) < 500.0 and Save.data["tips_seen"].has("move"):
+			want = "dash" if not Save.data["tips_seen"].has("dash") else want
+	var seen: Array = Save.data["tips_seen"]
+	if seen.has("move") and seen.has("dash") and not seen.has("skill") and wave_i >= 1:
+		want = "skill"
+	if seen.has("skill") and not seen.has("tag") and party.size() > 1 and tag_cd <= 0.0 and combo >= 3:
+		want = "tag"
+	if player.ult >= 100.0 and not seen.has("ult"):
+		want = "ult"
+	if guest_t > 0.0 and not seen.has("guest"):
+		want = "guest"
+	if want == "":
+		return
+	var text := Opt.tip(want)
+	if text != "":
+		tip = text
+		tip_t = 7.0
+		tip_wait = 10.0
 
 
 ## 적의 화살. 귀족에게 맞거나 성문에 닿으면 사라진다
@@ -622,7 +658,7 @@ func _drive_auto() -> void:
 
 
 func shake(mag: float, time: float) -> void:
-	shake_mag = mag
+	shake_mag = mag * float(Opt.value("shake"))
 	shake_t = time
 
 

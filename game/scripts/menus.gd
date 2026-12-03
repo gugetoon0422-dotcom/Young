@@ -33,6 +33,12 @@ var noble_i := 0             # 귀족 관리에서 보고 있는 귀족
 var stat_i := 0              # 고른 스테이터스 줄
 var domain_i := 0            # 영지에서 고른 시설
 var record_i := 0            # 기록에서 고른 장면
+var crests := {}             # 나라 문장 그림
+var nations := {}            # 도감의 나라 깃발 색과 이름 (game/art/ui/nations.json)
+var title_i := 0             # 타이틀에서 고른 항목
+var opt_i := 0               # 설정에서 고른 항목
+var opt_msg_t := 0.0
+const TITLE := ["시작", "설정", "조작 안내", "끝내기"]
 var bond_i := 0              # 교류에서 고른 귀족
 var bond_msg := ""
 var bond_msg_t := 0.0
@@ -77,8 +83,40 @@ func key(code: int) -> void:
 	var back := code == KEY_ESCAPE
 	match screen:
 		"title":
-			if ok:
-				main.enter_mansion()
+			if up:
+				title_i = (title_i + TITLE.size() - 1) % TITLE.size()
+			elif down:
+				title_i = (title_i + 1) % TITLE.size()
+			elif ok:
+				match title_i:
+					0:
+						main.enter_mansion()
+					1:
+						open("settings")
+					2:
+						open("keys")
+					3:
+						get_tree().quit()
+		"settings":
+			var it: Dictionary = Opt.ITEMS[opt_i]
+			if up:
+				opt_i = (opt_i + Opt.ITEMS.size() - 1) % Opt.ITEMS.size()
+			elif down:
+				opt_i = (opt_i + 1) % Opt.ITEMS.size()
+			elif (left or right or ok) and it["choices"].size() > 0:
+				Opt.step(it["id"], -1 if left else 1)
+			elif ok and it["id"] == "reset_tips":
+				Save.data["tips_seen"] = []
+				Save.save_file()
+				opt_msg_t = 2.4
+			elif back:
+				if main.world != null:  # 전투의 일시 정지에서 열었으면 그리로 돌아간다
+					visible = false
+				else:
+					open("title")
+		"keys":
+			if back or ok:
+				open("title")
 		"mansion":
 			if up:
 				mansion_sel = (mansion_sel + MANSION.size() - 1) % MANSION.size()
@@ -102,12 +140,22 @@ func key(code: int) -> void:
 				Growth.add_point(keys[noble_i], Growth.STATS[stat_i]["id"], 1)
 			elif code == KEY_BACKSPACE or code == KEY_K or code == KEY_X:
 				Growth.add_point(keys[noble_i], Growth.STATS[stat_i]["id"], -1)
+			elif code == KEY_TAB:
+				open("codex")
 			elif code == KEY_E:
 				slot_i = 0
 				in_list = false
 				open("equip")
 			elif back:
 				open("mansion")
+		"codex":
+			var ckeys: Array = Chars.keys()
+			if left:
+				noble_i = (noble_i + ckeys.size() - 1) % ckeys.size()
+			elif right:
+				noble_i = (noble_i + 1) % ckeys.size()
+			elif back or code == KEY_TAB:
+				open("nobles")
 		"equip":
 			var ekeys: Array = Chars.keys()
 			var ek: String = ekeys[noble_i]
@@ -253,14 +301,21 @@ func _backdrop() -> void:
 
 
 func _draw() -> void:
-	_backdrop()
+	if screen != "codex":
+		_backdrop()
 	match screen:
 		"title":
 			_draw_title()
+		"settings":
+			_draw_settings()
+		"keys":
+			_draw_keys()
 		"mansion":
 			_draw_mansion()
 		"nobles":
 			_draw_nobles()
+		"codex":
+			_draw_codex()
 		"equip":
 			_draw_equip()
 		"bond":
@@ -285,8 +340,46 @@ func _draw_title() -> void:
 	draw_rect(Rect2(0, 0, 1920, 420), Color(0.06, 0.03, 0.16, 0.6))
 	_text(Vector2(0, 200), "NOBLESSE RAMPART", 130, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	_text(Vector2(0, 290), "성벽의 귀족들", 64, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
-	if int(t * 2.0) % 2 == 0:
-		_text(Vector2(0, 380), "Enter 로 시작", 40, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	draw_rect(Rect2(660, 520, 600, 430), Color(0.06, 0.03, 0.16, 0.72))  # 메뉴가 일러스트에 묻히지 않게 뒤를 어둡게
+	for i in range(TITLE.size()):
+		var on := i == title_i
+		var y := 560.0 + i * 96.0
+		_panel(Rect2(710, y, 500, 78), Color(0.5, 0.16, 0.3, 0.96) if on else Color(0.1, 0.05, 0.22, 0.86), Color("ffd766") if on else Color("8a7ab8"), on)
+		_text(Vector2(710, y + 54), TITLE[i], 40, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 500.0)
+	_text(Vector2(0, 1040), "↑ ↓  선택      Enter  결정", 28, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+
+
+func _draw_settings() -> void:
+	_text(Vector2(80, 100), "설정", 64, Color("ffd766"))
+	for i in range(Opt.ITEMS.size()):
+		var it: Dictionary = Opt.ITEMS[i]
+		var on := i == opt_i
+		var y := 190.0 + i * 130.0
+		_panel(Rect2(80, y, 1760, 112), Color(0.5, 0.16, 0.3, 0.96) if on else Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
+		_text(Vector2(116, y + 54), it["name"], 40, Color.WHITE)
+		_text(Vector2(116, y + 92), it["desc"], 24, Color(0.86, 0.84, 0.96))
+		if it["choices"].size() > 0:
+			var label: String = it["choices"][Opt.index(it["id"])][1]
+			_text(Vector2(80, y + 70), ("◀   %s   ▶" % label) if on else label, 38, Color("ffe9a8"), HORIZONTAL_ALIGNMENT_RIGHT, 1720.0)
+		elif on:
+			_text(Vector2(80, y + 70), "Enter 실행", 34, Color("ffe9a8"), HORIZONTAL_ALIGNMENT_RIGHT, 1720.0)
+	opt_msg_t -= get_process_delta_time()
+	if opt_msg_t > 0.0:
+		_text(Vector2(0, 900), "도움말이 처음부터 다시 나옵니다.", 34, Color("9be37a"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	_text(Vector2(80, 960), "소리는 아직 게임에 없어 음량 설정은 넣지 않았습니다.", 24, Color(0.7, 0.7, 0.8))
+	_text(Vector2(80, 1050), "↑ ↓  항목      ← →  바꾸기      Esc  돌아가기", 28, Color.WHITE)
+
+
+func _draw_keys() -> void:
+	_text(Vector2(80, 100), "조작 안내", 64, Color("ffd766"))
+	for i in range(Opt.KEYS.size()):
+		var y := 180.0 + i * 70.0
+		_panel(Rect2(80, y, 1300, 60), Color(0.14, 0.08, 0.3, 0.94), Color("8a7ab8"), false)
+		_text(Vector2(110, y + 42), Opt.KEYS[i][0], 32, Color.WHITE)
+		_text(Vector2(80, y + 42), Opt.KEYS[i][1], 32, Color("ffe9a8"), HORIZONTAL_ALIGNMENT_RIGHT, 1270.0)
+	_panel(Rect2(1420, 180, 420, 300), Color(0.14, 0.08, 0.3, 0.94), Color("8a7ab8"), false)
+	draw_multiline_string(font, Vector2(1446, 226), "메뉴와 대화\n\n↑ ↓ ← →  고르기\nEnter  결정 · 다음 대사\nEsc  돌아가기\nCtrl  대사 빨리 넘기기\nB  지난 대사", HORIZONTAL_ALIGNMENT_LEFT, 380.0, 26, -1, Color.WHITE)
+	_text(Vector2(80, 1050), "Esc  돌아가기", 28, Color.WHITE)
 
 
 func _draw_mansion() -> void:
@@ -372,7 +465,133 @@ func _draw_nobles() -> void:
 	var y2 := 420.0 + Growth.STATS.size() * 108.0 + 30.0
 	_text(Vector2(80, y2), "최대 체력  %d      공격력  ×%.2f      스킬 대기  ×%.2f      오의 획득  ×%.2f" % [roundi(c["hp"] * b["hp"]), c["atk"] * b["atk"], b["cd"], b["ult"]], 26, Color.WHITE)
 	_text(Vector2(80, y2 + 40), "버프 출전 시:  %s  (효과 ×%.2f)" % [c["buff_text"], b["sup"]], 26, Color("ffe9a8"))
-	_text(Vector2(80, 1050), "← →  귀족      ↑ ↓  스테이터스      Enter  포인트 넣기      Backspace  빼기      E  장비      Esc  저택", 28, Color.WHITE)
+	_text(Vector2(80, 1050), "← →  귀족      ↑ ↓  스테이터스      Enter  포인트 넣기      Backspace  빼기      E  장비      Tab  도감      Esc  저택", 28, Color.WHITE)
+
+
+## 귀족 도감 (캐릭터 살펴보기). 배치는 docs/CODEX_SCREEN.md, 그림 자료는 game/art/ui/
+func _draw_codex() -> void:
+	Ui.load_fonts()
+	if nations.is_empty():
+		nations = JSON.parse_string(FileAccess.get_file_as_string("res://art/ui/nations.json"))
+	var keys: Array = Chars.keys()
+	noble_i = clampi(noble_i, 0, keys.size() - 1)
+	var k: String = keys[noble_i]
+	var c: Dictionary = Chars.LIST[k]
+	var nat: Dictionary = nations.get(c["nation"], {})
+	var has_nat := not nat.is_empty()
+	var n_top := Color(nat["top"]) if has_nat else Color("3a3440")
+	var n_bot := Color(nat["bottom"]) if has_nat else Color("7a7284")
+	var gold := Color("b09260")
+	# 1. 양피지 배경과 금색 테두리
+	var pa := Color("eae5dd")
+	var pb := Color("968a84")
+	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(1920, 0), Vector2(1920, 1080), Vector2(0, 1080)]), PackedColorArray([pa, pa, pb, pb]))
+	for inset in [36.0, 48.0]:
+		draw_rect(Rect2(inset, inset, 1920.0 - inset * 2.0, 1080.0 - inset * 2.0), Color(gold, 0.8), false, 2.0)
+	for corner in [Vector2(36, 36), Vector2(1884, 36), Vector2(1884, 1044), Vector2(36, 1044)]:
+		var dx := 1.0 if corner.x < 960.0 else -1.0
+		var dy := 1.0 if corner.y < 540.0 else -1.0
+		draw_line(corner + Vector2(dx * -8.0, dy * 70.0), corner + Vector2(dx * -8.0, dy * -8.0), gold, 3.0)
+		draw_line(corner + Vector2(dx * -8.0, dy * -8.0), corner + Vector2(dx * 70.0, dy * -8.0), gold, 3.0)
+	# 2. 소속 나라의 깃발 띠
+	var ta := Color(n_top, 1.0)
+	var tb := Color(n_bot, 0.6)
+	draw_polygon(PackedVector2Array([Vector2(575, 0), Vector2(885, 0), Vector2(885, 1080), Vector2(575, 1080)]), PackedColorArray([ta, ta, tb, tb]))
+	var em := Color(nat["emblem"]) if has_nat else Color("e8e2ec")
+	draw_line(Vector2(589, 0), Vector2(589, 1080), Color(em, 0.35), 2.0)
+	draw_line(Vector2(871, 0), Vector2(871, 1080), Color(em, 0.35), 2.0)
+	if has_nat:
+		var crest_path := "res://art/ui/nations/%s.png" % c["nation"]
+		if ResourceLoader.exists(crest_path):
+			if not crests.has(crest_path):  # 가져온 그림이 투명 정보를 잃는 경우가 있어, 그림 데이터에서 다시 만든다
+				crests[crest_path] = ImageTexture.create_from_image(load(crest_path).get_image())
+			draw_texture_rect(crests[crest_path], Rect2(730 - 55, 112 - 55, 110, 110), false, em)
+		draw_string(Ui.title_font, Vector2(575, 205), nat["name"], HORIZONTAL_ALIGNMENT_CENTER, 310.0, 26, em)
+		draw_string(Ui.bold_font, Vector2(575, 232), nat["en"], HORIZONTAL_ALIGNMENT_CENTER, 310.0, 14, Color(em, 0.8))
+	else:
+		draw_string(Ui.title_font, Vector2(575, 205), c["org"], HORIZONTAL_ALIGNMENT_CENTER, 310.0, 26, em)
+	# 3. 캐릭터 일러스트 (뒤에 그림자)
+	if illust.has(k):
+		var tex: Texture2D = illust[k]
+		var h := 1240.0
+		var w := tex.get_width() * h / tex.get_height()
+		draw_texture_rect(tex, Rect2(730.0 - w * 0.5 + 18.0, 205.0 + 14.0, w, h), false, Color(0, 0, 0, 0.35))
+		draw_texture_rect(tex, Rect2(730.0 - w * 0.5, 205.0, w, h), false)
+	# 4. 캐릭터 앞의 큰 이름, 한 줄 소개, 원형 표식
+	var name_col := Color.WHITE.lerp(n_bot, 0.22)
+	draw_string_outline(Ui.title_font, Vector2(300, 862), c["full"], HORIZONTAL_ALIGNMENT_LEFT, -1, 112, 26, Color(0.12, 0.05, 0.08, 0.28))
+	draw_string_outline(Ui.title_font, Vector2(300, 862), c["full"], HORIZONTAL_ALIGNMENT_LEFT, -1, 112, 10, Color(0.16, 0.06, 0.1, 0.75))
+	draw_string(Ui.title_font, Vector2(300, 862), c["full"], HORIZONTAL_ALIGNMENT_LEFT, -1, 112, name_col)
+	draw_string_outline(Ui.bold_font, Vector2(306, 922), c["note"], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 8, Color(0.16, 0.06, 0.1, 0.85))
+	draw_string(Ui.bold_font, Vector2(306, 922), c["note"], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color.WHITE)
+	var badges := [[Chars.ROLE_NAMES[c["role"]], "역할"], [c["weapon"], "무기"]]
+	for i in range(badges.size()):
+		var bc := Vector2(350.0 + i * 130.0, 998.0)
+		draw_circle(bc, 46.0, Color("1c161e"))
+		draw_arc(bc, 46.0, 0.0, TAU, 48, Color("d6ba82"), 2.5, true)
+		draw_string(Ui.bold_font, bc + Vector2(-46, 0), badges[i][0], HORIZONTAL_ALIGNMENT_CENTER, 92.0, 20 if badges[i][0].length() <= 4 else 16, Color.WHITE)
+		draw_string(Ui.bold_font, bc + Vector2(-46, 24), badges[i][1], HORIZONTAL_ALIGNMENT_CENTER, 92.0, 14, Color("d6ba82"))
+	# 5. 능력치 창
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(Color("1c161e"), 0.85)
+	box.border_color = Color("d6ba82")
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(18)
+	draw_style_box(box, Rect2(1100, 110, 732, 860))
+	draw_rect(Rect2(1100, 128, 8, 92), n_bot)
+	var gcol := Color("d6ba82")
+	draw_string(Ui.title_font, Vector2(1148, 178), c["full"], HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color.WHITE)
+	draw_string(Ui.body_font, Vector2(1148, 216), c["org"], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, gcol)
+	var chips: Array = [Chars.ROLE_NAMES[c["role"]], c["weapon"]]
+	if c.get("romance", false):
+		chips.append("연인 루트")
+	var cx := 1148.0
+	var pill := StyleBoxFlat.new()
+	pill.bg_color = Color(0, 0, 0, 0.25)
+	pill.border_color = gcol
+	pill.set_border_width_all(2)
+	pill.set_corner_radius_all(17)
+	for chip in chips:
+		var cw: float = Ui.bold_font.get_string_size(chip, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 30.0
+		draw_style_box(pill, Rect2(cx, 238, cw, 34))
+		draw_string(Ui.bold_font, Vector2(cx, 262), chip, HORIZONTAL_ALIGNMENT_CENTER, cw, 20, Color.WHITE)
+		cx += cw + 12.0
+	draw_line(Vector2(1148, 302), Vector2(1785, 302), Color(gcol, 0.7), 1.0)
+	draw_string(Ui.bold_font, Vector2(1148, 344), "능력치", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, gcol)
+	var stats := [["체력", c["hp"], 140.0, c["hp"]], ["공격력", c["atk"], 1.5, c["atk"] * 100.0], ["이동 속도", c["speed"], 700.0, c["speed"]],
+		["공격 속도", c["tempo"], 1.3, c["tempo"] * 100.0], ["사거리", c["reach"], 1.4, c["reach"] * 100.0]]
+	var bar := StyleBoxFlat.new()
+	bar.set_corner_radius_all(6)
+	for i in range(stats.size()):
+		var y := 392.0 + i * 46.0
+		draw_string(Ui.bold_font, Vector2(1148, y), stats[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
+		bar.bg_color = Color(1, 1, 1, 0.12)
+		draw_style_box(bar, Rect2(1298, y - 14, 330, 12))
+		bar.bg_color = n_bot
+		draw_style_box(bar, Rect2(1298, y - 14, 330.0 * clampf(float(stats[i][1]) / stats[i][2], 0.04, 1.0), 12))
+		draw_string(Ui.bold_font, Vector2(1648, y), str(roundi(stats[i][3])), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.WHITE)
+	draw_line(Vector2(1148, 626), Vector2(1785, 626), Color(gcol, 0.7), 1.0)
+	draw_string(Ui.bold_font, Vector2(1148, 668), "기술", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, gcol)
+	var moves := [["K", c["skill_names"][0], c["skills"][0]], ["L", c["skill_names"][1], c["skills"][1]], ["오의", c["ult_name"], c["ult"]]]
+	var keybox := StyleBoxFlat.new()
+	keybox.bg_color = n_top
+	keybox.border_color = gcol
+	keybox.set_border_width_all(2)
+	keybox.set_corner_radius_all(7)
+	for i in range(moves.size()):
+		var y := 690.0 + i * 64.0
+		var kw := 64.0 if moves[i][0].length() > 1 else 40.0
+		draw_style_box(keybox, Rect2(1148, y, kw, 40))
+		draw_string(Ui.bold_font, Vector2(1148, y + 27), moves[i][0], HORIZONTAL_ALIGNMENT_CENTER, kw, 18, Color.WHITE)
+		draw_string(Ui.bold_font, Vector2(1148 + kw + 18, y + 18), moves[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.WHITE)
+		draw_string(Ui.body_font, Vector2(1148 + kw + 18, y + 44), Chars.MOVE_DESC.get(moves[i][2], ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.82, 0.8, 0.84))
+	draw_line(Vector2(1148, 900), Vector2(1785, 900), Color(gcol, 0.7), 1.0)
+	draw_string(Ui.bold_font, Vector2(1148, 940), "교대 효과", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, gcol)
+	draw_string(Ui.bold_font, Vector2(1278, 940), c["buff_text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.WHITE)
+	# 6. 화면 이름과 넘기기
+	draw_string(Ui.title_font, Vector2(62, 82), "귀족 도감", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color("4a3c38"))
+	draw_string(Ui.bold_font, Vector2(1100, 1022), "Esc  돌아가기", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("4a3c38"))
+	draw_string(Ui.bold_font, Vector2(1694, 1022), "◀ 이전      다음 ▶", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("2a2024"))
 
 
 func _equip_say(msg: String) -> void:
