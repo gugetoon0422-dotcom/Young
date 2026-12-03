@@ -3,7 +3,7 @@ extends Node2D
 ## 전투 화면은 1920×1080 도트로 그리고, 글자 같은 UI 와 대화 화면은 그 위에 고해상도로 얹는다.
 ##
 ## 실행 옵션(-- 뒤에, 검증용):
-##   --screen=settings|keys|mansion|nobles|equip|domain|bond|record|stages|formation  그 화면에서 시작      --stage=1-1  바로 전투 시작
+##   --screen=settings|keys|mansion|nobles|codex|equip|domain|bond|record|stages|formation  그 화면에서 시작      --stage=1-1  바로 전투 시작
 ##   --solo 조종 한 명만(버프·오토 없이)   --auto 자동 플레이   --fullult 오의 게이지를 채우고 시작   --lead=<키> 선두 캐릭터 지정
 ##   --flow 타이틀부터 1-1 클리어까지 자동으로 진행해 본다 (--auto 와 함께)
 ##   --scene=<대본 이름> 그 대화 장면부터 시작 (예: --scene=prologue)   --press=60:enter,120:down 그 프레임에 키 입력
@@ -154,7 +154,7 @@ func _process(delta: float) -> void:
 		for item in args["press"].split(","):
 			var fk: PackedStringArray = item.split(":")
 			if int(fk[0]) == frames:
-				handle_key({"enter": KEY_ENTER, "up": KEY_UP, "down": KEY_DOWN, "left": KEY_LEFT, "right": KEY_RIGHT, "esc": KEY_ESCAPE, "b": KEY_B, "r": KEY_R, "e": KEY_E, "c": KEY_C, "o": KEY_O, "back": KEY_BACKSPACE}.get(fk[1], KEY_ENTER))
+				handle_key({"enter": KEY_ENTER, "up": KEY_UP, "down": KEY_DOWN, "left": KEY_LEFT, "right": KEY_RIGHT, "esc": KEY_ESCAPE, "b": KEY_B, "r": KEY_R, "e": KEY_E, "tab": KEY_TAB, "c": KEY_C, "o": KEY_O, "back": KEY_BACKSPACE}.get(fk[1], KEY_ENTER))
 	if args.has("shot") and frames == int(args.get("shot-frame", "20")):
 		get_viewport().get_texture().get_image().save_png(args["shot"])
 		get_tree().quit()
