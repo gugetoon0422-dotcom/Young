@@ -1,0 +1,38 @@
+{
+ "hartwal": {
+  "name": "하르트발 왕국",
+  "en": "HARTWAL",
+  "top": "7a1422",
+  "bottom": "c42c3c",
+  "emblem": "ece2d6"
+ },
+ "lumiere": {
+  "name": "루미에르 왕국",
+  "en": "LUMIERE",
+  "top": "182c68",
+  "bottom": "3a62b2",
+  "emblem": "f0ce78"
+ },
+ "silvanen": {
+  "name": "실바넨 왕국",
+  "en": "SILVANEN",
+  "top": "183e28",
+  "bottom": "3e784c",
+  "emblem": "dce8d6"
+ },
+ "kazarin": {
+  "name": "카자린 왕국",
+  "en": "KAZARIN",
+  "top": "804016",
+  "bottom": "cc7630",
+  "emblem": "faecce"
+ },
+ "yeti": {
+  "name": "설인 부족 연합",
+  "en": "FROST TRIBES",
+  "top": "364658",
+  "bottom": "768ea6",
+  "emblem": "f0f6fc"
+ },
+ "_note": "도감 화면의 깃발 띠 색(위→아래)과 문장 색. 제안안이며 디렉터가 바꿀 수 있다. tools/codex_mockup.py 로 만든다."
+}
