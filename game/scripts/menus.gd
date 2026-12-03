@@ -150,9 +150,9 @@ func key(code: int) -> void:
 				open("mansion")
 		"codex":
 			var ckeys: Array = Chars.keys()
-			if left:
+			if left or up:
 				noble_i = (noble_i + ckeys.size() - 1) % ckeys.size()
-			elif right:
+			elif right or down:
 				noble_i = (noble_i + 1) % ckeys.size()
 			elif back or code == KEY_TAB:
 				open("nobles")
@@ -491,8 +491,8 @@ func _draw_codex() -> void:
 	var pb := Color("dcd5cc")
 	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(1920, 0), Vector2(1920, 1080), Vector2(0, 1080)]), PackedColorArray([pa, pa, pb, pb]))
 	# 2. 왼쪽의 나라 색 면: 오른쪽 경계가 비스듬하다. 위는 짙고 아래는 밝은 나라 색
-	var edge_top := 770.0
-	var edge_bot := 520.0
+	var edge_top := 880.0
+	var edge_bot := 640.0
 	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(edge_top, 0), Vector2(edge_bot, 1080), Vector2(0, 1080)]), PackedColorArray([n_top, n_top.lerp(n_bot, 0.35), n_bot, n_bot.lerp(n_top, 0.4)]))
 	draw_line(Vector2(edge_top + 14.0, 0), Vector2(edge_bot + 14.0, 1080), Color(n_bot, 0.55), 3.0)
 	draw_line(Vector2(edge_top + 26.0, 0), Vector2(edge_bot + 26.0, 1080), Color(gold, 0.5), 1.0)
@@ -502,24 +502,50 @@ func _draw_codex() -> void:
 		if ResourceLoader.exists(crest_path):
 			if not crests.has(crest_path):  # 가져온 그림이 투명 정보를 잃는 경우가 있어, 그림 데이터에서 다시 만든다
 				crests[crest_path] = ImageTexture.create_from_image(load(crest_path).get_image())
-			draw_texture_rect(crests[crest_path], Rect2(10, 300, 560, 560), false, Color(1, 1, 1, 0.13))
+			draw_texture_rect(crests[crest_path], Rect2(300, 380, 520, 520), false, Color(1, 1, 1, 0.13))
 			draw_texture_rect(crests[crest_path], Rect2(1500, 640, 460, 460), false, Color(1, 1, 1, 0.07))
 	# 4. 화면 왼쪽 가장자리의 좁은 깃발 (깃발 그림을 줄여서 건다)
 	var banner_path := "res://art/ui/banners/%s.png" % (c["nation"] if has_nat else "none")
 	if ResourceLoader.exists(banner_path):
 		if not crests.has(banner_path):
 			crests[banner_path] = ImageTexture.create_from_image(load(banner_path).get_image())
-		draw_texture_rect(crests[banner_path], Rect2(70, 0, 155, 540), false)
+		draw_texture_rect(crests[banner_path], Rect2(318, 0, 124, 432), false)
+	# 4-2. 왼쪽의 귀족 목록: 얼굴과 이름을 세로로 늘어놓는다. 고른 귀족은 밝은 판으로 튀어나온다
+	draw_string(Ui.title_font, Vector2(44, 78), "귀족 도감", HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color(1, 1, 1, 0.9))
+	draw_line(Vector2(44, 98), Vector2(284, 98), Color(1, 1, 1, 0.35), 1.0)
+	var row_h := minf(104.0, 880.0 / keys.size())
+	var row_box := StyleBoxFlat.new()
+	row_box.set_corner_radius_all(6)
+	for i in range(keys.size()):
+		var lk: String = keys[i]
+		var lc: Dictionary = Chars.LIST[lk]
+		var on := i == noble_i
+		var ry := 124.0 + i * row_h
+		var rw := 276.0 if on else 240.0
+		row_box.bg_color = Color("f4ead6") if on else Color(0.08, 0.05, 0.1, 0.42)
+		row_box.border_color = Color("d6ba82")
+		row_box.set_border_width_all(2 if on else 0)
+		draw_style_box(row_box, Rect2(36, ry, rw, row_h - 12.0))
+		var ph := row_h - 24.0  # 얼굴 칸: 일러스트에서 얼굴 둘레만 잘라 보여 준다
+		if illust.has(lk):
+			var f: Array = lc["face"]
+			var fr: float = f[2] * 1.15
+			draw_texture_rect_region(illust[lk], Rect2(42, ry + 6.0, ph, ph), Rect2(f[0] - fr, f[1] - fr, fr * 2.0, fr * 2.0), Color.WHITE if on else Color(0.82, 0.8, 0.84))
+		draw_rect(Rect2(42, ry + 6.0, ph, ph), Color("d6ba82") if on else Color(1, 1, 1, 0.3), false, 2.0)
+		var ln: Dictionary = nations.get(lc["nation"], {})
+		draw_rect(Rect2(42 + ph + 8.0, ry + 10.0, 5, ph - 8.0), Color(ln["bottom"]) if not ln.is_empty() else Color("7a7284"))
+		draw_string(Ui.title_font, Vector2(42 + ph + 24.0, ry + row_h * 0.5 - 2.0), lc["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 28 if on else 24, Color("2a2226") if on else Color(1, 1, 1, 0.92))
+		draw_string(Ui.bold_font, Vector2(42 + ph + 24.0, ry + row_h * 0.5 + 24.0), Chars.ROLE_NAMES[lc["role"]], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("6a5c5e") if on else Color(1, 1, 1, 0.6))
 	# 5. 인물: 색면과 밝은 면의 경계에 걸쳐 크게. 뒤에 옅은 그림자
 	if illust.has(k):
 		var tex: Texture2D = illust[k]
 		var h := 1380.0
 		var w := tex.get_width() * h / tex.get_height()
-		var body := Rect2(730.0 - w * 0.5, 60.0, w, h)
+		var body := Rect2(810.0 - w * 0.5, 60.0, w, h)
 		draw_texture_rect(tex, Rect2(body.position + Vector2(20, 16), body.size), false, Color(0, 0, 0, 0.22))
 		draw_texture_rect(tex, body, false)
 	# 6. 오른쪽 밝은 면: 큰 이름, 한 줄 소개, 정보
-	var x0 := 1150.0
+	var x0 := 1200.0
 	draw_string(Ui.bold_font, Vector2(x0, 150), "NOBLE  ◆  %s" % (nat["en"] if has_nat else "—"), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, ink_sub)
 	var name_size := 124 if c["full"].length() <= 5 else 98
 	draw_string(Ui.title_font, Vector2(x0 - 4.0, 280), c["full"], HORIZONTAL_ALIGNMENT_LEFT, -1, name_size, n_top)
@@ -576,9 +602,8 @@ func _draw_codex() -> void:
 		draw_string(Ui.bold_font, Vector2(mx + kw + 10.0, 931), moves[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
 		mx += kw + 10.0 + Ui.bold_font.get_string_size(moves[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 34.0
 	# 화면 이름과 넘기기
-	draw_string(Ui.title_font, Vector2(250, 78), "귀족 도감", HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color(1, 1, 1, 0.85))
 	draw_string(Ui.bold_font, Vector2(x0, 1030), "Esc  돌아가기", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, ink_sub)
-	draw_string(Ui.bold_font, Vector2(1640, 1030), "◀ 이전      다음 ▶", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
+	draw_string(Ui.bold_font, Vector2(1640, 1030), "↑ ↓  귀족 고르기", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
 
 
 func _equip_say(msg: String) -> void:
