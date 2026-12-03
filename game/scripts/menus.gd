@@ -34,6 +34,8 @@ var stat_i := 0              # 고른 스테이터스 줄
 var domain_i := 0            # 영지에서 고른 시설
 var record_i := 0            # 기록에서 고른 장면
 var crests := {}             # 도감의 깃발 띠 그림
+var hot: Array = []          # 이번 화면에서 누를 수 있는 자리 [자리, 올렸을 때 할 일, 눌렀을 때 할 일]
+var mouse_pos := Vector2(-1, -1)
 var nations := {}            # 도감의 나라 깃발 색과 이름 (game/art/ui/nations.json)
 var title_i := 0             # 타이틀에서 고른 항목
 var opt_i := 0               # 설정에서 고른 항목
@@ -123,7 +125,7 @@ func key(code: int) -> void:
 			elif down:
 				mansion_sel = (mansion_sel + 1) % MANSION.size()
 			elif ok and MANSION[mansion_sel][2]:
-				open(["stages", "nobles", "domain", "bond", "record", "title"][mansion_sel])
+				open(["stages", "codex", "domain", "bond", "record", "title"][mansion_sel])
 			elif back:
 				open("title")
 		"nobles":
@@ -140,22 +142,26 @@ func key(code: int) -> void:
 				Growth.add_point(keys[noble_i], Growth.STATS[stat_i]["id"], 1)
 			elif code == KEY_BACKSPACE or code == KEY_K or code == KEY_X:
 				Growth.add_point(keys[noble_i], Growth.STATS[stat_i]["id"], -1)
-			elif code == KEY_TAB:
-				open("codex")
 			elif code == KEY_E:
 				slot_i = 0
 				in_list = false
 				open("equip")
-			elif back:
-				open("mansion")
+			elif back or code == KEY_TAB:
+				open("codex")
 		"codex":
 			var ckeys: Array = Chars.keys()
 			if left or up:
 				noble_i = (noble_i + ckeys.size() - 1) % ckeys.size()
 			elif right or down:
 				noble_i = (noble_i + 1) % ckeys.size()
-			elif back or code == KEY_TAB:
+			elif ok or code == KEY_TAB:  # 스테이터스(포인트 나누기)
 				open("nobles")
+			elif code == KEY_E:
+				slot_i = 0
+				in_list = false
+				open("equip")
+			elif back:
+				open("mansion")
 		"equip":
 			var ekeys: Array = Chars.keys()
 			var ek: String = ekeys[noble_i]
@@ -178,7 +184,7 @@ func key(code: int) -> void:
 				elif code == KEY_BACKSPACE:
 					Equip.take_off(ek, slot)
 				elif back:
-					open("nobles")
+					open("codex")
 			else:
 				item_i = clampi(item_i, 0, maxi(0, list.size() - 1))
 				if up:
@@ -283,6 +289,29 @@ func _cycle(i: int, d: int) -> void:
 	slots[i] = next
 
 
+## 누를 수 있는 자리를 적어 둔다. click 을 주지 않으면 "고르고 Enter" 와 같다
+func _hot(rect: Rect2, hover: Callable, click := Callable()) -> void:
+	hot.append([rect, hover, click])
+
+
+## 마우스가 움직이거나 눌렸을 때. 왼쪽 버튼 = 결정, 오른쪽 버튼 = 돌아가기(Esc)
+func mouse(pos: Vector2, left: bool, right: bool) -> void:
+	mouse_pos = pos
+	if right:
+		key(KEY_ESCAPE)
+		return
+	for i in range(hot.size() - 1, -1, -1):
+		var h: Array = hot[i]
+		if h[0].has_point(pos):
+			h[1].call()
+			if left:
+				if h[2].is_valid():
+					h[2].call()
+				else:
+					key(KEY_ENTER)
+			return
+
+
 ## 메뉴 화면의 글자. 큰 글자(이름·제목)는 명조, 나머지는 고딕. 굵은 테두리 대신 옅은 그림자를 둔다
 func _text(pos: Vector2, text: String, size: int, color: Color, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
 	Ui.load_fonts()
@@ -347,6 +376,7 @@ func _corners() -> void:
 
 
 func _draw() -> void:
+	hot = []
 	if screen != "codex" and screen != "mansion":
 		_backdrop()
 	match screen:
@@ -391,6 +421,7 @@ func _draw_title() -> void:
 		var on := i == title_i
 		var y := 600.0 + i * 88.0
 		var br := Rect2(700.0 - (14.0 if on else 0.0), y, 520.0 + (28.0 if on else 0.0), 67.0)
+		_hot(br, func() -> void: title_i = i)
 		if not Ui.frame(self, "button_hover" if on else "button", br):
 			_panel(br, Color.BLACK, Color.BLACK, on)
 		Ui.text(self, Ui.title_font, Vector2(br.position.x, y + 46), TITLE[i], 34, Ui.GOLD_HI if on else Ui.TEXT, HORIZONTAL_ALIGNMENT_CENTER, br.size.x)
@@ -403,6 +434,7 @@ func _draw_settings() -> void:
 		var it: Dictionary = Opt.ITEMS[i]
 		var on := i == opt_i
 		var y := 190.0 + i * 130.0
+		_hot(Rect2(80, y, 1760, 112), func() -> void: opt_i = i)
 		_panel(Rect2(80, y, 1760, 112), Color(0.5, 0.16, 0.3, 0.96) if on else Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
 		_text(Vector2(116, y + 54), it["name"], 40, Color.WHITE)
 		_text(Vector2(116, y + 92), it["desc"], 24, Color(0.86, 0.84, 0.96))
@@ -469,6 +501,7 @@ func _draw_mansion() -> void:
 		var on := i == mansion_sel
 		var y := 300.0 + i * 86.0
 		var r := Rect2(150.0 - (14.0 if on else 0.0), y, 560.0 + (28.0 if on else 0.0), 67.0)
+		_hot(r, func() -> void: mansion_sel = i)
 		if not Ui.frame(self, "button_hover" if on else "button", r):
 			_panel(r, Color(0.5, 0.16, 0.3, 0.96) if on else Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
 		Ui.text(self, Ui.title_font, Vector2(r.position.x, y + 46), item[0], 34, (Ui.GOLD_HI if on else Ui.TEXT) if item[2] else Color(0.55, 0.55, 0.62), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
@@ -500,6 +533,7 @@ func _draw_nobles() -> void:
 		var on := i == noble_i
 		var cw := minf(224.0, (1760.0 - 12.0 * (keys.size() - 1)) / keys.size())  # 인물 수에 맞춘 카드 폭
 		var x := 80.0 + i * (cw + 12.0)
+		_hot(Rect2(x, 130, cw, 84), func() -> void: pass, func() -> void: noble_i = i)
 		_panel(Rect2(x, 130, cw, 84), Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
 		draw_rect(Rect2(x, 130, cw, 8), Color(kc["main"]))
 		_text(Vector2(x + 12, 174), kc["name"], 26, Color.WHITE)
@@ -523,6 +557,7 @@ func _draw_nobles() -> void:
 		var on := i == stat_i
 		var y := 420.0 + i * 108.0
 		var pts := int(d["pts"][st["id"]])
+		_hot(Rect2(80, y, 900, 92), func() -> void: stat_i = i)
 		_panel(Rect2(80, y, 900, 92), Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
 		_text(Vector2(108, y + 44), st["name"], 36, Color.WHITE)
 		_text(Vector2(108, y + 78), st["desc"], 22, Color(0.82, 0.8, 0.95))
@@ -533,7 +568,7 @@ func _draw_nobles() -> void:
 	var y2 := 420.0 + Growth.STATS.size() * 108.0 + 30.0
 	_text(Vector2(80, y2), "최대 체력  %d      공격력  ×%.2f      스킬 대기  ×%.2f      오의 획득  ×%.2f" % [roundi(c["hp"] * b["hp"]), c["atk"] * b["atk"], b["cd"], b["ult"]], 26, Color.WHITE)
 	_text(Vector2(80, y2 + 40), "버프 출전 시:  %s  (효과 ×%.2f)" % [c["buff_text"], b["sup"]], 26, Color("ffe9a8"))
-	_text(Vector2(80, 1050), "← →  귀족      ↑ ↓  스테이터스      Enter  포인트 넣기      Backspace  빼기      E  장비      Tab  도감      Esc  저택", 28, Color.WHITE)
+	_text(Vector2(80, 1050), "← →  귀족      ↑ ↓  스테이터스      Enter  포인트 넣기      Backspace  빼기      E  장비      Esc  귀족 도감", 28, Color.WHITE)
 
 
 ## 귀족 도감 (캐릭터 살펴보기).
@@ -592,6 +627,7 @@ func _draw_codex() -> void:
 		row_box.border_color = Color("d6ba82")
 		row_box.set_border_width_all(2 if on else 0)
 		draw_style_box(row_box, Rect2(36, ry, rw, row_h - 12.0))
+		_hot(Rect2(36, ry, rw, row_h - 12.0), func() -> void: pass, func() -> void: noble_i = i)
 		var ph := row_h - 24.0  # 얼굴 칸: 일러스트에서 얼굴 둘레만 잘라 보여 준다
 		if illust.has(lk):
 			var f: Array = lc["face"]
@@ -668,8 +704,18 @@ func _draw_codex() -> void:
 		draw_string(Ui.bold_font, Vector2(mx + kw + 10.0, 931), moves[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
 		mx += kw + 10.0 + Ui.bold_font.get_string_size(moves[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 34.0
 	# 화면 이름과 넘기기
-	draw_string(Ui.bold_font, Vector2(x0, 1030), "Esc  돌아가기", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, ink_sub)
-	draw_string(Ui.bold_font, Vector2(1640, 1030), "↑ ↓  귀족 고르기", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
+	# 아래: 스테이터스·장비로 가는 버튼과 조작 안내
+	var acts := [["스테이터스", KEY_ENTER, "Enter"], ["장비", KEY_E, "E"], ["저택으로", KEY_ESCAPE, "Esc"]]
+	var act_box := StyleBoxFlat.new()
+	act_box.set_corner_radius_all(5)
+	for i in range(acts.size()):
+		var ar := Rect2(x0 + i * 228.0, 990, 212, 50)
+		var over := ar.has_point(mouse_pos)
+		act_box.bg_color = n_top if over else ink
+		draw_style_box(act_box, ar)
+		draw_string(Ui.bold_font, Vector2(ar.position.x, 1023), "%s  %s" % [acts[i][2], acts[i][0]], HORIZONTAL_ALIGNMENT_CENTER, 212.0, 20, Color("f4ead6"))
+		var kc: int = acts[i][1]
+		_hot(ar, func() -> void: pass, func() -> void: key(kc))
 
 
 func _equip_say(msg: String) -> void:
@@ -691,6 +737,9 @@ func _draw_equip() -> void:
 		var on := i == slot_i
 		var y := 170.0 + i * 170.0
 		var uid := Equip.worn(k, Equip.SLOTS[i][0])
+		_hot(Rect2(80, y, 760, 150), func() -> void:
+			if not in_list:
+				slot_i = i)
 		_panel(Rect2(80, y, 760, 150), Color(0.5, 0.16, 0.3, 0.96) if on and not in_list else Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
 		_text(Vector2(110, y + 44), Equip.SLOTS[i][1], 26, Color("ffe9a8"))
 		if uid >= 0:
@@ -712,6 +761,12 @@ func _draw_equip() -> void:
 		var it: Dictionary = list[n]
 		var on := in_list and n == item_i
 		var y := 180.0 + (n - first) * 108.0
+		_hot(Rect2(900, y, 940, 96), func() -> void:
+			if in_list:
+				item_i = n, func() -> void:
+			in_list = true
+			item_i = n
+			key(KEY_ENTER))
 		_panel(Rect2(900, y, 940, 96), Color(0.5, 0.16, 0.3, 0.96) if on else Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
 		_text(Vector2(926, y + 42), Equip.label(it), 32, Color.WHITE)
 		_text(Vector2(926, y + 80), Equip.effect_text(it), 22, Color("9be37a"))
@@ -730,7 +785,7 @@ func _draw_equip() -> void:
 	if in_list:
 		_text(Vector2(80, 1050), "↑ ↓  장비 선택      Enter  채우기      R  강화      Esc  자리 선택으로", 28, Color.WHITE)
 	else:
-		_text(Vector2(80, 1050), "← →  귀족      ↑ ↓  자리      Enter  장비 고르기      Backspace  벗기기      Esc  귀족 관리", 28, Color.WHITE)
+		_text(Vector2(80, 1050), "← →  귀족      ↑ ↓  자리      Enter  장비 고르기      Backspace  벗기기      Esc  귀족 도감", 28, Color.WHITE)
 
 
 func _draw_bond() -> void:
@@ -753,6 +808,7 @@ func _draw_bond() -> void:
 		var y := 190.0 + i * 104.0
 		var l := Bond.lv(kk)
 		var pr := Bond.progress(kk)
+		_hot(Rect2(80, y, 1000, 92), func() -> void: bond_i = i)
 		_panel(Rect2(80, y, 1000, 92), Color(0.5, 0.16, 0.3, 0.96) if on else Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
 		draw_rect(Rect2(80, y, 12, 92), Color(kc["main"]))
 		_text(Vector2(112, y + 58), kc["name"], 38, Color.WHITE)
@@ -788,6 +844,7 @@ func _draw_record() -> void:
 		var known: bool = seen.has(scenes[n])
 		var on := n == record_i
 		var y := 190.0 + (n - first) * 92.0
+		_hot(Rect2(80, y, 1100, 80), func() -> void: record_i = n)
 		_panel(Rect2(80, y, 1100, 80), Color(0.5, 0.16, 0.3, 0.96) if on and known else Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
 		_text(Vector2(110, y + 52), "%02d" % (n + 1), 28, Color("ffe9a8") if known else Color(0.5, 0.5, 0.58))
 		_text(Vector2(180, y + 54), Dialogue.title_of(scenes[n]) if known else "？？？", 34, Color.WHITE if known else Color(0.5, 0.5, 0.58))
@@ -837,6 +894,7 @@ func _draw_domain() -> void:
 		var on := i == domain_i
 		var y := 200.0 + i * 190.0
 		var can := c >= 0 and int(Save.data["gold"]) >= c
+		_hot(Rect2(80, y, 1760, 170), func() -> void: domain_i = i)
 		_panel(Rect2(80, y, 1760, 170), Color(0.5, 0.16, 0.3, 0.96) if on else Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
 		_text(Vector2(116, y + 62), f["name"], 46, Color.WHITE)
 		_text(Vector2(116, y + 104), f["desc"], 26, Color(0.86, 0.84, 0.96))
@@ -872,6 +930,11 @@ func _draw_stages() -> void:
 		var x := 960.0 + (i - stage_scroll) * 560.0 - 250.0  # 고른 스테이지가 가운데에 오도록 옆으로 민다
 		var y := 280.0 - (16.0 if on else 0.0)
 		var fill := Color(0.14, 0.08, 0.3, 0.94) if open_ else Color(0.1, 0.09, 0.14, 0.94)
+		_hot(Rect2(x, y, 500, 560), func() -> void: pass, func() -> void:
+			if stage_sel == i:
+				key(KEY_ENTER)
+			else:
+				stage_sel = i)
 		_panel(Rect2(x, y, 500, 560), fill, Color("ffd766") if on else Color("8a7ab8"), on)
 		var dim := Color.WHITE if open_ else Color(0.55, 0.55, 0.6)
 		_text(Vector2(x, y + 110), id, 96, Color("ffd766") if open_ else dim, HORIZONTAL_ALIGNMENT_CENTER, 500.0)
@@ -894,6 +957,9 @@ func _draw_formation() -> void:
 	for i in range(5):
 		var on := i == row
 		var y := 200.0 + i * 112.0 + (30.0 if i >= 3 else 0.0)
+		_hot(Rect2(80, y, 760, 96), func() -> void: row = i, func() -> void:
+			row = i
+			_cycle(i, 1))
 		_panel(Rect2(80, y, 760, 96), Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
 		if slots[i] == "":  # 빈 자리
 			_text(Vector2(112, y + 40), SLOT_NAMES[i], 26, Color("ffe9a8"))
@@ -912,6 +978,7 @@ func _draw_formation() -> void:
 		if on:
 			_text(Vector2(80, y + 40), "◀  ▶", 28, Color("ffd766"), HORIZONTAL_ALIGNMENT_RIGHT, 730.0)
 	var go := row == 5
+	_hot(Rect2(80, 820, 760, 90), func() -> void: row = 5)
 	_panel(Rect2(80, 820, 760, 90), Color(0.5, 0.16, 0.3, 0.96) if go else Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if go else Color("8a7ab8"), go)
 	_text(Vector2(80, 880), "출 전", 48, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 760.0)
 	if row < 5:
