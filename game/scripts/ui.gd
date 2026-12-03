@@ -17,6 +17,20 @@ static var body_font: Font           # 본문용 고딕(가는 것)
 static var bold_font: Font           # 수치·버튼용 고딕(굵은 것)
 
 
+static var kit_tex := {}            # UI 부품 그림 (이름 → 그림, 없으면 null)
+
+
+## UI 부품 그림. 다듬은 것(art/ui/kit/)이 있으면 그것을, 없으면 막 만든 것(art/ui/kit/raw/)을 쓴다. 둘 다 없으면 null
+static func kit(name: String) -> Texture2D:
+	if not kit_tex.has(name):
+		kit_tex[name] = null
+		for dir in ["res://art/ui/kit/", "res://art/ui/kit/raw/"]:
+			if ResourceLoader.exists(dir + name + ".png"):
+				kit_tex[name] = ImageTexture.create_from_image(load(dir + name + ".png").get_image())  # 투명 정보를 잃지 않게 그림 데이터에서 만든다
+				break
+	return kit_tex[name]
+
+
 static func load_fonts() -> void:
 	if title_font == null:
 		title_font = load("res://fonts/NanumMyeongjoBold.ttf")
