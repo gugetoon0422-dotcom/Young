@@ -255,7 +255,8 @@ func _draw() -> void:
 		Ui.text(self, Ui.body_font, Vector2(660, 124), toast, 28, Color("ffb0cc"), HORIZONTAL_ALIGNMENT_CENTER, 600.0)
 	if skip_ask > 0.0:
 		Ui.text(self, Ui.body_font, Vector2(0, 60), "Esc 를 한 번 더 누르면 이 장면을 건너뜁니다", 28, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
-	Ui.text(self, Ui.body_font, Vector2(0, 44), "Enter 다음      Ctrl 빨리 넘기기      B 지난 대사      Esc 건너뛰기", 20, Color(Ui.SUB, 0.75), HORIZONTAL_ALIGNMENT_RIGHT, 1880.0)
+	draw_rect(Rect2(1150, 14, 756, 44), Color(Ui.BASE, 0.62))  # 배경 그림에 글자가 묻히지 않게
+	Ui.text(self, Ui.bold_font, Vector2(0, 44), "Enter·클릭 다음      Ctrl 빨리 넘기기      B 지난 대사      Esc 건너뛰기", 20, Ui.TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 1888.0)
 	if show_history:
 		draw_rect(Rect2(0, 0, 1920, 1080), Color(Ui.BASE, 0.94))
 		Ui.text(self, Ui.title_font, Vector2(150, 110), "지난 대사", 54, Ui.GOLD_HI)

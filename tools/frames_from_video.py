@@ -142,6 +142,10 @@ def main():
     for name, keys in anims.items():
         for old in [p for p in spec['parts'] if p.startswith(f'frame_{name}_')]:
             del spec['parts'][old]
+            if int(old.rsplit('_', 1)[1]) >= len(keys):   # 장 수가 줄어 쓰지 않게 된 예전 그림은 지운다
+                for ext in ('.png', '.png.import'):
+                    if os.path.exists(os.path.join(out_dir, old + ext)):
+                        os.remove(os.path.join(out_dir, old + ext))
         entry = []
         for n, (t, f) in enumerate(keys):
             d, piv = dots[f]

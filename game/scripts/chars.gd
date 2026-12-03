@@ -2,6 +2,7 @@ class_name Chars
 ## 캐릭터 데이터. 인물은 스토리 스레드의 확정 내용(docs/story/characters.md)을 따른다.
 ##   name   화면에 보이는 이름,  full 정식 이름,  role 어울리는 자리(control 조종 / buff 버프 / auto 오토),  note 한 줄 소개
 ##   nation 소속 나라 키(game/art/ui/nations.json. 없으면 ""),  org 소속을 적은 한 줄,  weapon 무기 이름,  romance 연인 루트가 있는지 (도감 화면용)
+##   moves  그 캐릭터만 기술의 일부를 바꿔 쓴다 {기술 이름: {바꿀 항목}} (예: 찌르기 섬광 대신 참격 궤적). 타격 판정은 건드리지 않는다
 ##   join   그 스테이지를 막아야 합류한다(없으면 처음부터 함께한다). 스토리의 합류 시점(docs/story/characters.md)을 따른다.
 ##          "3장" "4장" "고백 후" 처럼 아직 게임에 없는 시점을 적어 두면 그때까지 합류하지 않는다.
 ##          아르시아는 합류 전까지 위기 때만 나타나는 손님(World 의 guest)이다
@@ -18,7 +19,10 @@ class_name Chars
 const LIST := {
 	"adel": {"nation": "hartwal", "org": "하르트발 왕국 · 로웬가", "weapon": "세검", "romance": true, "name": "아델린", "full": "로웬 아델린", "role": "control", "note": "검술 명문 로웬가의 딸. 영주의 소꿉친구", "hp": 100.0, "speed": 600.0, "atk": 1.0, "tempo": 1.0, "reach": 1.0, "main": "ff2f6e", "sub": "8a4dff",
 		"skills": ["pierce", "flurry"], "skill_names": ["오러 찌르기", "오러 연격"], "ult": "ult_flurry", "ult_name": "천화난무", "ult_sub": "千花亂舞", "face": [486, 214, 118],
-		"buff": {"atk": 0.08}, "buff_text": "공격력 +8%"},
+		"buff": {"atk": 0.08}, "buff_text": "공격력 +8%",
+		# 3타는 찌르기가 아니라 한 바퀴 도는 돌려베기다: 섬광 대신 앞-뒤-앞으로 큰 참격 궤적을 그린다
+		"moves": {"g3": {"thrusts": [], "arcs": [{"t": 0.07, "a0": -150.0, "a1": 40.0, "r": 300.0, "flat": 0.35, "big": true},
+			{"t": 0.16, "a0": 30.0, "a1": 220.0, "r": 300.0, "flat": 0.35, "big": true}, {"t": 0.25, "a0": 190.0, "a1": -20.0, "r": 330.0, "flat": 0.35, "big": true}]}}},
 	"karin": {"nation": "hartwal", "org": "하르트발 왕국 · 스카르델 공작가", "weapon": "양손 장검", "romance": true, "name": "카린", "full": "카린 스카르델", "role": "control", "note": "하르트발 제1검. 스카르델 공작가의 여기사", "hp": 110.0, "speed": 570.0, "atk": 1.1, "tempo": 1.05, "reach": 1.0, "main": "ff3a4a", "sub": "eef2f8",
 		"skills": ["pierce", "flurry"], "skill_names": ["돌격", "연격"], "ult": "ult_flurry", "ult_name": "천명일섬", "ult_sub": "天命一閃", "face": [512, 150, 132],
 		"buff": {"tag": 0.15}, "buff_text": "교대 대기 -15%"},

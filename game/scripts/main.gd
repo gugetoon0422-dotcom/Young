@@ -6,7 +6,7 @@ extends Node2D
 ##   --screen=settings|keys|mansion|nobles|codex|equip|domain|bond|record|stages|formation  그 화면에서 시작      --stage=1-1  바로 전투 시작
 ##   --solo 조종 한 명만(버프·오토 없이)   --auto 자동 플레이   --fullult 오의 게이지를 채우고 시작   --lead=<키> 선두 캐릭터 지정
 ##   --flow 타이틀부터 1-1 클리어까지 자동으로 진행해 본다 (--auto 와 함께)
-##   --scene=<대본 이름> 그 대화 장면부터 시작 (예: --scene=prologue)   --press=60:enter,120:down 그 프레임에 키 입력
+##   --scene=<대본 이름> 그 대화 장면부터 시작 (예: --scene=prologue)   --press=60:enter,120:down 그 프레임에 키 입력   --click=60:300:420 그 프레임에 그 자리를 클릭
 ##   --sheet=enemies 적 종류 모음   --spawn=archer,shield 그 적들만 내보냄
 ##   --sheet 자세 모음   --shot=<파일> --shot-frame=<n> 화면 저장 후 종료
 
@@ -153,17 +153,57 @@ func _process(delta: float) -> void:
 	if args.has("press"):  # 검증용: --press=60:enter,120:down  그 프레임에 그 키를 누른다
 		for item in args["press"].split(","):
 			var fk: PackedStringArray = item.split(":")
-			if int(fk[0]) == frames:
-				handle_key({"enter": KEY_ENTER, "up": KEY_UP, "down": KEY_DOWN, "left": KEY_LEFT, "right": KEY_RIGHT, "esc": KEY_ESCAPE, "b": KEY_B, "r": KEY_R, "e": KEY_E, "tab": KEY_TAB, "c": KEY_C, "o": KEY_O, "back": KEY_BACKSPACE}.get(fk[1], KEY_ENTER))
+			if int(fk[0]) == frames:  # 실제 키 입력과 같은 길로 보낸다
+				var kev := InputEventKey.new()
+				kev.physical_keycode = {"enter": KEY_ENTER, "up": KEY_UP, "down": KEY_DOWN, "left": KEY_LEFT, "right": KEY_RIGHT, "esc": KEY_ESCAPE, "b": KEY_B, "r": KEY_R, "e": KEY_E, "tab": KEY_TAB, "c": KEY_C, "o": KEY_O, "back": KEY_BACKSPACE}.get(fk[1], KEY_ENTER)
+				kev.pressed = true
+				Input.parse_input_event(kev)
+	if args.has("click"):  # 검증용: --click=60:300:420,90:500:600  그 프레임에 그 자리를 마우스 왼쪽으로 누른다
+		for item in args["click"].split(","):
+			var fc: PackedStringArray = item.split(":")
+			if int(fc[0]) == frames:
+				var pos := Vector2(float(fc[1]), float(fc[2]))
+				get_viewport().warp_mouse(pos)
+				var mev := InputEventMouseButton.new()
+				mev.button_index = MOUSE_BUTTON_LEFT
+				mev.pressed = true
+				mev.position = pos
+				mev.global_position = pos
+				Input.parse_input_event(mev)
 	if args.has("shot") and frames == int(args.get("shot-frame", "20")):
 		get_viewport().get_texture().get_image().save_png(args["shot"])
 		get_tree().quit()
 
 
-func _unhandled_key_input(event: InputEvent) -> void:
-	if not (event is InputEventKey) or not event.pressed or event.echo:
+## 입력을 가장 먼저 받는다(_input). Tab 처럼 엔진이 먼저 가져가는 키도 여기서는 온다
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		if event.pressed and not event.echo:
+			handle_key(event.physical_keycode)
+			if event.physical_keycode == KEY_TAB:
+				get_viewport().set_input_as_handled()
 		return
-	handle_key(event.physical_keycode)
+	var left := false
+	var right := false
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event
+		if not mb.pressed:
+			return
+		left = mb.button_index == MOUSE_BUTTON_LEFT
+		right = mb.button_index == MOUSE_BUTTON_RIGHT
+		if not left and not right:
+			return
+	elif not (event is InputEventMouseMotion):
+		return
+	if dialogue.active:  # 대화: 왼쪽 = 다음, 오른쪽 = 지난 대사
+		if left:
+			dialogue.key(KEY_ENTER)
+		elif right:
+			dialogue.key(KEY_B)
+	elif world == null or (world.paused and menus.visible):
+		menus.mouse(event.position, left, right)
+	elif left and (world.phase == "win" or world.phase == "lose"):
+		handle_key(KEY_ENTER)
 
 
 func handle_key(code: int) -> void:
