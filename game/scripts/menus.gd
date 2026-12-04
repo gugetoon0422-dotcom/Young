@@ -808,6 +808,9 @@ func _bond_talk() -> void:
 	var story := Bond.pending_scene(bk)
 	if story != "":  # 열린 이야기가 있으면 그것부터 본다(기회를 쓰지 않는다)
 		main.play_scene(story, func() -> void: main.to_menu("bond"))
+	elif Bond.lv(bk) >= Bond.MAX_LV:  # 유대가 이미 최대면 기회를 쓰지 않는다
+		bond_msg = "%s 와(과)는 이미 둘도 없는 사이입니다." % Chars.LIST[bk]["name"]
+		bond_msg_t = 3.0
 	else:
 		var msg := Bond.talk(bk)
 		bond_msg = msg if msg != "" else "교류 기회가 없습니다. 스테이지를 막으면 생깁니다."

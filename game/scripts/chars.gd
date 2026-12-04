@@ -1,7 +1,7 @@
 class_name Chars
 ## 캐릭터 데이터. 인물은 스토리 스레드의 확정 내용(docs/story/characters.md)을 따른다.
 ##   name   화면에 보이는 이름,  full 정식 이름,  role 어울리는 자리(control 조종 / buff 버프 / auto 오토),  note 한 줄 소개
-##   height 키(cm). 전투 그림의 도트 키는 Scale.dots(height). 카린(170)만 확정이고 나머지는 제안값
+##   height 키(cm). 전투 그림의 도트 키는 Scale.dots(height). 디렉터 확정(docs/story/characters.md 의 키 표)
 ##   nation 소속 나라 키(game/art/ui/nations.json. 없으면 ""),  org 소속을 적은 한 줄,  weapon 무기 이름,  romance 연인 루트가 있는지 (도감 화면용)
 ##   ranged true 면 원거리: 기본 공격과 스킬의 타격이 화살로 나간다(제자리에서 쏘고, 강한 일격은 여러 적을 꿰뚫는다)
 ##   moves  그 캐릭터만 기술의 일부를 바꿔 쓴다 {기술 이름: {바꿀 항목}} (예: 찌르기 섬광 대신 참격 궤적). 타격 판정은 건드리지 않는다

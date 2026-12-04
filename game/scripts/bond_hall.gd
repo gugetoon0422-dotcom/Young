@@ -169,7 +169,10 @@ func draw(ci: CanvasItem, msg: String) -> void:
 		_light(ci, Vector2(cx, FRAME_Y + fh * 0.45), Vector2(520, 640), Color(1.0, 0.84, 0.6, 0.26 if on else 0.10))
 		ci.draw_texture(fr, Vector2(fx + 14, FRAME_Y + 18), Color(0, 0, 0, 0.4))  # 벽에 드리운 그림자
 		if lv >= 5:  # 둘도 없는 사이: 액자 둘레에 금빛이 번진다
-			_light(ci, Vector2(cx, FRAME_Y + fh * 0.5), Vector2(fw * 0.95, fh * 0.8), Color(1.0, 0.84, 0.55, 0.6))
+			if ResourceLoader.exists(DIR + "glow.png"):  # 금빛 그림: 액자 왼쪽 위에서 (-90, -90). 천천히 숨 쉬듯 밝아졌다 어두워진다
+				ci.draw_texture(_part("glow"), Vector2(fx - 90.0, FRAME_Y - 90.0), Color(1, 1, 1, (0.925 + 0.075 * sin(Time.get_ticks_msec() * 0.0015)) * (1.0 if on else DIM)))
+			else:
+				_light(ci, Vector2(cx, FRAME_Y + fh * 0.5), Vector2(fw * 0.95, fh * 0.8), Color(1.0, 0.84, 0.55, 0.6))
 		var hole := Rect2(fx + op[0], FRAME_Y + op[1], op[2], op[3])
 		if lv == 0:
 			ci.draw_rect(hole, Color("140e10"))
@@ -256,7 +259,7 @@ func draw(ci: CanvasItem, msg: String) -> void:
 		var r := 8.0 if i == sel else 5.0
 		ci.draw_colored_polygon(PackedVector2Array([Vector2(dx, 1022 - r), Vector2(dx + r, 1022), Vector2(dx, 1022 + r), Vector2(dx - r, 1022)]), Color("f0d696") if i == sel else Color("96846e"))
 	var story := Bond.pending_scene(keys[sel]) != ""
-	Ui.text(ci, Ui.body_font, Vector2(1060, 1052), "← →  걷기      Enter  %s      Esc  돌아가기" % ("이야기 보기" if story else "이야기 나누기 (기회 1)"), 22, Color("ece2d2"), HORIZONTAL_ALIGNMENT_RIGHT, 800.0)
+	Ui.text(ci, Ui.body_font, Vector2(1060, 1052), "← →  걷기      Enter  %s      Esc  돌아가기" % ("이야기 보기" if story else ("유대 최대" if Bond.lv(keys[sel]) >= Bond.MAX_LV else "이야기 나누기 (기회 1)")), 22, Color("ece2d2"), HORIZONTAL_ALIGNMENT_RIGHT, 800.0)
 	if msg != "":
 		ci.draw_rect(Rect2(0, 900, W, 80), Color(0.06, 0.03, 0.05, 0.88))
 		ci.draw_rect(Rect2(0, 900, W, 2), Ui.GOLD)
