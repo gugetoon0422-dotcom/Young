@@ -1,0 +1,46 @@
+{
+ "frame": {
+  "file": "frame.png",
+  "size": [
+   387,
+   570
+  ],
+  "opening": [
+   61,
+   65,
+   264,
+   436
+  ]
+ },
+ "portrait": {
+  "size": [
+   600,
+   900
+  ],
+  "note": "구멍(opening)에 가득 차게(비율이 달라 위아래를 조금 잘라) 그린다"
+ },
+ "veil": {
+  "file": "veil.png",
+  "size": [
+   298,
+   450
+  ],
+  "note": "구멍 가로 가운데, 위쪽을 구멍 위 -6 에 맞춤"
+ },
+ "plaque": {
+  "file": "plaque.png",
+  "size": [
+   300,
+   74
+  ],
+  "note": "액자 가로 가운데, 액자 아래 끝에서 +10"
+ },
+ "garland": {
+  "file": "garland.png",
+  "size": [
+   302,
+   77
+  ],
+  "note": "액자 가로 가운데, 액자 위 끝에서 -garland 높이*0.45"
+ }
+}
