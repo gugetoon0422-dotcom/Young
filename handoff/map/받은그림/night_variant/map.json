@@ -1,0 +1,13 @@
+{
+  "ground_y": 870,
+  "layers": [
+    {"file": "sky.png", "scroll": 0},
+    {"file": "far.png", "scroll": 0.25},
+    {"file": "mist.png", "scroll": 0.34},
+    {"file": "woods.png", "scroll": 0.42},
+    {"file": "mid.png", "scroll": 0.6},
+    {"file": "ground.png", "scroll": 1},
+    {"file": "fore.png", "scroll": 1.15},
+    {"file": "close.png", "scroll": 1.4}
+  ]
+}
