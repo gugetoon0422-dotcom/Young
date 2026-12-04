@@ -843,14 +843,27 @@ func _draw_layers(ci: CanvasItem, layers: Array) -> void:
 			x += w
 
 
-# 발밑 그림자: 인물과 적이 배경에 붙어 보이게 한다. 높이 뜰수록 작고 옅어진다
+# 발밑 그림자: 인물과 적이 배경에 붙어 보이게 한다. 가장자리에 선이 없이 가운데에서 바깥으로 흐려지고, 발이 닿는 선에 붙는다.
+# 높이 뜰수록 작고 옅어진다
+var shadow_tex: GradientTexture2D
+
 func _shadow(pos: Vector2, width: float) -> void:
+	if shadow_tex == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.35, 0.7, 1.0])
+		g.colors = PackedColorArray([Color(0.05, 0.03, 0.08, 1.0), Color(0.05, 0.03, 0.08, 0.62), Color(0.05, 0.03, 0.08, 0.18), Color(0.05, 0.03, 0.08, 0.0)])
+		shadow_tex = GradientTexture2D.new()
+		shadow_tex.gradient = g
+		shadow_tex.fill = GradientTexture2D.FILL_RADIAL
+		shadow_tex.fill_from = Vector2(0.5, 0.5)
+		shadow_tex.fill_to = Vector2(1.0, 0.5)
+		shadow_tex.width = 128
+		shadow_tex.height = 128
 	var fy := floor_under(pos.x, pos.y)
 	var k := clampf(1.0 - (fy - pos.y) / 420.0, 0.35, 1.0)
-	draw_set_transform(Vector2(pos.x, fy + 4.0), 0.0, Vector2(1.0, 0.2))
-	draw_circle(Vector2.ZERO, width * 0.5 * k, Color(0.05, 0.03, 0.08, 0.38 * k))
-	draw_circle(Vector2.ZERO, width * 0.34 * k, Color(0.05, 0.03, 0.08, 0.25 * k))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var w := width * 1.25 * k
+	var h := w * 0.17
+	draw_texture_rect(shadow_tex, Rect2(pos.x - w * 0.5, fy - h * 0.22, w, h), false, Color(1, 1, 1, 0.36 * k))
 
 
 func _draw_map() -> void:
