@@ -39,6 +39,8 @@ func _ready() -> void:
 	Save.load_file()
 	Opt.apply()
 	Sfx.setup(self)
+	Music.setup(self)
+	Music.log = args.has("musiclog")
 
 	var box := SubViewportContainer.new()
 	box.size = Vector2(1920, 1080)
@@ -158,8 +160,24 @@ func to_menu(screen: String) -> void:
 	menus.open(screen)
 
 
+## 지금 틀어야 할 배경음악. 대본이 @bgm 으로 정했으면 그것을 따른다
+func _music_want() -> String:
+	if dialogue != null and dialogue.active:
+		if dialogue.bgm != "":
+			return "" if dialogue.bgm == "off" else dialogue.bgm
+		return "bond" if dialogue.scene_id.begins_with("bond") else "story"
+	if world != null:
+		return "boss" if world.boss() != null else "battle"
+	if menus != null and menus.visible:
+		if menus.screen == "title":
+			return "title"
+		return "bond" if menus.screen == "bond" else "mansion"
+	return ""
+
+
 func _process(delta: float) -> void:
 	frames += 1
+	Music.tick(delta, _music_want(), world != null and (world.phase == "win" or world.phase == "lose"))
 	if args.has("hurt") and world != null and world.player != null and frames == int(args["hurt"]):  # 검증용: 그 프레임에 체력·성문을 깎는다
 		world.player.hp -= world.player.max_hp * 0.27
 		world.gate_hp -= world.gate_max * 0.18
