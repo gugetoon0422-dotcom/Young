@@ -60,13 +60,11 @@ def main():
         '_note': '타이틀 화면(디렉터 완성본). 1920×1080. 층: title.webp → nobleguard.png → 메뉴 한 줄 "< 시작 >"',
         'bg': 'art/ui/title/title.webp',
         'logo': [lx, ly, lw, lh],
-        'logo_shadow': [0, 0, 0, 0],
         'menu_line': {'cx': mcx, 'cy': mcy, 'arrow_dx': round(ARROW_DX * K), 'size': round(TEXT_SIZE * K),
                       'font': '넥슨 Lv.1 고딕 Bold, 조금 굵게(같은 색 테두리 1 또는 embolden 0.6)', 'color': '#FFFFFF',
                       'chevron': {'h': round(CHEV_H * K), 'w': round(CHEV_W * K), 'thick': round(CHEV_T * K)},
                       'items': ['시작', '설정', '조작 안내', '끝내기'],
                       'note': '← → 로 메뉴를 바꾸고 Enter 로 결정. 화살표·글자를 마우스로 눌러도 됨. 아래 조작 안내 줄은 없음'},
-        'menu': {'x': 1350, 'y': 2000, 'w': 470, 'h': 62, 'gap': 80}, 'hint_y': 2000,
     }
     (R / 'game/art/ui/title/title.json').write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding='utf-8')
 
