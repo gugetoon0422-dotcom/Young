@@ -36,6 +36,7 @@ func _ready() -> void:
 			illust[k] = load(path)
 	Save.load_file()
 	Opt.apply()
+	Sfx.setup(self)
 
 	var box := SubViewportContainer.new()
 	box.size = Vector2(1920, 1080)

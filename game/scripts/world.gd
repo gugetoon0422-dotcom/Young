@@ -61,6 +61,7 @@ var tip_wait := 0.0          # 다음 도움말까지 두는 틈
 var guest_used := false      # 손님(후드의 인물)이 이미 다녀갔는지. 한 전투에 한 번만 온다
 var guest_t := 0.0           # 손님이 머무는 남은 시간
 var save_used := false       # 버프의 "한 번 버팀"을 이미 썼는지
+var darts: Array = []        # 날아가는 아군의 화살 {pos, dir, h, from, pierce, life, hit(이미 맞힌 적들)}
 var shots: Array = []        # 날아가는 적의 화살 {pos, dir, dmg, gate, life}
 var chain_t := 0.0           # 연계 교대 버프 남은 시간
 var cutin := {}              # 오의 컷인: {t, dur, p}
@@ -77,7 +78,7 @@ func setup() -> void:
 		stage["waves"] = [one]
 	wave_count = stage["waves"].size()
 	if args.has("lead") and Chars.LIST.has(args["lead"]):  # 검증용: 선두 캐릭터를 바꿔서 시작 (--lead=karin)
-		var keys: Array = ["adel", "karin", "lia", "elli", "rosetta", "bella"]
+		var keys: Array = ["adel", "karin", "lia", "elli", "rosetta", "bella", "ersia"]
 		keys.erase(args["lead"])
 		roster = {"party": [args["lead"], keys[0], keys[1]], "buff": keys[2], "auto": keys[3]}
 	if args.has("solo"):  # 검증용: 조종 한 명만, 버프와 오토 없이 (--solo)
@@ -144,6 +145,7 @@ func _start_wave(i: int) -> void:
 	phase = "intro"
 	phase_t = 1.6
 	_banner("%s  제 %d 파" % [stage_id, i + 1], 1.6)
+	Sfx.play("wave_start")
 
 
 func _banner(text: String, time: float) -> void:
@@ -202,6 +204,7 @@ func _process(delta: float) -> void:
 		if gate_hp <= 0.0:
 			phase = "lose"
 			_banner("성문 함락……", 99.0)
+			Sfx.play("lose")
 			if args.has("auto"):
 				print("RESULT lose %s wave %d gate 0" % [stage_id, wave_i + 1])
 			shake(6.0, 0.8)
@@ -212,6 +215,7 @@ func _process(delta: float) -> void:
 				phase = "win"
 				rewards = main.on_win()
 				_banner("%s 방어 성공" % stage_id, 99.0)
+				Sfx.play("win")
 				if args.has("auto"):
 					print("RESULT win %s gate %d/%d" % [stage_id, int(gate_hp), int(gate_max)])
 
@@ -229,6 +233,8 @@ func _process(delta: float) -> void:
 			enemies[i].queue_free()
 			enemies.remove_at(i)
 	fx.bolts = shots
+	fx.darts = darts
+	_tick_darts(dt)
 	fx.tick(delta if dt > 0.0 else delta * 0.08)
 	for i in range(ghosts.size() - 1, -1, -1):
 		var g: Dictionary = ghosts[i]
@@ -272,10 +278,12 @@ func hit_all(x: float, radius: float, h: Dictionary, from: Player) -> void:
 func _apply_hit(e: Enemy, h: Dictionary, dir: float, from: Player) -> void:
 	var c: Vector2 = e.position + Vector2(0, -e.def["h"] * 0.5)
 	var heavy: bool = h.get("heavy", false)
+	Sfx.play("hit_heavy" if heavy else "hit", 1.0 if heavy else 0.8)
 	var full := roundf(h["dmg"] * atk_mult(from))
 	var dmg: float = e.hurt(full, dir, h["kb"], h["lift"], heavy)
 	if dmg < full:  # 방패에 막혔다
 		say(c + Vector2(0, -150), "막음", Color("b8b0d8"), 34)
+		Sfx.play("block")
 	fx.burst(c, 16 if heavy else 7, 900.0 if heavy else 570.0)
 	fx.ring(c, 132.0 if heavy else 72.0, false)
 	say(c + Vector2(randf_range(-30, 30), -90), str(int(dmg)), Color.WHITE, 66 if heavy else 44)
@@ -303,6 +311,7 @@ func random_enemy_near(x: float, radius: float) -> Enemy:
 
 func start_cutin(p: Player) -> void:
 	cutin = {"t": 0.0, "dur": 0.95, "p": p}
+	Sfx.play("ult")
 	if args.has("auto"):
 		print("CUTIN %.2f %s" % [t, p.key])
 
@@ -318,6 +327,7 @@ func heal_team(gate: float, hp_ratio: float) -> void:
 
 
 func enemy_died(e: Enemy) -> void:
+	Sfx.play("explode" if e.def.has("bomb") else "enemy_die", 0.9)
 	kills += 1
 	var c: Vector2 = e.position + Vector2(0, -e.def["h"] * 0.5)
 	fx.burst(c, 22, 780.0)
@@ -355,6 +365,7 @@ func _archers(dt: float) -> void:
 	var to: Vector2 = best.position + Vector2(0, -best.def["h"] * 0.5)
 	fx.sub_col = Color("ffe9a8")
 	fx.shot(from, to)
+	Sfx.play("arrow", 0.6)
 	say(to + Vector2(0, -60), str(int(Domain.ARCHER_DMG[l])), Color("ffe9a8"), 34)
 	best.hurt(Domain.ARCHER_DMG[l], -1.0, 40.0, 0.0)
 
@@ -424,9 +435,40 @@ func _tips(delta: float) -> void:
 		tip_wait = 10.0
 
 
+## 아군의 화살. 닿은 적을 맞히고, pierce 만큼 더 꿰뚫은 뒤 사라진다
+func fire(from_pos: Vector2, dir: float, h: Dictionary, from: Player, pierce: int) -> void:
+	Sfx.play("bow", 0.7)
+	darts.append({"pos": from_pos, "dir": dir, "h": h, "from": from, "pierce": pierce, "life": 0.9, "hit": [], "col": Color(from.cdef["main"])})
+
+
+func _tick_darts(dt: float) -> void:
+	for i in range(darts.size() - 1, -1, -1):
+		var d: Dictionary = darts[i]
+		var step: float = d["dir"] * 2600.0 * dt
+		d["life"] -= dt
+		var gone: bool = d["life"] <= 0.0
+		for e in enemies:
+			if gone or e.dead or d["hit"].has(e):
+				continue
+			var ex: float = e.position.x
+			var lo: float = minf(d["pos"].x, d["pos"].x + step) - e.def["w"] * 0.5
+			var hi: float = maxf(d["pos"].x, d["pos"].x + step) + e.def["w"] * 0.5
+			if ex >= lo and ex <= hi and d["pos"].y > e.position.y - e.def["h"] - 40.0 and d["pos"].y < e.position.y + 10.0:
+				d["hit"].append(e)
+				fx.use(d["from"].cdef)
+				_apply_hit(e, d["h"], d["dir"], d["from"])
+				d["pierce"] -= 1
+				if d["pierce"] < 0:
+					gone = true
+		d["pos"].x += step
+		if gone or d["pos"].x < -100.0 or d["pos"].x > WORLD_W + 300.0:
+			darts.remove_at(i)
+
+
 ## 적의 화살. 귀족에게 맞거나 성문에 닿으면 사라진다
 ## wave 가 true 면 땅을 타고 가는 충격파다: 땅에 서 있는 귀족만 맞는다(점프로 피한다)
 func shoot(from: Vector2, dir: float, dmg: float, gate_dmg: float, wave := false) -> void:
+	Sfx.play("shockwave" if wave else "enemy_shot", 0.8)
 	shots.append({"pos": from, "dir": dir, "dmg": dmg, "gate": gate_dmg, "life": 3.0, "wave": wave})
 
 
@@ -470,6 +512,7 @@ func hurt_gate(dmg: float) -> void:
 	if phase != "fight":
 		return
 	gate_hp = maxf(0.0, gate_hp - dmg)
+	Sfx.play("gate_hit")
 	gate_flash = 0.2
 	shake(2.0, 0.12)
 	fx.burst(Vector2(GATE_X + 18.0, GROUND_Y - 120.0), 6, 420.0)
@@ -594,6 +637,7 @@ func _tag(i: int, emergency: bool) -> void:
 	fx.ring(q.position + Vector2(0, -120), 210.0, false)
 	fx.burst(q.position + Vector2(0, -120), 18, 780.0)
 	stop_t = maxf(stop_t, 0.07)
+	Sfx.play("tag")
 	var label := "긴급 교대 — " if emergency else ("연계 교대 — " if chain else "교대 — ")
 	say(q.position + Vector2(0, -312), label + q.cdef["name"], Color(q.cdef["main"]).lightened(0.5), 48 if chain else 40)
 	q.start_move("tag", 0)

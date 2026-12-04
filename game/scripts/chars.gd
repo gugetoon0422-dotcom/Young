@@ -2,6 +2,7 @@ class_name Chars
 ## 캐릭터 데이터. 인물은 스토리 스레드의 확정 내용(docs/story/characters.md)을 따른다.
 ##   name   화면에 보이는 이름,  full 정식 이름,  role 어울리는 자리(control 조종 / buff 버프 / auto 오토),  note 한 줄 소개
 ##   nation 소속 나라 키(game/art/ui/nations.json. 없으면 ""),  org 소속을 적은 한 줄,  weapon 무기 이름,  romance 연인 루트가 있는지 (도감 화면용)
+##   ranged true 면 원거리: 기본 공격과 스킬의 타격이 화살로 나간다(제자리에서 쏘고, 강한 일격은 여러 적을 꿰뚫는다)
 ##   moves  그 캐릭터만 기술의 일부를 바꿔 쓴다 {기술 이름: {바꿀 항목}} (예: 찌르기 섬광 대신 참격 궤적). 타격 판정은 건드리지 않는다
 ##   join   그 스테이지를 막아야 합류한다(없으면 처음부터 함께한다). 스토리의 합류 시점(docs/story/characters.md)을 따른다.
 ##          "3장" "4장" "고백 후" 처럼 아직 게임에 없는 시점을 적어 두면 그때까지 합류하지 않는다.
@@ -38,6 +39,10 @@ const LIST := {
 	"arcia": {"nation": "", "org": "용족", "weapon": "부채", "romance": true, "name": "아르시아", "full": "아르시아", "role": "auto", "note": "원정대를 이끄는 용족", "join": "고백 후", "hp": 130.0, "speed": 555.0, "atk": 1.4, "tempo": 1.1, "reach": 1.25, "main": "ff5a4a", "sub": "ffc04a",
 		"skills": ["nova", "pierce"], "skill_names": ["용의 부채", "화염 돌파"], "ult": "ult_rain", "ult_name": "용의 숨결", "ult_sub": "龍息", "face": [501, 200, 120],
 		"buff": {"atk": 0.1}, "buff_text": "공격력 +10%"},
+	"ersia": {"nation": "silvanen", "org": "실바넨 왕국 · 원정대 대표", "weapon": "정령목 장궁", "romance": true, "name": "에르시아", "full": "에르시아 실버리프", "role": "control", "note": "실바넨 최고의 궁수. 은빛 화살", "join": "1-5",
+		"ranged": true, "hp": 85.0, "speed": 570.0, "atk": 1.0, "tempo": 1.0, "reach": 1.0, "main": "9fe8b0", "sub": "ffd766",
+		"skills": ["flurry", "pillars"], "skill_names": ["연속 사격", "화살비"], "ult": "ult_rain", "ult_name": "천엽일시", "ult_sub": "千葉一矢", "face": [510, 205, 112],
+		"buff": {"atk": 0.08}, "buff_text": "공격력 +8%"},
 	"rosetta": {"nation": "kazarin", "org": "카자린 왕국 · 사브리아 용병 길드", "weapon": "발톱 건틀릿", "romance": true, "name": "로제타", "full": "로제타", "role": "auto", "note": "늑대 수인 용병", "join": "1-5", "hp": 125.0, "speed": 660.0, "atk": 1.15, "tempo": 0.85, "reach": 0.9, "main": "c8d0e0", "sub": "ffb040",
 		"skills": ["pierce", "flurry"], "skill_names": ["늑대 돌진", "발톱 연타"], "ult": "ult_flurry", "ult_name": "달 사냥", "ult_sub": "月狩", "face": [504, 169, 118],
 		"buff": {"tag": 0.18}, "buff_text": "교대 대기 -18%"},
