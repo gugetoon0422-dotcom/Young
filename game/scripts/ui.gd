@@ -84,9 +84,16 @@ static func frame(ci: CanvasItem, name: String, r: Rect2, mod := Color.WHITE) ->
 
 static func load_fonts() -> void:
 	if title_font == null:
-		title_font = load("res://fonts/NanumMyeongjoBold.ttf")
+		title_font = load("res://fonts/DNFForgedBlade-Medium.otf")
 		body_font = load("res://fonts/NexonLv1Gothic-Regular.otf")
 		bold_font = load("res://fonts/NexonLv1Gothic-Bold.otf")
+
+
+## 글자가 틀 안쪽 너비(max_w)를 넘지 않게 크기를 줄여서 돌려준다. 틀에 꽉 차거나 넘치지 않게 하려고 쓴다
+static func fit(font: Font, s: String, size: int, max_w: float, min_size := 14) -> int:
+	while size > min_size and font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > max_w:
+		size -= 1
+	return size
 
 
 ## 네 모서리를 비스듬히 깎은 판의 꼭짓점들

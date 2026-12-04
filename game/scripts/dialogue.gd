@@ -243,7 +243,8 @@ func _draw() -> void:
 			var nm := _name(who)
 			var plate := Ui.kit("name_plate")
 			if Ui.frame(self, "name_plate", Rect2(170, 725, 476, 69)):  # 다듬은 부품(9분할, 높이 69 고정)이 있으면 그것으로
-				Ui.text(self, Ui.title_font, Vector2(170, 772), nm, 34, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, 476.0)
+				var ns := Ui.fit(Ui.title_font, nm, 30, 300.0)  # 양쪽 장식 안쪽에만
+				Ui.text(self, Ui.title_font, Vector2(170, 760.0 + ns * 0.36), nm, ns, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, 476.0)
 			elif plate != null:
 				draw_texture_rect(plate, Rect2(170, 700, 476, 119), false)
 				Ui.text(self, Ui.title_font, Vector2(170, 772), nm, 34, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, 476.0)

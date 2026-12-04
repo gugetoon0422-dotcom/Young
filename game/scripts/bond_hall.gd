@@ -248,7 +248,7 @@ func draw(ci: CanvasItem, msg: String) -> void:
 	if tp != null:
 		var th := 380.0 * tp.get_height() / tp.get_width()
 		ci.draw_texture_rect(tp, Rect2(40, 8, 380, th), false)
-		Ui.text(ci, Ui.title_font, Vector2(40, 8 + th * 0.5 + 12), "교류", 34, Color("f4e4be"), HORIZONTAL_ALIGNMENT_CENTER, 380.0)
+		Ui.text(ci, Ui.title_font, Vector2(40, 8 + th * 0.5 + 11), "교류", 30, Color("f4e4be"), HORIZONTAL_ALIGNMENT_CENTER, 380.0)
 	var chance := "교류 기회  %d / %d" % [Bond.talks(), Bond.TALKS_MAX]
 	Ui.text(ci, Ui.body_font, Vector2(1262, 78), chance, 26, Color.BLACK, HORIZONTAL_ALIGNMENT_RIGHT, 600.0)
 	Ui.text(ci, Ui.body_font, Vector2(1260, 76), chance, 26, Color("ffd6dc"), HORIZONTAL_ALIGNMENT_RIGHT, 600.0)
