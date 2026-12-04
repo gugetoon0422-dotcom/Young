@@ -2,7 +2,7 @@
 
     python3 tools/mirror_mockup.py
 → docs/img/mirror_idle.jpg (처음), docs/img/mirror_drawer.jpg (서랍을 열고 물건을 고른 뒤),
-  docs/img/mirror_flow.webp (탁자 → 서랍이 열림 → 물건 고름 → 거울이 일렁이며 초상화 → 물음 창)
+  docs/img/mirror_flow.webp (서랍함 → 서랍이 열림 → 물건 고름 → 거울이 일렁이며 초상화 → 물음 창)
 그림·자리 값은 game/art/ui/mirror/ (tools/mirror_art.py). 움직임 값은 docs/MIRROR_ROOM.md 와 같다.
 """
 import json
@@ -24,7 +24,6 @@ IVORY, GOLD, GOLD_HI, INK = (244, 234, 214), (216, 192, 140), (246, 226, 166), (
 
 BONDED = {'adel', 'bruno', 'karin', 'lia', 'rosetta'}     # 시안: 인연이 닿은 귀족
 NAMES = {'adel': '로웬 아델린', 'bruno': '브루노', 'karin': '카린', 'lia': '리아', 'rosetta': '로제타'}
-ITEM_FIT = 0.82            # 물건 크기 = 칸의 짧은 변 × 이 값
 LIFT = 8                   # 고른 물건이 떠오르는 높이(px)
 PORTRAIT_ALPHA = 0.88      # 거울 속 초상화의 진하기
 DRAWER_TIME = 0.35         # 서랍이 열리는/닫히는 시간(초), 처음 빠르고 끝에 느리게
@@ -103,14 +102,14 @@ def scene(table_glow=0.0, drawer=0.0, hover=None, pick=None, portrait=None, ask=
     im.alpha_composite(img('mirror_frame.png'), (fx, fy))
     lx, ly, _, _ = J['lord']
     im.alpha_composite(img('lord.png'), (lx, ly))
-    tx, ty, _, _ = J['table']['rect']
-    if table_glow > 0:
-        ol, pad = outline(img('side_table.png'), px=3, glow=0.7)
-        ol.putalpha(ol.getchannel('A').point(lambda v: int(v * table_glow)))
-        im.alpha_composite(ol, (tx - pad, ty - pad))
-    im.alpha_composite(img('side_table.png'), (tx, ty))
     for n, (x, y, _, _) in J['roses'].items():
         im.alpha_composite(img(f'{n}.png'), (x, y))
+    tx, ty, _, _ = J['chest']['rect']
+    if table_glow > 0:
+        ol, pad = outline(img('chest.png'), px=3, glow=0.7)
+        ol.putalpha(ol.getchannel('A').point(lambda v: int(v * table_glow)))
+        im.alpha_composite(ol, (tx - pad, ty - pad))
+    im.alpha_composite(img('chest.png'), (tx, ty))
     d = ImageDraw.Draw(im)
     if drawer > 0:
         dj = J['drawer']
@@ -118,16 +117,18 @@ def scene(table_glow=0.0, drawer=0.0, hover=None, pick=None, portrait=None, ask=
         dx = round(dj['closed_x'] + (dj['open_x'] - dj['closed_x']) * u)
         g = (1 - np.linspace(0, 1, 60)) ** 2 * 0.45 * 255          # 서랍 오른쪽으로 지는 그림자: 서랍 쪽이 진하고 바깥으로 옅어짐
         sh = Image.fromarray(np.dstack([np.zeros((1080, 60, 3), np.uint8), np.tile(g, (1080, 1)).astype(np.uint8)]))
-        dy = dj['y']
-        im.alpha_composite(sh, (dx + dj['size'][0] - 4, 0))
-        im.alpha_composite(img('drawer.png'), (dx, dy))
-        for i, (cx0, cy0, cw, chh) in enumerate(dj['cells']):
+        dy, dh = dj['y'], dj['size'][1]
+        im.alpha_composite(sh.crop((0, 0, 60, dh)), (dx + dj['size'][0] - 4, dy))
+        im.alpha_composite(img('drawer_open.png'), (dx, dy))
+        for i, (scx, scy, ss, ang) in enumerate(dj['spots']):
             key = dj['order'][i] if i < len(dj['order']) else None
             if key not in BONDED:
-                continue   # 인연이 아직이면 빈 칸
-            s = round(min(cw, chh) * ITEM_FIT)
-            it = Image.open(M / 'items' / f'{key}.png').convert('RGBA').resize((s, s), Image.LANCZOS)
-            x, y = dx + cx0 + (cw - s) // 2, dy + cy0 + (chh - s) // 2
+                continue   # 인연이 아직이면 그 자리는 비워 둔다
+            it = Image.open(M / 'items' / f'{key}.png').convert('RGBA').resize((ss, ss), Image.LANCZOS).rotate(ang, Image.BICUBIC, expand=True)
+            x, y = dx + scx - it.width // 2, dy + scy - it.height // 2
+            sh2 = Image.new('RGBA', it.size, (0, 0, 0, 0))   # 벨벳 위 옅은 그림자
+            sh2.putalpha(it.getchannel('A').point(lambda v: int(v * 0.45)).filter(ImageFilter.GaussianBlur(4)))
+            im.alpha_composite(sh2, (x + 3, y + 5))
             if key in (hover, pick):
                 y -= LIFT
                 ol, pad = outline(it)
@@ -136,7 +137,8 @@ def scene(table_glow=0.0, drawer=0.0, hover=None, pick=None, portrait=None, ask=
         lab = hover or pick
         if lab and drawer >= 1:
             i = dj['order'].index(lab)
-            cx0, cy0, cw, chh = dj['cells'][i]
+            scx, scy, ss, _ = dj['spots'][i]
+            cx0, cy0, cw, chh = scx - ss // 2, scy - ss // 2, ss, ss
             name = NAMES.get(lab, lab)
             f = DNF(28)
             tw = int(d.textlength(name, font=f))
@@ -161,8 +163,8 @@ def scene(table_glow=0.0, drawer=0.0, hover=None, pick=None, portrait=None, ask=
             bx, by = x + 34 + i * 248, y + 126
             im.alpha_composite(b, (bx, by))
             d.text((bx + 112, by + b.height // 2), label, font=DNF(26), fill=col, anchor='mm')
-    # 제목(서랍이 열리면 서랍 밑으로 가려짐)·안내
-    if drawer < 0.5:
+    # 제목·안내
+    if True:
         emb = Image.open(K / 'emblem_compass.png').convert('RGBA')
         emb = emb.resize((round(emb.width * 0.8), round(emb.height * 0.8)), Image.LANCZOS)
         im.alpha_composite(emb, (34, 24))
@@ -170,7 +172,7 @@ def scene(table_glow=0.0, drawer=0.0, hover=None, pick=None, portrait=None, ask=
         d.text((166, 92), 'B O N D S', font=MYUNG(15), fill=GOLD, anchor='ls')
     hint = ('Enter 예     Esc 아니오' if ask else
             '방향키 물건 고르기     Enter 고르기     Esc 서랍 닫기' if drawer > 0.5 else
-            '탁자를 눌러 서랍 열기     Esc 돌아가기')
+            '서랍함을 눌러 서랍 열기     Esc 돌아가기')
     d.text((1880, 60), hint, font=GOTB(21), fill=IVORY, anchor='rs', stroke_width=2, stroke_fill=INK)
     return im
 
