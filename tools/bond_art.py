@@ -169,7 +169,22 @@ def parts():
     garland = _scale(garland, frame.width * 0.78 / garland.width)
     garland.save(OUT / 'garland.png', optimize=True)
 
+    # 둘도 없는 사이: 액자 둘레에 번지는 금빛. 액자 모양을 넓혀 흐리게 한 것(액자 뒤에 그린다)
+    G = 90
+    fa = np.zeros((frame.height + 2 * G, frame.width + 2 * G), np.float32)
+    fa[G:G + frame.height, G:G + frame.width] = (np.array(frame)[..., 3] > 40)
+    from scipy import ndimage as ndi
+    halo = ndi.gaussian_filter(ndi.binary_dilation(fa > 0, iterations=18).astype(np.float32), 26)
+    halo = np.clip(halo / max(halo.max(), 1e-3), 0, 1) ** 1.3
+    yy, xx = np.mgrid[0:fa.shape[0], 0:fa.shape[1]].astype(np.float32)   # 위쪽이 조금 더 밝게
+    halo *= 0.8 + 0.2 * (1 - yy / fa.shape[0])
+    glow = np.zeros(fa.shape + (4,), np.uint8)
+    glow[..., 0], glow[..., 1], glow[..., 2] = 255, 214, 140
+    glow[..., 3] = np.clip(halo * 235, 0, 255).astype(np.uint8)
+    Image.fromarray(glow, 'RGBA').save(OUT / 'glow.png', optimize=True)
     info = {
+        'glow': {'file': 'glow.png', 'size': [fa.shape[1], fa.shape[0]], 'offset': [-G, -G],
+                 'note': '둘도 없는 사이(5단계)에서 액자보다 먼저(뒤에) 그린다. offset = 액자 왼쪽 위 기준. 천천히 밝기를 85~100% 로 숨 쉬게 하면 좋다'},
         'frame': {'file': 'frame.png', 'size': list(frame.size), 'opening': opening},
         'portrait': {'size': [PW, PH], 'note': '구멍(opening)에 가득 차게(비율이 달라 위아래를 조금 잘라) 그린다'},
         'veil': {'file': 'veil.png', 'size': list(veil.size), 'note': '구멍 가로 가운데, 위쪽을 구멍 위 -6 에 맞춤'},
@@ -181,7 +196,97 @@ def parts():
     return info
 
 
+# ---------------------------------------------------------------- 영주
+# 디렉터가 준 영주 그림(assets/src/lord/): 앞모습 1장 + 3/4·옆·뒤 돌려 본 그림.
+# 돌려 본 그림에서 배경을 딴 것(assets/src/lord/cut/, tools/illust_cutout.py)을 복도 크기로 줄인다.
+# → game/art/ui/bond/lord_<side|back|q34>.png (발바닥이 그림 아래 끝)
+LORD_H = 640              # 화면에서 영주 키(머리 꼭대기~발바닥)
+
+
+def _no_floor_shadow(im):
+    """발밑의 옅은 회색 그림자를 지운다(부츠는 검어서 남는다)"""
+    a = np.array(im).astype(np.float32)
+    ys = np.where(a[..., 3] > 200)[0]
+    foot = ys.max()
+    band = a[foot - 40:]
+    lum = band[..., :3].mean(-1)
+    band[(lum > 70) & (band[..., 3] < 235), 3] = 0
+    a[foot - 40:] = band
+    return Image.fromarray(a.round().astype(np.uint8))
+
+
+def lord():
+    out = {}
+    for view in ('side', 'back', 'q34'):
+        im = _trim(_no_floor_shadow(Image.open(SRC.parent.parent / 'lord/cut' / f'{view}.png').convert('RGBA')), pad=0)
+        im = _scale(im, LORD_H / im.height)
+        im.save(OUT / f'lord_{view}.png', optimize=True)
+        out[view] = list(im.size)
+    print('lord', out)
+    return out
+
+
+# 걷기: Codex 가 영주 옆모습 걷기 8장을 한 줄로 그린 것(assets/src/lord/walk_sheet_b.png, 오른쪽을 봄)에서 배경을 딴 그림
+# (assets/src/lord/cut/walk_sheet_b.png)을 한 장씩 잘라, 머리 위치와 발바닥 줄을 맞춰 같은 크기 캔버스에 담는다.
+# → game/art/ui/bond/lord_walk_<0~7>.png, lord.json (기준점 = 머리 가운데 x · 발바닥 y)
+WALK_CUTS = [0, 300, 545, 800, 1081, 1399, 1629, 1897, 2172]   # 장 사이 빈 세로줄(재어 둔 값)
+WALK_FPS = 10
+
+
+def walk():
+    sheet = Image.open(SRC.parent.parent / 'lord/cut/walk_sheet_b.png').convert('RGBA')
+    a = np.array(sheet)
+    a[a[..., 3] < 8] = 0
+    frames = []
+    for x0, x1 in zip(WALK_CUTS, WALK_CUTS[1:]):
+        f = a[:, x0:x1].copy()
+        from scipy import ndimage as ndi
+        lab, n = ndi.label(f[..., 3] > 0)
+        if n > 1:   # 옆 장에서 넘어온 부스러기는 버린다
+            sizes = ndi.sum(np.ones(lab.shape), lab, range(1, n + 1))
+            keep = 1 + int(np.argmax(sizes))
+            big = ndi.binary_dilation(lab == keep, iterations=3)
+            f[~big] = 0
+        ys, xs = np.where(f[..., 3] > 40)
+        top, foot = ys.min(), ys.max()
+        h = foot - top
+        head = f[top:top + int(h * 0.12), :, 3] > 40
+        hx = np.where(head)[1].mean()
+        frames.append((f, hx, foot, top))
+    hmax = max(fo - t for _, _, fo, t in frames)
+    s = LORD_H / hmax
+    # 같은 캔버스: 기준점(머리 x, 발바닥 y)을 맞춘다
+    left = max(hx for _, hx, _, _ in frames)
+    right = max(f.shape[1] - hx for f, hx, _, _ in frames)
+    up = max(fo for _, _, fo, _ in frames)
+    cw, ch = int(left + right) + 4, int(up) + 4
+    ax, ay = int(left) + 2, int(up) + 2
+    out = []
+    for i, (f, hx, foot, _) in enumerate(frames):
+        c = Image.new('RGBA', (cw, ch))
+        c.alpha_composite(Image.fromarray(f), (int(round(ax - hx)), int(ay - foot)))
+        c = _scale(c, s)
+        c.save(OUT / f'lord_walk_{i}.png', optimize=True)
+        out.append(c)
+    # 한 바퀴(8장)에 나아가는 거리: 첫 장(발 디딤) 두 발 사이 거리의 두 배쯤
+    f0 = np.array(out[0])[..., 3]
+    low = f0[-int(f0.shape[0] * 0.06):] > 60
+    xs = np.where(low.any(0))[0]
+    step = (xs.max() - xs.min()) * 0.75
+    info = {'frames': [f'lord_walk_{i}.png' for i in range(8)], 'size': list(out[0].size),
+            'anchor': [round(ax * s), round(ay * s)], 'fps': WALK_FPS, 'faces': 'right',
+            'speed': round(2 * step * WALK_FPS / 8),
+            'stand': {'side': 'lord_side.png (왼쪽을 봄)', 'back': 'lord_back.png', 'q34': 'lord_q34.png'},
+            'note': 'anchor = 그림 안의 머리 가운데 x · 발바닥 y. 걷기 그림은 오른쪽을 보므로 왼쪽으로 걸을 때 좌우로 뒤집는다. '
+                    'speed = 발이 미끄러져 보이지 않는 걷는 빠르기(px/초)'}
+    (OUT / 'lord.json').write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding='utf-8')
+    print('walk', info['size'], 'anchor', info['anchor'], 'speed', info['speed'])
+    return out, info
+
+
 if __name__ == '__main__':
     hall()
     portraits()
     parts()
+    lord()
+    walk()

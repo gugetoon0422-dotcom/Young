@@ -1,0 +1,44 @@
+횡스크롤 디펜스 액션 게임의 전투 배경을 그려 주세요. 첨부한 두 그림을 기준으로 삼습니다.
+- 첫 번째 그림(높이 기준표): 화면 1920×1080 에서 지면·발판·HUD 의 높이입니다. 이 높이는 반드시 지켜야 합니다.
+- 두 번째 그림(게임 화면 예시): 지금 게임의 도트 인물 크기와 분위기입니다. 인물 키는 화면 높이의 약 22% 입니다.
+
+[A. 배경 그림]
+
+만들 것: 가로로 긴 전투 배경 한 장. 비율 16:9 (1920×1080 또는 같은 비율의 더 큰 크기).
+
+반드시 지킬 것:
+1. 인물이 딛는 지면 선은 그림 위에서 80.6% 높이(1080 기준 870번째 줄)에 있고, 왼쪽 끝부터 오른쪽 끝까지 완전히 수평입니다. 오르막, 내리막, 계단, 웅덩이를 두지 않습니다.
+2. 지면 선 아래(그림 아래쪽 19.4%)는 바닥의 단면이나 앞쪽 바닥으로 채웁니다. 단순하게 그립니다.
+3. 그림 위쪽 11%는 게임 UI 가 덮습니다. 하늘이나 어두운 부분만 두고 중요한 것을 그리지 않습니다.
+4. 올라설 수 있어 보이는 평평한 발판·선반·다리·난간 윗면을 배경에 그리지 않습니다. 발판은 따로 만들어 게임이 올려놓습니다. 특히 그림 위에서 30%, 47%, 64% 높이 근처에 평평한 가로선을 만들지 않습니다.
+5. 사람, 동물, 몬스터, 글자, 로고, 워터마크를 넣지 않습니다. 빈 무대만 그립니다.
+6. 문, 창, 수레, 통 같은 물건은 인물 키(화면 높이의 22%)에 맞는 크기로 그립니다.
+7. 왼쪽 끝과 오른쪽 끝이 자연스럽게 이어지도록(가로로 이어 붙일 수 있게) 그립니다.
+
+그림체:
+- 16비트 풍의 정교한 도트 그래픽(픽셀 아트). 번짐·흐림·그라데이션 없이 또렷한 픽셀, 안티에일리어싱 없음.
+- 전투하는 인물과 이펙트가 돋보이도록 채도와 대비를 한 단계 낮춥니다. 배경에는 검은 외곽선을 넣지 않습니다.
+- 멀리 있는 것(하늘, 산, 먼 성)은 큰 덩어리와 적은 색으로, 가까운 것(지면, 벽)은 조금 더 자세하게.
+- 세계: 중세풍 귀족 판타지. 고풍스럽고 기품 있는 분위기.
+
+영문 프롬프트(필요하면 사용):
+Side-scrolling action game battle background, detailed 16-bit pixel art, crisp pixels, no anti-aliasing, no blur, 16:9. A perfectly flat horizontal ground line at 80.6% from the top across the whole width; the bottom 19.4% is a simple ground cross-section. Keep the top 11% plain sky (it is covered by UI). No platforms, ledges, shelves, bridges or flat walkable surfaces above the ground. No people, no animals, no monsters, no text, no logo, no watermark. Slightly muted saturation and contrast so characters stand out, no black outlines on the background. Distant layers in large simple shapes, near layers more detailed. Medieval noble high-fantasy world, elegant and antique mood. Left and right edges tile seamlessly. Scene:
+
+장면 (하나만 골라 남기고 나머지는 지웁니다):
+- gate   : 영지의 성문 앞. 저녁노을, 성벽 바깥의 흙길과 들판, 멀리 숲과 산. (Outside the stone rampart of a frontier domain at sunset: dirt road, open fields, distant forest and mountains.)
+- forest : 숲길. 키 큰 나무 사이로 난 길, 나뭇잎 사이로 비치는 늦은 오후의 빛. (A forest road between tall trees, late afternoon light through the leaves.)
+- night  : 불씨의 밤. 밤의 성벽 바깥, 멀리 불타는 횃불과 붉은 하늘. (Outside the rampart at night, distant torches and a red-tinged sky.)
+- camp   : 원정대 야영지. 밤, 천막과 모닥불, 별이 많은 하늘. (An expedition camp at night: tents, campfires, starry sky.)
+- pass   : 안개 낀 고갯길. 바위 절벽 사이의 길, 옅은 안개, 차가운 색. (A foggy mountain pass between rocky cliffs, pale mist, cold colours.)
+- rift   : 균열의 문턱. 갈라진 황무지, 하늘에 보랏빛 균열, 불길한 빛. (A cracked wasteland before a violet rift in the sky, ominous light.)
+
+[B. 발판 부품] (배경이 정해진 뒤 같은 대화에서 이어서 요청)
+
+위 배경에 어울리는 발판 부품을 그려 주세요.
+- 옆에서 본 돌(또는 그 장면에 맞는 나무·바위) 발판 하나. 가로로 긴 판 모양, 가로:세로 = 약 15:1 (예: 360×24 를 크게 그린 것).
+- 윗면은 완전히 평평하고 수평이며, 그림의 맨 윗줄이 딛는 선입니다. 윗면에 밝은 선 한 줄.
+- 왼쪽 끝, 가운데, 오른쪽 끝이 구분되고, 가운데 부분은 가로로 이어 붙여 길게 늘릴 수 있게.
+- 아래에 가는 받침 기둥(또는 버팀목) 하나를 따로 그려 주세요. 세로로 이어 붙일 수 있게.
+- 같은 도트 그림체, 단색 배경(선명한 초록 #00FF00), 그림자와 글자 없음.
+
+English: Matching platform pieces for the background above, same pixel-art style, side view: one long flat slab (about 15:1), perfectly flat horizontal top edge with a single highlight line, distinct left cap / repeatable middle / right cap, plus one thin support pillar that tiles vertically. Plain solid #00FF00 background, no shadow, no text.

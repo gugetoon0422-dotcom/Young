@@ -22,6 +22,8 @@ NAMES = {'adel': '아델린', 'karin': '카린', 'elli': '엘리아나', 'bella'
 T = lambda n: ImageFont.truetype(str(R / 'game/fonts/NanumMyeongjoBold.ttf'), n)
 G = lambda n: ImageFont.truetype(str(R / 'game/fonts/NexonLv1Gothic-Bold.otf'), n)
 FRAME_Y = 160
+LORD_FOOT = 1074           # 영주 발바닥 y
+STOP_OFF = 260            # 초상화 앞에 멈출 때 영주는 초상화 가운데에서 이만큼 왼쪽에 선다
 
 
 def load():
@@ -52,16 +54,16 @@ def framed(key, lv, parts, bj, dim=1.0):
     """액자 하나(초상화·가림천·장미 장식 포함)를 그린 그림과, 액자의 왼쪽 위 기준 위치"""
     fr = parts['frame']
     ox, oy, ow, oh = bj['frame']['opening']
-    pad_top = parts['garland'].height
-    canvas = Image.new('RGBA', (fr.width + 80, fr.height + pad_top + 40), (0, 0, 0, 0))
-    fx, fy = 40, pad_top
-    if lv >= 5:   # 둘도 없는 사이: 액자 둘레에 금빛이 번진다
-        glow = Image.new('L', canvas.size, 0)
-        ImageDraw.Draw(glow).rounded_rectangle((fx + 6, fy + 6, fx + fr.width - 6, fy + fr.height - 6), 30, fill=255)
-        glow = glow.filter(ImageFilter.GaussianBlur(26))
-        gl = Image.new('RGBA', canvas.size, (255, 214, 140, 0))
-        gl.putalpha(glow.point(lambda v: int(v * 0.75)))
-        canvas.alpha_composite(gl)
+    m = -bj['glow']['offset'][0]          # 금빛이 잘리지 않게 둘레를 넉넉히
+    pad_top = max(parts['garland'].height, m)
+    canvas = Image.new('RGBA', (fr.width + 2 * m, fr.height + pad_top + m), (0, 0, 0, 0))
+    fx, fy = m, pad_top
+    if lv >= 5:   # 둘도 없는 사이: 액자 둘레에 금빛이 번진다 (glow.png, 액자 뒤)
+        gl = Image.open(B / bj['glow']['file']).convert('RGBA')
+        gx, gy = bj['glow']['offset']
+        big = Image.new('RGBA', canvas.size, (0, 0, 0, 0))
+        big.alpha_composite(gl.crop((max(0, -(fx + gx)), max(0, -(fy + gy)), gl.width, gl.height)), (max(0, fx + gx), max(0, fy + gy)))
+        canvas.alpha_composite(big)
     if lv == 0:
         pic = Image.new('RGB', (ow, oh), (20, 14, 16))
     else:
@@ -111,12 +113,13 @@ def slot_x(i, hj):
     return (i // 2) * hj['repeat'] + hj['slots_x'][i % 2]
 
 
-def screen(slots, cam, kit, out_path, walking=False):
-    """복도 좌표 cam 이 화면 가운데에 오게 그린다. 화면 가운데에 가장 가까운 액자가 '고른 액자'"""
+def screen(slots, cam, kit, out_path, walking=False, lord=None):
+    """복도 좌표 cam 이 화면 가운데에 오게 그린다. 영주(lord=(모습, 복도 x, 왼쪽을 보나))에게 가장 가까운 액자가 '고른 액자'"""
     hall, hj, bj, parts = load()
     W, H = 1920, 1080
     n = len(slots)
-    sel = min(range(n), key=lambda i: abs(slot_x(i, hj) - cam))
+    me = cam if lord is None else lord[1] + (STOP_OFF if lord[0] == 'back' else 0)
+    sel = min(range(n), key=lambda i: abs(slot_x(i, hj) - me))
     bg = Image.new('RGB', (W, H))
     x = -(int(cam - W / 2) % hall.width)
     while x < W:
@@ -161,6 +164,30 @@ def screen(slots, cam, kit, out_path, walking=False):
         for sx in (-1, 1):   # 고른 액자: 명패 양옆의 작은 금빛 표시
             x = cx + sx * (pl.width / 2 + 22)
             d.polygon([(x, ply + pl.height / 2 - 9), (x + 9 * sx, ply + pl.height / 2), (x, ply + pl.height / 2 + 9)], fill=(240, 214, 150))
+    if lord is not None:   # 영주: 발바닥이 화면 아래 끝 근처. 발밑에 옅은 그림자
+        view, lx, face_left = lord
+        if view.startswith('walk'):   # 걷기 그림: 오른쪽을 봄, 기준점(머리 x · 발바닥 y)에 맞춰 그린다
+            lj = json.loads((B / 'lord.json').read_text(encoding='utf-8'))
+            sp = Image.open(B / lj['frames'][int(view[4:])]).convert('RGBA')
+            axx, ayy = lj['anchor']
+            if face_left:
+                sp = sp.transpose(Image.FLIP_LEFT_RIGHT)
+                axx = sp.width - axx
+            sx = int(lx - cam + W / 2 - axx)
+            sy = LORD_FOOT - ayy
+        else:
+            sp = Image.open(B / f'lord_{view}.png').convert('RGBA')
+            if view == 'side' and not face_left:   # 옆모습 그림은 왼쪽을 본다. 오른쪽으로 걸을 때 뒤집는다
+                sp = sp.transpose(Image.FLIP_LEFT_RIGHT)
+            sx = int(lx - cam + W / 2 - sp.width / 2)
+            sy = LORD_FOOT - sp.height
+        sh = Image.new('L', (sp.width + 120, 40), 0)
+        ImageDraw.Draw(sh).ellipse((0, 0, sp.width + 119, 39), fill=150)
+        sh = sh.filter(ImageFilter.GaussianBlur(9))
+        shadow = Image.new('RGBA', sh.size, (0, 0, 0, 0))
+        shadow.putalpha(sh)
+        img.alpha_composite(shadow, (sx - 60, LORD_FOOT - 22))
+        img.alpha_composite(sp, (sx, sy))
     # 위: 제목판, 교류 기회
     U.OUT = R / 'game/art/ui/kit'
     tp = U.draw_part(kit, 'title_plate', 380)
@@ -187,7 +214,37 @@ def screen(slots, cam, kit, out_path, walking=False):
     f = G(22)
     tw = d.textlength(hint, font=f)
     d.text((W - 60 - tw, H - 46), hint, font=f, fill=(236, 226, 210))
+    if out_path is None:
+        return img.convert('RGB')
     img.convert('RGB').save(out_path, quality=88)
+
+
+def walk_movie(slots, kit, out_path, fps=12):
+    """영주가 첫 초상화 왼쪽에서 걸어 와 두 번째 초상화 앞에 멈추고 뒤돌아 바라보는 움직이는 시안"""
+    hj = json.loads((B / 'hall.json').read_text(encoding='utf-8'))
+    lj = json.loads((B / 'lord.json').read_text(encoding='utf-8'))
+    x0 = slot_x(0, hj) - 560
+    x1 = slot_x(1, hj) - STOP_OFF
+    speed = lj['speed']
+    t_walk = (x1 - x0) / speed
+    frames = []
+    n_walk = int(t_walk * fps)
+    for k in range(n_walk + int(1.6 * fps)):
+        t = k / fps
+        if k < n_walk:
+            x = x0 + speed * t
+            cam = x
+            view = f"walk{int(t * lj['fps']) % 8}"
+        else:   # 멈춘 뒤: 뒤돌아 바라보고, 카메라는 영주와 초상화 사이로 천천히
+            x = x1
+            u = min(1.0, (t - t_walk) / 0.6)
+            u = u * u * (3 - 2 * u)
+            cam = x1 + STOP_OFF / 2 * u
+            view = 'back'
+        im = screen(slots, cam, kit, None, k < n_walk, (view, x, False))
+        frames.append(im.resize((960, 540), Image.LANCZOS))
+    frames[0].save(out_path, save_all=True, append_images=frames[1:], duration=int(1000 / fps), loop=0, quality=80, method=4)
+    return len(frames)
 
 
 def states(key, out_path):
@@ -213,8 +270,16 @@ if __name__ == '__main__':
     kit = json.loads((R / 'game/art/ui/kit/kit.json').read_text(encoding='utf-8'))
     slots = [('adel', 5), ('karin', 2), ('elli', 3), ('bella', 1), ('lia', 0), ('arcia', 4), ('ersia', 2), ('rosetta', 1)]
     hj = json.loads((B / 'hall.json').read_text(encoding='utf-8'))
-    screen(slots, hj['sconce_x'], kit, R / 'docs/img/bond_mockup.jpg')                      # 첫 칸: 벽등 앞에서 두 초상화를 본다
-    screen(slots, slot_x(2, hj), kit, R / 'docs/img/bond_mockup_2.jpg')                     # 세 번째 초상화 앞에 섰을 때
-    screen(slots, hj['repeat'] * 1.0 + 120, kit, R / 'docs/img/bond_mockup_walk.jpg', True)  # 기둥 옆을 지나가는 중
+    # 첫 칸: 벽등 아래를 지나 걸어가는 중 (옆모습, 오른쪽으로)
+    x = hj['sconce_x'] - 60
+    screen(slots, x, kit, R / 'docs/img/bond_mockup.jpg', True, ('side', x, False))
+    # 세 번째 초상화 앞에 멈춤 (뒷모습, 초상화 왼쪽에 서서 바라봄). 카메라는 영주와 초상화 사이
+    x = slot_x(2, hj) - STOP_OFF
+    screen(slots, x + STOP_OFF / 2, kit, R / 'docs/img/bond_mockup_2.jpg', False, ('back', x, False))
+    # 기둥 옆을 왼쪽으로 걸어가는 중
+    x = hj['repeat'] * 1.0 + 120
+    screen(slots, x, kit, R / 'docs/img/bond_mockup_walk.jpg', True, ('side', x, True))
     states('adel', R / 'docs/img/bond_states.jpg')
+    if '--movie' in sys.argv:
+        print('frames', walk_movie(slots, kit, R / 'docs/img/bond_walk.webp'))
     print('docs/img/bond_mockup.jpg, bond_mockup_2.jpg, bond_mockup_walk.jpg, bond_states.jpg')
