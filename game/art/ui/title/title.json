@@ -1,0 +1,24 @@
+{
+ "_note": "타이틀 화면. 좌표는 1920×1080. 층: title.webp → nobleguard_shadow.png → nobleguard.png → 메뉴 단추 → 안내",
+ "bg": "art/ui/title/title.webp",
+ "logo": [
+  740,
+  55,
+  900,
+  221
+ ],
+ "logo_shadow": [
+  701,
+  16,
+  978,
+  299
+ ],
+ "menu": {
+  "x": 1350,
+  "y": 640,
+  "w": 470,
+  "h": 62,
+  "gap": 80
+ },
+ "hint_y": 1050
+}
