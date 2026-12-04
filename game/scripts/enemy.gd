@@ -17,6 +17,12 @@ const TYPES := {
 	"healer": {"name": "어둠의 술사", "hp": 50.0, "speed": 108.0, "w": 60.0, "h": 186.0, "dmg": 0.0, "gate_dmg": 3.0, "range": 90.0, "aggro": 0.0, "wind": 0.7, "heal": 24.0},
 	# 균열의 기사(보스): 밀리지 않는다. 땅을 내리쳐 충격파를 보내고(점프로 피한다), 체력이 줄면 이리 떼를 부른다
 	"boss": {"name": "균열의 기사", "hp": 1500.0, "speed": 84.0, "w": 270.0, "h": 480.0, "dmg": 22.0, "gate_dmg": 30.0, "range": 260.0, "aggro": 520.0, "wind": 1.1, "armor": true, "boss": true},
+	# ── 야생 몬스터 (1-1~1-4. 균열의 괴물은 1-5 부터). 움직임은 위의 종류와 같고 모습과 이름만 짐승이다. 이름은 임시 ──
+	# look = 임시 그림의 종류, tip = 처음 만났을 때 띄우는 도움말
+	"boar": {"name": "성난 멧돼지", "hp": 60.0, "speed": 132.0, "w": 132.0, "h": 108.0, "dmg": 8.0, "gate_dmg": 6.0, "range": 96.0, "aggro": 330.0, "wind": 0.5, "look": "beast"},
+	"quill": {"name": "가시 고슴도치", "hp": 40.0, "speed": 120.0, "w": 114.0, "h": 96.0, "dmg": 7.0, "gate_dmg": 4.0, "range": 780.0, "aggro": 960.0, "wind": 0.8, "ranged": true, "look": "beast"},
+	"turtle": {"name": "바위등 거북", "hp": 130.0, "speed": 96.0, "w": 150.0, "h": 114.0, "dmg": 10.0, "gate_dmg": 9.0, "range": 102.0, "aggro": 330.0, "wind": 0.6, "guard": 0.3, "look": "beast"},
+	"toad": {"name": "불씨 두꺼비", "hp": 30.0, "speed": 228.0, "w": 84.0, "h": 96.0, "dmg": 0.0, "gate_dmg": 28.0, "range": 60.0, "aggro": 0.0, "wind": 0.5, "bomb": true, "look": "bomber"},
 	"brute": {"name": "공성 거인", "hp": 420.0, "speed": 66.0, "w": 180.0, "h": 330.0, "dmg": 18.0, "gate_dmg": 22.0, "range": 190.0, "aggro": 380.0, "wind": 1.0, "armor": true},
 }
 
@@ -214,7 +220,7 @@ func _strike() -> void:
 		world.enemy_died(self)
 	elif def.has("ranged"):
 		var dir := -1.0 if target == "gate" else face
-		world.shoot(position + Vector2(dir * 40.0, -126.0), dir, def["dmg"], def["gate_dmg"])
+		world.shoot(position + Vector2(dir * 40.0, -def["h"] * 0.7), dir, def["dmg"], def["gate_dmg"])
 		st = 1.4
 	elif target == "gate":
 		world.hurt_gate(def["gate_dmg"])
@@ -232,6 +238,50 @@ func _strike() -> void:
 			st = 1.1
 
 
+## 야생 몬스터의 임시 그림: 네 발 짐승의 몸통에 종류마다 엄니·가시·등딱지를 얹는다
+func _draw_beast(white: bool) -> void:
+	var fur := {"boar": ["5a3a2a", "3a2418", "8a5a3a"], "quill": ["4a4658", "2c2a38", "8a86a0"], "turtle": ["3f5a3a", "263a24", "7a9a5a"]}
+	var c: Array = fur.get(kind, fur["boar"])
+	var body := Color.WHITE if white else Color(c[0])
+	var dark := Color.WHITE if white else Color(c[1])
+	var rim := Color.WHITE if white else Color(c[2])
+	var bone := Color.WHITE if white else Color("e8e0c8")
+	var eye := Color.WHITE if white else Color("ffb040")
+	var g := sin(t * 11.0) * (1.0 if state == "move" else 0.0)
+	var back := 5.0 if state == "wind" else 0.0     # 예고: 몸을 뒤로 뺀다
+	var out := 5.0 if state == "recover" else 0.0   # 들이받은 뒤
+	var ox := out - back
+	var low := kind == "turtle"
+	var by := -22.0 if low else -28.0               # 몸통 윗선
+	draw_rect(Rect2(-16 + g * 2.0 + ox, -9, 5, 9), dark)
+	draw_rect(Rect2(10 - g * 2.0 + ox, -9, 5, 9), dark)
+	draw_rect(Rect2(-9 - g * 2.0 + ox, -9, 4, 9), dark)
+	draw_rect(Rect2(4 + g * 2.0 + ox, -9, 4, 9), dark)
+	draw_rect(Rect2(-20 + ox, by - 1, 38, -by - 7), rim)
+	draw_rect(Rect2(-19 + ox, by, 36, -by - 9), body)
+	draw_rect(Rect2(14 + ox, by + 5, 12, 13), rim)   # 머리
+	draw_rect(Rect2(15 + ox, by + 6, 10, 11), dark)
+	draw_rect(Rect2(21 + ox, by + 9, 2, 2), eye)
+	if kind == "boar":
+		draw_colored_polygon(PackedVector2Array([Vector2(22 + ox, by + 16), Vector2(30 + ox, by + 8), Vector2(26 + ox, by + 17)]), bone)
+		for i in range(5):  # 등의 갈기
+			draw_colored_polygon(PackedVector2Array([Vector2(-14 + i * 6 + ox, by), Vector2(-12 + i * 6 + ox, by - 5), Vector2(-9 + i * 6 + ox, by)]), dark)
+	elif kind == "quill":
+		var up := 4.0 if state == "wind" else 0.0  # 쏘기 전에 가시를 세운다
+		for i in range(7):
+			draw_colored_polygon(PackedVector2Array([Vector2(-18 + i * 5 + ox, by + 1), Vector2(-19 + i * 5 + ox - up * 0.3, by - 8 - up), Vector2(-14 + i * 5 + ox, by + 1)]), bone)
+		if state == "wind":
+			draw_rect(Rect2(24 + ox, by + 10, 12, 2), eye)
+	elif kind == "turtle":
+		# 등딱지: 막을 때는 머리 앞까지 덮고, 세 번 막아 열리면 뒤로 젖혀진다
+		var sx := 0.0 if open_t <= 0.0 else -10.0
+		draw_rect(Rect2(-18 + sx + ox, by - 9, 40, 12), Color.WHITE if white else Color("8a8f7a"))
+		draw_rect(Rect2(-16 + sx + ox, by - 8, 36, 9), Color.WHITE if white else Color("5c6352"))
+		draw_rect(Rect2(-8 + sx + ox, by - 12, 20, 4), Color.WHITE if white else Color("8a8f7a"))
+		if open_t <= 0.0:
+			draw_rect(Rect2(22 + ox, by - 2, 5, 16), Color.WHITE if white else Color("8a8f7a"))
+
+
 func _draw() -> void:
 	var white := flash > 0.0
 	var body := Color.WHITE if white else Color("26203f")
@@ -239,7 +289,10 @@ func _draw() -> void:
 	var rim := Color.WHITE if white else Color("5a4fb0")
 	var eye := Color.WHITE if white else Color("ff3fa4")
 	draw_set_transform(Vector2.ZERO, (0.22 * -face) if stun > 0.0 else 0.0, Vector2(face * DRAW_K, DRAW_K))
-	if kind == "runner":
+	var look: String = def.get("look", kind)
+	if look == "beast":
+		_draw_beast(white)
+	elif kind == "runner":
 		var g := sin(t * 18.0) * (1.0 if state == "move" else 0.0)
 		draw_rect(Rect2(-14 + g * 3.0, -12, 4, 12), dark)
 		draw_rect(Rect2(8 - g * 3.0, -12, 4, 12), dark)
@@ -249,11 +302,14 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(12, -30), Vector2(15, -37), Vector2(18, -29)]), rim)
 		draw_rect(Rect2(18, -23, 2, 2), eye)
 		draw_colored_polygon(PackedVector2Array([Vector2(-16, -22), Vector2(-28, -28 + g * 3.0), Vector2(-16, -16)]), rim)
-	elif kind == "bomber":
+	elif look == "bomber":
 		var hop := absf(sin(t * 14.0)) * (3.0 if state == "move" else 0.0)
 		var hot := state == "wind" and int(t * 24.0) % 2 == 0
 		draw_rect(Rect2(-7, -8 - hop * 0.3, 4, 8), dark)
 		draw_rect(Rect2(3, -8 - hop * 0.3, 4, 8), dark)
+		if kind == "toad" and not white:  # 불씨 두꺼비: 이끼빛 몸
+			rim = Color("9ab85a")
+			body = Color("4a6a2e")
 		draw_circle(Vector2(0, -20 - hop), 13.0, rim)
 		draw_circle(Vector2(0, -20 - hop), 12.0, Color("ff3f5a") if hot else body)
 		draw_rect(Rect2(3, -24 - hop, 3, 3), eye)

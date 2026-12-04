@@ -997,7 +997,7 @@ func _build_sheet() -> void:
 			var e := Enemy.new()
 			e.setup(self, kinds[i], x)
 			add_child(e)
-			if kinds[i] == "bomber" or kinds[i] == "brute":
+			if kinds[i] == "bomber" or kinds[i] == "brute" or kinds[i] == "quill":
 				e.state = "wind"
 			main.label_at(Vector2(x - 70.0, GROUND_Y + 40.0 + (i % 2) * 44.0), Enemy.TYPES[kinds[i]]["name"])
 			x += w * 0.5 + 110.0
