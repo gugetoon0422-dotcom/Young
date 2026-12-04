@@ -26,7 +26,7 @@
 
 | 이름 | 쓰는 곳 | 상태 | 파일 |
 | --- | --- | --- | --- |
-| `title_loop` | 타이틀 화면 배경(`game/art/ui/title/title.webp` 자리) | 시안 1 — 디렉터 확인 대기, 게임에는 아직 안 붙음 | `game/video/title_loop.ogv` (8.04초, 25fps, 201장) |
+| `title_loop` | 타이틀 화면 배경(`game/art/ui/title/title.webp` 자리) | 시안 1 — 디렉터 승인(2026-12-04), 타이틀에 붙음(`menus.gd`). 실제 화면에서 반복 지점 확인은 남음 | `game/video/title_loop.ogv` (8.04초, 25fps, 201장) |
 
 ### title_loop 시안 1
 
