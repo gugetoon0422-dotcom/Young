@@ -69,4 +69,9 @@ def cutout(src, dst):
 
 
 if __name__ == '__main__':
-    cutout(sys.argv[1], sys.argv[2])
+    args = sys.argv[1:]
+    if '--near' in args:   # 어두운 옷이 어두운 배경과 가까울 때는 문턱을 낮춘다
+        i = args.index('--near')
+        NEAR = float(args[i + 1])
+        del args[i:i + 2]
+    cutout(args[0], args[1])
