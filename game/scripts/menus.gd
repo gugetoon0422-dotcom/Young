@@ -654,7 +654,9 @@ func _draw_codex() -> void:
 	# 6. 오른쪽 밝은 면: 큰 이름, 한 줄 소개, 정보
 	var x0 := 1150.0
 	draw_string(Ui.bold_font, Vector2(x0, 150), "NOBLE  ◆  %s" % (nat["en"] if has_nat else "—"), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, ink_sub)
-	var name_size := 124 if c["full"].length() <= 5 else 98
+	var name_size := 124  # 긴 이름은 오른쪽 면 안에 들어오도록 줄인다
+	while name_size > 60 and Ui.title_font.get_string_size(c["full"], HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > 700.0:
+		name_size -= 4
 	draw_string(Ui.title_font, Vector2(x0 - 4.0, 280), c["full"], HORIZONTAL_ALIGNMENT_LEFT, -1, name_size, n_top)
 	var tag := StyleBoxFlat.new()
 	tag.bg_color = ink
