@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>새벽의 선봉 · 거리감·새벽 안개 개정</title>
+  <style>
+    :root{color-scheme:dark;--bg:#111820;--panel:#19232e;--line:#303e4d;--text:#e6edf3;--dim:#94a6b8;--accent:#e6bf80}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+    button,input{font:inherit}button,input[type=checkbox],input[type=range]{cursor:pointer}button{border:1px solid var(--line);background:#263341;color:var(--text);padding:8px 13px;border-radius:7px}button:hover{background:#35475a}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:21px 28px;border-bottom:1px solid var(--line)}h1{margin:0;font-size:21px;font-weight:650;letter-spacing:-.5px}.eyebrow{display:block;color:var(--accent);font-size:11px;letter-spacing:2px;margin-bottom:3px}.draft{color:var(--dim);font-size:12px;text-align:right}
+    main{display:grid;grid-template-columns:minmax(0,1fr) 234px;gap:20px;padding:24px 28px}.view{min-width:0}.frame{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:9px;background:repeating-conic-gradient(#25303a 0% 25%,#202a34 0% 50%) 50%/24px 24px;box-shadow:0 15px 45px #0003}canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;image-rendering:auto}.caption{display:flex;justify-content:space-between;gap:16px;margin:10px 2px;color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
+    .transport{padding:16px;margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:9px}.controls{display:flex;align-items:center;gap:10px;margin-bottom:14px}.primary{background:var(--accent);color:#241d14;border-color:var(--accent);min-width:105px;font-weight:650}.primary:hover{background:#f4d4a5}.camera{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--dim);font-size:12px}.camera strong{color:var(--text);font-size:15px;font-weight:600}input[type=range]{width:100%;accent-color:var(--accent);margin:0}.range-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-top:4px}.hint{color:var(--dim);font-size:12px;margin:12px 2px}
+    aside{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:18px;align-self:start}h2{font-size:14px;font-weight:650;margin:0 0 5px}.subtle{font-size:12px;color:var(--dim);margin:0 0 17px}.layer{display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:start;padding:10px 0;border-bottom:1px solid #303e4d80}.layer:last-child{border-bottom:0}.layer input{margin:4px 0 0;accent-color:var(--accent);width:15px;height:15px}.layer b{font-weight:500;display:block}.layer small{display:block;color:var(--dim);font-size:10px;word-break:break-word}.ratio{color:var(--accent);font-size:11px;padding-top:3px;font-variant-numeric:tabular-nums}.missing{color:#e5a29a!important}.guides{border-top:1px solid var(--line);margin-top:15px;padding-top:17px}.guide-label{display:flex;gap:9px;align-items:center;font-size:13px}.guide-label input{accent-color:#86c5d6}.legend{margin:12px 0 0;color:var(--dim);font-size:11px;line-height:1.9}.legend span{display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%}.status{font-size:12px;color:var(--dim);margin:16px 0 0;overflow-wrap:anywhere}.status.error{color:#e5a29a}
+    @media(min-width:1800px){main{grid-template-columns:minmax(0,1fr) 260px;gap:24px}aside{padding:22px}}@media(max-width:850px){header{padding:16px 18px}main{padding:16px 18px;grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}.sidebar-title,.status{grid-column:1/-1}.guides{margin:0;padding:0;border:0}.draft{max-width:115px}h1{font-size:18px}}@media(max-width:480px){.caption{font-size:10px}.camera{font-size:10px}.camera strong{font-size:13px}.controls{gap:6px}button{padding:7px 10px}aside{grid-template-columns:1fr}.guides{margin-top:15px;padding-top:15px;border-top:1px solid var(--line)}}
+  </style>
+</head>
+<body>
+  <header>
+    <div><span class="eyebrow">NOBLESSE RAMPART · 1–1</span><h1>새벽의 선봉</h1></div>
+    <span class="draft">거리감·새벽 안개 개정<br>1-1 게임 연결본</span>
+  </header>
+  <main>
+    <section class="view" aria-label="맵 미리보기">
+      <div class="frame"><canvas id="map" width="1920" height="1080" aria-label="카메라 이동에 따라 각 층이 서로 다른 속도로 움직이는 전투 맵"></canvas></div>
+      <div class="caption"><span>1920 × 1080 · 지면 y 870</span><span>월드 3900 · 성문 공격면 x 288</span></div>
+      <div class="transport">
+        <div class="controls"><button class="primary" id="play" type="button" aria-pressed="false">자동 재생</button><button id="reset" type="button">처음으로</button><span class="camera">카메라 <strong id="camera-value">0</strong> / 1980</span></div>
+        <label for="camera" class="sr-only" hidden>카메라 가로 위치</label><input id="camera" aria-label="카메라 가로 위치" type="range" min="0" max="1980" value="0" step="1">
+        <div class="range-labels"><span>성문 · 왼쪽 끝</span><span>진입로 · 오른쪽 끝</span></div>
+      </div>
+      <p class="hint">슬라이더를 움직여 층의 속도와 연결부를 확인하세요. 실제 발판은 배치하지 않았습니다.</p>
+    </section>
+    <aside aria-label="표시 설정">
+      <div class="sidebar-title"><h2>그림 층</h2><p class="subtle">뒤에서 앞으로 · 숫자는 이동 비율</p></div>
+      <div id="layers"></div>
+      <div class="guides"><label class="guide-label"><input id="guides" type="checkbox">높이 기준선</label><p class="legend"><span style="background:#9ddbea"></span>HUD 한계 y 120<br><span style="background:#dfbd80"></span>발판 y 330 / 510 / 690<br><span style="background:#a7e7b6"></span>지면 y 870<br><span style="background:#eaa6a0"></span>성문 공격면 x 288</p></div>
+      <p class="status" id="status" role="status">그림을 불러오는 중입니다.</p>
+    </aside>
+  </main>
+  <script>
+    (() => {
+      'use strict';
+      const WIDTH = 1920, HEIGHT = 1080, MAX_CAMERA = 3900 - WIDTH;
+      const canvas = document.getElementById('map'), ctx = canvas.getContext('2d');
+      const slider = document.getElementById('camera'), readout = document.getElementById('camera-value');
+      const playButton = document.getElementById('play'), status = document.getElementById('status');
+      const guideToggle = document.getElementById('guides');
+      const layers = [
+        {file:'sky.png', name:'하늘', ratio:0},
+        {file:'far.png', name:'원경', ratio:.25},
+        {file:'mist.png', name:'새벽 안개', ratio:.34},
+        {file:'woods.png', name:'먼 숲', ratio:.42},
+        {file:'mid.png', name:'가까운 들판', ratio:.6},
+        {file:'ground.png', name:'지면', ratio:1},
+        {file:'gate.png', name:'성문', ratio:1, gate:true},
+        {file:'fore.png', name:'전경', ratio:1.15, optional:true},
+        {file:'close.png', name:'가까운 꽃·풀', ratio:1.4, optional:true}
+      ];
+      let camera = 0, playing = false, direction = 1, previousTime = 0, loaded = false;
+      const controls = document.getElementById('layers');
+      for (const layer of layers) {
+        layer.visible = true;
+        const row = document.createElement('label'); row.className = 'layer';
+        const check = document.createElement('input'); check.type = 'checkbox'; check.checked = true;
+        const text = document.createElement('span');
+        const name = document.createElement('b'); name.textContent = layer.name;
+        const detail = document.createElement('small'); detail.textContent = layer.file + (layer.optional ? ' · 선택' : '');
+        const ratio = document.createElement('span'); ratio.className = 'ratio'; ratio.textContent = layer.ratio.toFixed(2) + '×';
+        text.append(name, detail); row.append(check, text, ratio); controls.append(row);
+        layer.check = check; layer.detail = detail;
+        check.addEventListener('change', () => {layer.visible = check.checked; render(camera);});
+      }
+      function drawGuides() {
+        ctx.save(); ctx.lineWidth = 2; ctx.font = '600 21px system-ui, sans-serif';
+        const guides = [[120,'HUD 한계 · 120','#9ddbea'],[330,'발판 3단 · 330','#dfbd80'],[510,'발판 2단 · 510','#dfbd80'],[690,'발판 1단 · 690','#dfbd80'],[870,'지면 · 870','#a7e7b6']];
+        for (const [y,label,color] of guides) {
+          ctx.strokeStyle = color; ctx.setLineDash(y === 870 ? [] : [12,9]);
+          ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(WIDTH,y); ctx.stroke();
+          ctx.setLineDash([]); ctx.fillStyle = '#101820d9'; ctx.fillRect(14,y-35,ctx.measureText(label).width+20,29);
+          ctx.fillStyle = color; ctx.fillText(label,24,y-13);
+        }
+        const gateX = 288 - camera;
+        if (gateX >= 0 && gateX <= WIDTH) {
+          ctx.strokeStyle = '#eaa6a0'; ctx.setLineDash([8,8]); ctx.beginPath(); ctx.moveTo(gateX,120); ctx.lineTo(gateX,870); ctx.stroke();
+          ctx.setLineDash([]); ctx.fillStyle='#101820d9'; ctx.fillRect(gateX+9,145,145,31); ctx.fillStyle='#eaa6a0'; ctx.fillText('성문 x 288',gateX+18,167);
+        }
+        ctx.restore();
+      }
+      function render(value = camera) {
+        const next = Number(value); if (Number.isFinite(next)) camera = Math.max(0,Math.min(MAX_CAMERA,next));
+        ctx.clearRect(0,0,WIDTH,HEIGHT); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+        for (const layer of layers) {
+          if (!layer.visible || !layer.image) continue;
+          if (layer.gate) {ctx.drawImage(layer.image,Math.round(-camera),0); continue;}
+          const width = layer.image.naturalWidth;
+          const start = -((camera * layer.ratio) % width);
+          for (let x = start; x < WIDTH; x += width) ctx.drawImage(layer.image,Math.round(x),0);
+        }
+        if (guideToggle.checked) drawGuides();
+        slider.value = String(Math.round(camera)); readout.textContent = String(Math.round(camera));
+        return camera;
+      }
+      function setPlaying(value) {
+        playing = Boolean(value); previousTime = 0;
+        playButton.textContent = playing ? '일시 정지' : '자동 재생'; playButton.setAttribute('aria-pressed',String(playing));
+      }
+      playButton.addEventListener('click', () => setPlaying(!playing));
+      document.getElementById('reset').addEventListener('click', () => {setPlaying(false); direction=1; render(0);});
+      slider.addEventListener('input', () => {setPlaying(false); render(slider.value);});
+      guideToggle.addEventListener('change', () => render(camera));
+      document.addEventListener('visibilitychange', () => {previousTime=0;});
+      function tick(time) {
+        if (playing && loaded && !document.hidden) {
+          if (previousTime) {
+            const next = camera + direction * Math.min((time-previousTime)/1000,.05) * 145;
+            if (next >= MAX_CAMERA) direction=-1; else if(next <= 0) direction=1;
+            render(next);
+          }
+          previousTime=time;
+        }
+        requestAnimationFrame(tick);
+      }
+      const api = {render, pause:()=>setPlaying(false), play:()=>setPlaying(true), canvas,
+        get camera(){return camera;}, get layers(){return layers.map(({file,ratio,visible,image,optional})=>({file,ratio,visible,loaded:Boolean(image),optional:Boolean(optional)}));}
+      };
+      window.mapPreview = api;
+      api.ready = Promise.all(layers.map(layer => new Promise(resolve => {
+        const image = new Image();
+        image.onload = () => {
+          layer.image=image;
+          const validWidth=layer.gate ? image.naturalWidth===360 : layer.file==='sky.png' ? image.naturalWidth===WIDTH : image.naturalWidth>0 && image.naturalWidth%60===0;
+          const valid=validWidth && image.naturalHeight===HEIGHT;
+          layer.detail.textContent=layer.file+' · '+image.naturalWidth+'×'+image.naturalHeight;
+          if(!valid) {layer.detail.classList.add('missing'); layer.dimensionWarning=true;}
+          resolve({file:layer.file,loaded:true,width:image.naturalWidth,height:image.naturalHeight,valid});
+        };
+        image.onerror = () => {
+          layer.visible=false; layer.check.checked=false; layer.check.disabled=true;
+          layer.detail.textContent=layer.file+(layer.optional ? ' · 선택 층 없음' : ' · 파일 없음');
+          if(!layer.optional) layer.detail.classList.add('missing');
+          resolve({file:layer.file,loaded:false,optional:Boolean(layer.optional)});
+        };
+        image.src=layer.file;
+      }))).then(results => {
+        loaded=true; render(0);
+        const missing=results.filter(r=>!r.loaded&&!r.optional), wrong=results.filter(r=>r.loaded&&!r.valid);
+        status.classList.toggle('error',Boolean(missing.length||wrong.length));
+        status.textContent=missing.length ? '누락: '+missing.map(r=>r.file).join(', ')+' · 그림을 같은 폴더에 넣고 다시 열어 주세요.' : wrong.length ? '크기 확인 필요: '+wrong.map(r=>r.file).join(', ') : '그림 준비 완료 · 층은 원본 크기로 표시합니다.';
+        if(!new URLSearchParams(location.search).has('capture')) setPlaying(true);
+        return results;
+      });
+      render(0); requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
