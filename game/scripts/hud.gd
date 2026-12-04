@@ -193,20 +193,31 @@ func _pie(c: Vector2, r: float, k: float, col: Color) -> void:
 	draw_colored_polygon(pts, col)
 
 
-## 구슬 안에 아래에서 k 만큼 차오른 모양
-func _orb_fill(c: Vector2, r: float, k: float, col: Color) -> void:
+## 구슬 안에 아래에서 k 만큼 차오른 물. 위는 밝고 아래는 짙으며, 수면에 밝은 선이 살짝 출렁인다
+func _orb_fill(c: Vector2, r: float, k: float, glow: float) -> void:
 	if k <= 0.0:
 		return
-	if k >= 0.999:
-		draw_circle(c, r, col)
-		return
-	var a0 := asin(clampf(1.0 - 2.0 * k, -1.0, 1.0))  # 수면의 각도
+	var top := Color("f6c070").lerp(Color("fff0c8"), glow)
+	var bot := Color("b8641e").lerp(Color("e6963c"), glow)
+	var wave := sin(world.t * 2.4) * 1.5 if k < 0.999 else 0.0
+	var level := c.y + r - 2.0 * r * minf(k, 1.0) + wave   # 수면의 높이
+	var a0 := asin(clampf((level - c.y) / r, -1.0, 1.0))
 	var pts := PackedVector2Array()
-	for i in range(25):
-		var a := a0 + (PI - 2.0 * a0) * i / 24.0
-		pts.append(c + Vector2(cos(a), sin(a)) * r)
-	draw_colored_polygon(pts, col)
-	draw_line(pts[0], pts[24], Color(1.0, 0.92, 0.7, 0.9), 2.0)
+	var cols := PackedColorArray()
+	for i in range(33):
+		var a := a0 + (PI - 2.0 * a0) * i / 32.0
+		var pt := c + Vector2(cos(a), sin(a)) * r
+		pts.append(pt)
+		var col := top.lerp(bot, clampf((pt.y - (c.y - r)) / (2.0 * r), 0.0, 1.0))
+		cols.append(col.lightened(0.12 * (1.0 - absf(pt.x - c.x) / r)))
+	if pts.size() >= 3 and absf(pts[0].x - pts[32].x) > 1.0:
+		draw_polygon(pts, cols)
+		draw_circle(c + Vector2(0, r * 0.25), r * 0.45, Color(1.0, 0.9, 0.7, 0.10 if level < c.y + r * 0.2 else 0.0))  # 구슬 가운데의 둥근 빛
+		if k < 0.999:
+			var x0 := pts[32].x + 1.0
+			var x1 := pts[0].x - 1.0
+			draw_line(Vector2(x0, level), Vector2(x1, level), Color(1.0, 0.906, 0.69, 0.35), 6.0)
+			draw_line(Vector2(x0, level), Vector2(x1, level), Color("ffe7b0"), 2.0)
 
 
 ## 전투 화면의 표시(2차 디자인, docs/UI_V2.md 3장). 장식은 위쪽 띠에만 모은다
@@ -241,9 +252,11 @@ func _draw_v2() -> void:
 	var full := p.ult >= 100.0
 	var oc := Vector2(356 + 56, 90 + 56)
 	var orad := 66.7 * 0.56 - 1.0
-	draw_circle(oc, orad, Color(0.3, 0.05, 0.08, 0.6))
-	var breath := 0.82 + 0.18 * sin(world.t * 3.0) if full else 1.0
-	_orb_fill(oc, orad, clampf(p.ult / 100.0, 0.0, 1.0), Color("e6963c") * Color(breath, breath, breath, 1.0) if not full else Color("ffb84a").lerp(Color("fff0c0"), 0.5 - 0.5 * breath / 1.0 + 0.2))
+	draw_circle(oc, orad, Color(0.227, 0.039, 0.071, 0.55))
+	_orb_fill(oc, orad, clampf(p.ult / 100.0, 0.0, 1.0), 0.5 + 0.5 * sin(world.t * 3.0) if full else 0.0)
+	draw_set_transform(oc + Vector2(-orad * 0.3, -orad * 0.45), -0.5, Vector2(1.0, 0.5))  # 유리알의 작은 하이라이트
+	draw_circle(Vector2.ZERO, orad * 0.32, Color(1, 1, 1, 0.18))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	Ui.medallion(self, "orb_frame", Rect2(356, 90, 112, 112), Color(0, 0, 0, 0))
 	_out(tf, Vector2(356, 155), "O", 24, IVORY if full else Color(IVORY, 0.75), DARK_EDGE, 3, HORIZONTAL_ALIGNMENT_CENTER, 112)
 	_out(bf, Vector2(312, 222), p.cdef["ult_name"], 17, Ui.GOLD_HI if full else Color(Ui.GOLD, 0.8), DARK_EDGE, 2, HORIZONTAL_ALIGNMENT_CENTER, 200)
