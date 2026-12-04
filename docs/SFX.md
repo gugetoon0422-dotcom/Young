@@ -49,6 +49,45 @@ npx plinkfx export out/ --variants          # 전부, 네 벌씩 (OGG 는 --form
 
 분위기는 게임의 방향(귀족, 중세 판타지, 고풍스러움)에 맞춘다. 전자음 느낌이 강한 소리는 피하거나 낮게 다듬는다.
 
+## 지금 들어 있는 소리 (첫 묶음)
+
+사건마다 네 벌(`_0`~`_3`), 48 kHz 모노 OGG. 정의는 `tools/sfx/defs/<사건>.json`, 목표 음량은 `tools/sfx/events.tsv`.
+다시 만들기: `bash tools/sfx/build.sh` (전부) 또는 `bash tools/sfx/build.sh hit jump` (고른 것만). `PREVIEW=파일.mp3` 를 앞에 붙이면 이어 붙인 미리듣기도 나온다.
+
+| 사건 | 바탕 (plinkfx) | 어떻게 고쳤나 | 길이 | 피크 |
+| --- | --- | --- | --- | --- |
+| `ui_move` | `click-soft` | 음을 낮추고 나무를 두드리는 울림(modal)을 넣음 | 0.05초 | -16 dB |
+| `ui_ok` | `confirm`, `harp` | 전자음 아르페지오 대신 현을 뜯는 두 음(도→솔) | 0.8초 | -12 dB |
+| `ui_back` | `cancel` | 네모파를 빼고 낮은 현 한 음(솔) | 0.6초 | -13 dB |
+| `text_next` | `page-turn` | 절반 길이로 줄인 종이 넘김 | 0.09초 | -18 dB |
+| `swing` | `swing` | 거의 그대로, 낮은 바람 한 겹 추가 | 0.3초 | -9 dB |
+| `swing_big` | `whoosh` | 더 낮고 길게, 끝에 칼날 울림 살짝 | 0.85초 | -6 dB |
+| `hit` | `hit` | 거의 그대로, 쇠 울림 살짝 추가 | 0.7초 | -5 dB |
+| `hit_heavy` | `hit-heavy` | 8비트 잡음(crunch)을 빼고 더 낮고 길게 | 1.1초 | -3 dB |
+| `hurt` | `thud` | 원래 `hurt` 는 전자음이라 쓰지 않음. 둔한 충격 한 번으로 | 0.7초 | -4 dB |
+| `jump` | `toss` | 원래 `jump` 류는 전부 삐융 소리라 쓰지 않음. 옷자락·바람 소리로 짧게 | 0.17초 | -12 dB |
+| `dash` | `dash` | 올라가는 전자음을 빼고 낮은 바람으로 바꿈 | 0.2초 | -9 dB |
+
+음량 원칙: 가장 큰 소리(`hit_heavy`)의 피크가 -3 dBFS, UI 는 전투보다 7 dB 이상 작게.
+
+## 남은 사건의 후보 (아직 넣지 않음)
+
+| 사건 | plinkfx 후보 | 메모 |
+| --- | --- | --- |
+| `block` | `block`, `sword-clash`, `sword-hit` | `block` 이 둔한 쇠 소리라 잘 맞음 |
+| `skill` | `spell-cast`, `sword-draw`, `charge-up` | `charge-up` 은 전자음이 강해 고쳐야 함 |
+| `ult` | `summon`, `level-up`, `lightning` | 여러 겹을 섞어 새로 만들 예정 |
+| `tag` | `summon`, `harp`, `teleport` | 하프 + 솟는 바람 |
+| `enemy_die` | `body-fall`, `creature-die`, `debris` | 원래 `enemy-die` 는 8비트라 쓰지 않음 |
+| `explode` | `explosion-small`, `explosion` | crunch 겹만 빼면 됨 |
+| `enemy_shot` | `bow-twang`, `toss` | |
+| `arrow` | `bow-twang`(높게), `arrow-hit` | 여러 발이 겹치므로 짧고 작게 |
+| `shockwave` | `shockwave`, `explosion-distant`, `rock-crumble` | 톱니파 겹을 빼고 땅 울림 위주로 |
+| `gate_hit` | `door-heavy`(쾅 부분), `crate-break`, `arrow-hit` | 나무 + 쇠 |
+| `wave_start` | `boss-intro`, `round-start` | 낮은 금관 느낌으로 뿔나팔 두 음 |
+| `win` | `victory`, `level-complete`, `harp` | 네모파를 현·금관 느낌으로 바꿈 |
+| `lose` | `game-over`, `boss-intro` | 낮게 내려가는 세 음 |
+
 ## 아직 없는 것
 
 배경 음악, 캐릭터 목소리, 걸음 소리, 환경음. 필요해지면 개발 스레드에 사건 추가를 요청한다.

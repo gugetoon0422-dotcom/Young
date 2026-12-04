@@ -1,0 +1,12 @@
+# 사건	목표 피크(dBFS)	바탕이 된 plinkfx 소리
+ui_move	-16	click-soft
+ui_ok	-12	confirm, harp
+ui_back	-13	cancel
+text_next	-18	page-turn
+swing	-9	swing
+swing_big	-6	whoosh
+hit	-5	hit
+hit_heavy	-3	hit-heavy
+hurt	-4	thud
+jump	-12	toss
+dash	-9	dash

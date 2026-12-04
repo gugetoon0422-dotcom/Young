@@ -1,0 +1,1 @@
+{"vary":0.8,"varyF":1,"varyG":1,"layers":[{"wave":"noise","bp":2000,"q":3,"a":0.001,"d":0.004,"shape":-6,"gain":0.5},{"wave":"modal","freq":520,"modes":[1,2.32,4.25],"a":0.001,"d":0.06,"shape":-5,"lp":2600,"gain":0.8},{"wave":"triangle","freq":620,"to":430,"a":0.002,"d":0.04,"shape":-4,"lp":2200,"gain":0.4}],"limit":1}
