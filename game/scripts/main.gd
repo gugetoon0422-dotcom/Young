@@ -8,7 +8,7 @@ extends Node2D
 ##   --flow 타이틀부터 1-1 클리어까지 자동으로 진행해 본다 (--auto 와 함께)
 ##   --scene=<대본 이름> 그 대화 장면부터 시작 (예: --scene=prologue)   --press=60:enter,120:down 그 프레임에 키 입력   --click=60:300:420 그 프레임에 그 자리를 클릭
 ##   --mapdir=<폴더> 그 폴더의 맵 그림(map.json)으로 전투   --bgtest=gate 채색 배경(game/bg/) 위 전투 시험   --sheet=scale 크기 기준표(인물 키·적·발판 단)   --sheet=enemies 적 종류 모음   --spawn=archer,shield 그 적들만 내보냄
-##   --sheet 자세 모음   --shot=<파일> --shot-frame=<n> 화면 저장 후 종료
+##   --cards 시작하자마자 가호 카드 고르기를 띄움   --sheet 자세 모음   --shot=<파일> --shot-frame=<n> 화면 저장 후 종료
 
 var vp: SubViewport
 var hud_layer: CanvasLayer
@@ -18,6 +18,8 @@ var menus: Menus
 var dialogue: Dialogue
 var font: Font
 var illust := {}
+var blur: ShaderMaterial
+var card_pick: CardPick
 var args := {}
 var frames := 0
 var stage_id := ""
@@ -49,6 +51,10 @@ func _ready() -> void:
 	vp.snap_2d_transforms_to_pixel = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	box.add_child(vp)
+	blur = ShaderMaterial.new()  # 카드 고르기 등에서 전투 화면을 흐리게 한다
+	blur.shader = load("res://scripts/blur.gdshader")
+	blur.set_shader_parameter("amount", 0.0)
+	box.material = blur
 	hud_layer = CanvasLayer.new()
 	add_child(hud_layer)
 	menus = Menus.new()
@@ -116,6 +122,10 @@ func start_battle(id: String) -> void:
 		hud.font = font
 		hud.illust = illust
 		hud_layer.add_child(hud)
+		card_pick = CardPick.new()
+		card_pick.world = world
+		card_pick.main = self
+		hud_layer.add_child(card_pick)
 
 
 ## 스테이지를 막았을 때: 클리어를 기록하고 보상을 준다
@@ -132,6 +142,11 @@ func end_battle() -> void:
 	if hud != null:
 		hud.queue_free()
 		hud = null
+	if card_pick != null:
+		card_pick.queue_free()
+		card_pick = null
+	if blur != null:
+		blur.set_shader_parameter("amount", 0.0)
 	for c in hud_layer.get_children():  # 남아 있는 피해 숫자 등을 치운다
 		if c is Label:
 			c.queue_free()
@@ -145,6 +160,11 @@ func to_menu(screen: String) -> void:
 
 func _process(delta: float) -> void:
 	frames += 1
+	if blur != null:  # 카드 고르는 동안 전투 화면을 흐리게
+		var want := 0.0
+		if world != null and world.phase == "cards":
+			want = clampf(world.card_t / 0.4, 0.0, 1.0) * (1.0 - clampf(world.card_out / 0.6, 0.0, 1.0) if world.card_out >= 0.0 else 1.0)
+		blur.set_shader_parameter("amount", want)
 	if args.has("flow"):
 		flow_t += delta
 		while flow.size() > 0 and flow[0][0] <= flow_t:
@@ -205,6 +225,8 @@ func _input(event: InputEvent) -> void:
 			dialogue.key(KEY_B)
 	elif world == null or (world.paused and menus.visible):
 		menus.mouse(event.position, left, right)
+	elif world.phase == "cards" and not world.paused:
+		card_pick.mouse(event.position, left)
 	elif left and (world.phase == "win" or world.phase == "lose"):
 		handle_key(KEY_ENTER)
 
@@ -249,6 +271,8 @@ func handle_key(code: int) -> void:
 			to_menu("stages")
 		elif code == KEY_H:
 			to_menu("mansion")
+	elif world.phase == "cards" and code != KEY_ESCAPE:
+		card_pick.key(code)
 	elif code == KEY_ESCAPE:
 		world.paused = true
 
