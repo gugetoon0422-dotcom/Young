@@ -148,92 +148,196 @@ func _bar(rect: Rect2, k: float, c1: Color, c2: Color) -> void:
 	draw_rect(Rect2(fill.position, Vector2(fill.size.x, fill.size.y * 0.35)), c2)
 
 
+const IVORY := Color("f4ead6")
+const WINE_EDGE := Color(0.3, 0.04, 0.07, 0.95)
+const DARK_EDGE := Color(0.05, 0.02, 0.03, 0.9)
+const RINGS := ["medallion_lily", "medallion_moon", "medallion_rose", "medallion_wing"]
+var blade_bold: Font
+var nations := {}
+
+
+## 테두리 두른 글자. ew = 테두리 두께
+func _out(f: Font, pos: Vector2, s: String, size: int, col: Color, edge := DARK_EDGE, ew := 2, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
+	draw_string_outline(f, pos, s, align, width, size, ew * 2, edge)
+	draw_string(f, pos, s, align, width, size, col)
+
+
+## 금장 틀을 두른 게이지: 칸·잔상·무늬를 먼저 그리고 틀을 얹는다. pos = 틀의 왼쪽 위, w = 틀의 폭
+func _framed(id: String, pos: Vector2, w: float, k: float, top: Color, bot: Color, trail: Color, segs: int, flow: String) -> void:
+	var inner: Array = Ui.kit_info["gauge_frame"]["inner"]
+	_gauge(id, Rect2(pos.x + 30.0, pos.y + inner[0], w - 60.0, inner[1] - inner[0]), k, top, bot, trail, segs, false, flow)
+	Ui.frame(self, "gauge_frame", Rect2(pos.x, pos.y, w, 56))
+
+
+func _nation_col(key: String) -> Color:
+	var n: Dictionary = nations.get(Chars.LIST[key].get("nation", ""), {})
+	return Color(n["top"]) if not n.is_empty() else Color("3a1a22")
+
+
+func _face(key: String) -> Texture2D:
+	return Ui.face(key, illust.get(key), Chars.LIST[key]["face"]) if illust.has(key) and Chars.LIST[key].has("face") else null
+
+
+## 원의 일부를 위(12시)에서 시계 방향으로 k 만큼 덮는 부채꼴
+func _pie(c: Vector2, r: float, k: float, col: Color) -> void:
+	if k <= 0.0:
+		return
+	if k >= 0.999:
+		draw_circle(c, r, col)
+		return
+	var pts := PackedVector2Array([c])
+	var n := maxi(3, int(40.0 * k))
+	for i in range(n + 1):
+		var a := -PI * 0.5 + TAU * k * i / n
+		pts.append(c + Vector2(cos(a), sin(a)) * r)
+	draw_colored_polygon(pts, col)
+
+
+## 구슬 안에 아래에서 k 만큼 차오른 모양
+func _orb_fill(c: Vector2, r: float, k: float, col: Color) -> void:
+	if k <= 0.0:
+		return
+	if k >= 0.999:
+		draw_circle(c, r, col)
+		return
+	var a0 := asin(clampf(1.0 - 2.0 * k, -1.0, 1.0))  # 수면의 각도
+	var pts := PackedVector2Array()
+	for i in range(25):
+		var a := a0 + (PI - 2.0 * a0) * i / 24.0
+		pts.append(c + Vector2(cos(a), sin(a)) * r)
+	draw_colored_polygon(pts, col)
+	draw_line(pts[0], pts[24], Color(1.0, 0.92, 0.7, 0.9), 2.0)
+
+
+## 전투 화면의 표시(2차 디자인, docs/UI_V2.md 3장). 장식은 위쪽 띠에만 모은다
+func _draw_v2() -> void:
+	Ui.load_fonts()
+	if blade_bold == null:
+		blade_bold = load("res://fonts/DNFForgedBlade-Bold.otf")
+		nations = JSON.parse_string(FileAccess.get_file_as_string("res://art/ui/nations.json"))
+		Ui.frame(self, "", Rect2())  # 부품 값(kit.json)을 읽어 둔다
+	var p := world.player
+	var tf := Ui.title_font
+	var bf := Ui.bold_font
+	# ── 왼쪽 위: 조종 귀족 ──
+	Ui.medallion(self, "portrait_ring_big", Rect2(18, 12, 156, 156), _nation_col(p.key), _face(p.key))
+	_out(tf, Vector2(176, 52), p.cdef["name"], 32, IVORY, DARK_EDGE, 3)
+	var nw := tf.get_string_size(p.cdef["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
+	_out(tf, Vector2(176 + nw + 14.0, 52), "Lv.%d" % int(Save.data["chars"].get(p.key, {}).get("lv", 1)), 20, Ui.GOLD_HI, DARK_EDGE, 2)
+	_framed("hp_" + p.key, Vector2(168, 50), 400.0, p.hp / p.max_hp, HP_TOP, HP_BOT, HP_TRAIL, 10, "flow_crimson")
+	var keys := ["K", "L"]
+	var icons := ["icon_atk", "icon_tempo"]
+	for i in range(2):
+		var r := Rect2(176 + i * 88, 104, 78, 78)
+		var c := r.get_center()
+		var cd: float = p.skill_cds[i]
+		var total: float = Anims.MOVES[p.cdef["skills"][i]]["cd"] * world.skill_cd_mult()
+		Ui.medallion(self, "medallion_plain", r, Color("4a0c14"), Ui.kit(icons[i]), 0.58, Color.WHITE if cd <= 0.0 else Color(0.8, 0.8, 0.8))
+		if cd > 0.0:
+			_pie(c, 35.0, clampf(cd / total, 0.0, 1.0), Color(0, 0, 0, 0.63))
+			_out(tf, Vector2(r.position.x, c.y + 7.0), ("%.1f" % cd) if cd < 10.0 else str(ceili(cd)), 20, IVORY, DARK_EDGE, 2, HORIZONTAL_ALIGNMENT_CENTER, 78)
+		_out(tf, Vector2(r.position.x, r.end.y + 2.0), keys[i], 20, Ui.GOLD_HI, DARK_EDGE, 3, HORIZONTAL_ALIGNMENT_CENTER, 78)
+	# 오의 구슬
+	var full := p.ult >= 100.0
+	var oc := Vector2(356 + 56, 90 + 56)
+	var orad := 66.7 * 0.56 - 1.0
+	draw_circle(oc, orad, Color(0.3, 0.05, 0.08, 0.6))
+	var breath := 0.82 + 0.18 * sin(world.t * 3.0) if full else 1.0
+	_orb_fill(oc, orad, clampf(p.ult / 100.0, 0.0, 1.0), Color("e6963c") * Color(breath, breath, breath, 1.0) if not full else Color("ffb84a").lerp(Color("fff0c0"), 0.5 - 0.5 * breath / 1.0 + 0.2))
+	Ui.medallion(self, "orb_frame", Rect2(356, 90, 112, 112), Color(0, 0, 0, 0))
+	_out(tf, Vector2(356, 155), "O", 24, IVORY if full else Color(IVORY, 0.75), DARK_EDGE, 3, HORIZONTAL_ALIGNMENT_CENTER, 112)
+	_out(bf, Vector2(312, 222), p.cdef["ult_name"], 17, Ui.GOLD_HI if full else Color(Ui.GOLD, 0.8), DARK_EDGE, 2, HORIZONTAL_ALIGNMENT_CENTER, 200)
+	# ── 대기 귀족, 오토, 버프: 둥근 테두리를 가로로 ──
+	var slot := 0
+	var sx := 22.0
+	var sy := 236.0
+	for i in range(world.party.size()):
+		var m: Player = world.party[i]
+		if m == p:
+			continue
+		var out := m.bench_t > 0.0 or m.hp <= 0.0
+		var dim := Color(0.55, 0.55, 0.55) if out else Color.WHITE
+		Ui.medallion(self, RINGS[slot % RINGS.size()], Rect2(sx, sy, 96, 96), _nation_col(m.key), _face(m.key), 1.0, dim)
+		_out(tf, Vector2(sx + 2.0, sy + 24.0), str(i + 1), 24, Ui.GOLD_HI, DARK_EDGE, 3)
+		_gauge("hp_" + m.key, Rect2(sx + 13.0, sy + 100.0, 70, 7), m.hp / m.max_hp, HP_TOP, HP_BOT, HP_TRAIL, 5, false, "flow_crimson")
+		draw_rect(Rect2(sx + 13.0, sy + 109.0, 70.0 * clampf(m.ult / 100.0, 0.0, 1.0), 3), Color("ffb400"))
+		var note := "휴식 %d초" % ceili(m.bench_t) if m.bench_t > 0.0 else ("마무리" if m.mode == "assist" else "대기")
+		_out(bf, Vector2(sx - 12.0, sy + 132.0), note, 17, Color("ff9a9a") if out else IVORY, DARK_EDGE, 2, HORIZONTAL_ALIGNMENT_CENTER, 120)
+		sx += 110.0
+		slot += 1
+	var a := world.auto
+	if a != null:
+		Ui.medallion(self, RINGS[slot % RINGS.size()], Rect2(sx, sy, 96, 96), _nation_col(a.key), _face(a.key), 1.0, Color.WHITE if a.alive() else Color(0.45, 0.45, 0.45))
+		if Ui.kit("icon_role_auto") != null:
+			draw_texture_rect(Ui.kit("icon_role_auto"), Rect2(sx - 4.0, sy - 2.0, 36, 36), false)
+		_gauge("hp_auto", Rect2(sx + 13.0, sy + 100.0, 70, 7), a.hp / a.max_hp, HP_TOP, HP_BOT, HP_TRAIL, 5, false, "flow_crimson")
+		_out(bf, Vector2(sx - 12.0, sy + 132.0), "오토" if a.alive() else "쓰러짐", 17, IVORY if a.alive() else Color("ff9a9a"), DARK_EDGE, 2, HORIZONTAL_ALIGNMENT_CENTER, 120)
+		sx += 110.0
+		slot += 1
+	if world.roster["buff"] != "":
+		var bk: String = world.roster["buff"]
+		Ui.medallion(self, RINGS[slot % RINGS.size()], Rect2(sx, sy, 96, 96), _nation_col(bk), _face(bk))
+		if Ui.kit("icon_role_buff") != null:
+			draw_texture_rect(Ui.kit("icon_role_buff"), Rect2(sx - 4.0, sy - 2.0, 36, 36), false)
+		var bt: String = Chars.LIST[bk]["buff_text"]
+		_out(bf, Vector2(sx - 32.0, sy + 132.0), bt, Ui.fit(bf, bt, 17, 156.0, 12), Ui.GOLD_HI, DARK_EDGE, 2, HORIZONTAL_ALIGNMENT_CENTER, 160)
+	if world.party.size() > 1:
+		Ui.diamond(self, Vector2(30, sy + 152.0), 5.0, Ui.GOLD_HI)
+		if world.tag_cd > 0.0:
+			_out(tf, Vector2(44, sy + 160.0), "I  교대 대기 %d초" % ceili(world.tag_cd), 20, Color(IVORY, 0.8), DARK_EDGE, 2)
+			draw_rect(Rect2(44, sy + 168.0, 200, 5), Color(0, 0, 0, 0.5))
+			draw_rect(Rect2(44, sy + 168.0, 200.0 * clampf(1.0 - world.tag_cd / world.tag_max, 0.0, 1.0), 5), Ui.GOLD_HI)
+		else:
+			_out(tf, Vector2(44, sy + 160.0), "I  교대 가능", 20, Ui.GOLD_HI, DARK_EDGE, 2)
+	# ── 위 가운데: 스테이지와 성문 ──
+	var title := "%s  %s" % [world.stage_id, world.stage["name"]]
+	var wave := "제 %d 파 / %d" % [mini(world.wave_i + 1, world.wave_count), world.wave_count]
+	var tw := tf.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+	var ww := tf.get_string_size(wave, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	var tx := 980.0 - (tw + 18.0 + ww) * 0.5 + 30.0
+	if Ui.kit("emblem_compass") != null:
+		draw_texture_rect(Ui.kit("emblem_compass"), Rect2(tx - 104.0, 16, 150 * 0.62, 83 * 0.62), false)
+	_out(tf, Vector2(tx, 52), title, 30, Ui.GOLD_HI, WINE_EDGE, 3)
+	_out(tf, Vector2(tx + tw + 18.0, 52), wave, 22, IVORY, WINE_EDGE, 3)
+	var gk: float = world.gate_hp / world.gate_max
+	if Ui.kit("icon_defense") != null:
+		draw_texture_rect(Ui.kit("icon_defense"), Rect2(650, 54, 52, 52), false)
+	_framed("gate", Vector2(700, 52), 560.0, gk, Color("ff6a4a") if gk < 0.3 else Color("f2d27a"), Color("a81e1e") if gk < 0.3 else Color("a8782a"), Color("e6963c"), 10, "flow_crimson" if gk < 0.3 else "flow_gold")
+	var bs: Enemy = world.boss()
+	if bs != null:  # 보스의 체력
+		_framed("boss", Vector2(560, 104), 800.0, bs.hp / bs.max_hp, Color("c98cf0"), Ui.RIFT.darkened(0.25), Color("f4efe2"), 20, "flow_rift")
+		_out(tf, Vector2(560, 172), bs.def["name"], 22, IVORY, DARK_EDGE, 3, HORIZONTAL_ALIGNMENT_CENTER, 800.0)
+	# ── 오른쪽 위: 남은 적, 콤보, 연계 ──
+	Ui.frame(self, "btn_dark", Rect2(1670, 22, 220, 64))
+	_out(tf, Vector2(1670, 64), "남은 적  %d" % world.remaining(), 26, IVORY, DARK_EDGE, 2, HORIZONTAL_ALIGNMENT_CENTER, 220)
+	if world.combo >= 2:
+		_out(blade_bold, Vector2(1460, 290), str(world.combo), 110, Ui.GOLD_HI, WINE_EDGE, 5, HORIZONTAL_ALIGNMENT_RIGHT, 400)
+		_out(tf, Vector2(1460, 336), "HIT", 40, IVORY, WINE_EDGE, 5, HORIZONTAL_ALIGNMENT_RIGHT, 400)
+	if world.chain_t > 0.0:
+		_out(tf, Vector2(1260, 384), "연계 교대  공격력 +25%%  %.1f" % world.chain_t, 26, Color("ffc2ee"), DARK_EDGE, 3, HORIZONTAL_ALIGNMENT_RIGHT, 600)
+	# ── 아래: 조작 안내 ──
+	Ui.shade(self, Rect2(0, 1010, 1920, 70), 0.0, 0.67)
+	var helps := [["A/D", "이동"], ["Space", "점프"], ["J", "공격"], ["W+J", "띄우기"], ["K·L", "기술"], ["O", "오의"], ["Shift", "대시"], ["I", "교대"], ["Esc", "일시 정지"]]
+	var hx := 40.0
+	var kb := StyleBoxFlat.new()
+	kb.bg_color = Color(0.29, 0.05, 0.08, 0.7)
+	kb.border_color = Ui.GOLD
+	kb.set_border_width_all(1)
+	kb.set_corner_radius_all(6)
+	for h in helps:
+		var kw: float = bf.get_string_size(h[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 22.0
+		draw_style_box(kb, Rect2(hx, 1034, kw, 30))
+		draw_string(bf, Vector2(hx, 1056), h[0], HORIZONTAL_ALIGNMENT_CENTER, kw, 18, Ui.GOLD_HI)
+		_out(Ui.body_font, Vector2(hx + kw + 8.0, 1056), h[1], 19, IVORY, DARK_EDGE, 1)
+		hx += kw + 8.0 + Ui.body_font.get_string_size(h[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 26.0
+
+
 func _draw() -> void:
 	if world == null or world.player == null:
 		return
 	if world.phase == "cards" and not world.paused:  # 가호 카드를 고르는 동안은 전투 표시를 치운다
 		return
-	var p := world.player
-	var pc := Color(p.cdef["main"])
-	# 좌상단: 조종 중인 귀족
-	_text(Vector2(40, 62), p.cdef["name"], 34, Color.WHITE)
-	_gauge("hp_" + p.key, Rect2(40, 78, 420, 22), p.hp / p.max_hp, HP_TOP, HP_BOT, HP_TRAIL, 10, true, "flow_crimson")
-	# 오의 게이지와 스킬
-	var full := p.ult >= 100.0
-	_bar(Rect2(40, 112, 300, 12), p.ult / 100.0, Color("ffb400"), Color.WHITE if full and int(world.t * 6.0) % 2 == 0 else Color("ffe45c"))
-	_text(Vector2(352, 126), "[O] %s" % p.cdef["ult_name"] if full else "오의", 20, Color("ffe45c") if full else Color(0.8, 0.78, 0.95))
-	var keys := ["K", "L"]
-	for i in range(2):
-		var x := 40.0 + i * 218.0
-		var cd: float = p.skill_cds[i]
-		var total: float = Anims.MOVES[p.cdef["skills"][i]]["cd"] * world.skill_cd_mult()
-		_chip(Rect2(x, 136, 210, 36))
-		draw_rect(Rect2(x, 136, 210.0 * (1.0 - clampf(cd / total, 0.0, 1.0)), 36), Color(pc, 0.5) if cd <= 0.0 else Color(0.4, 0.4, 0.5, 0.5))
-		var sn := "[%s] %s" % [keys[i], p.cdef["skill_names"][i]]
-		var ss := Ui.fit(font, sn, 18, 154.0 if cd > 0.0 else 186.0)
-		_text(Vector2(x + 12, 154.0 + ss * 0.36), sn, ss, Color.WHITE if cd <= 0.0 else Color(0.7, 0.7, 0.75))
-		if cd > 0.0:
-			_text(Vector2(x, 160), "%d" % ceili(cd), 18, Color("ffd766"), HORIZONTAL_ALIGNMENT_RIGHT, 198.0)
-	# 대기 인원 (숫자 키로 지명 교대)
-	var y := 186.0
-	for i in range(world.party.size()):
-		var m: Player = world.party[i]
-		if m == p:
-			continue
-		var mc := Color(m.cdef["main"])
-		var out := m.bench_t > 0.0 or m.hp <= 0.0
-		var busy := m.mode == "assist"
-		_chip(Rect2(40, y, 330, 46))
-		draw_rect(Rect2(40, y, 6, 46), mc if not out else Color(0.4, 0.4, 0.45))
-		_text(Vector2(58, y + 22), "[%d] %s" % [i + 1, m.cdef["name"]], 22, Color.WHITE if not out else Color(0.6, 0.6, 0.65))
-		var note := "회복 중 %d초" % ceili(m.bench_t) if m.bench_t > 0.0 else ("마무리 일격" if busy else "대기")
-		_text(Vector2(40, y + 22), note, 18, Color("ff8a8a") if out else Color(0.8, 0.78, 0.95), HORIZONTAL_ALIGNMENT_RIGHT, 318.0)
-		_gauge("hp_" + m.key, Rect2(58, y + 30, 300, 8), m.hp / m.max_hp, HP_TOP, HP_BOT, HP_TRAIL, 10, false, "flow_crimson")
-		draw_rect(Rect2(58, y + 40, 300.0 * clampf(m.ult / 100.0, 0.0, 1.0), 3), Color("ffb400"))
-		y += 54.0
-	# 교대 대기
-	if world.tag_cd > 0.0:
-		draw_rect(Rect2(40, y, 330, 10), Color(0, 0, 0, 0.5))
-		draw_rect(Rect2(40, y, 330.0 * clampf(1.0 - world.tag_cd / world.tag_max, 0.0, 1.0), 10), Color("ffd766"))
-		_text(Vector2(380, y + 12), "교대 대기 %d초" % ceili(world.tag_cd), 20, Color("ffd766"))
-	else:
-		_text(Vector2(40, y + 16), "[I] 교대 가능", 20, Color("ffd766"))
-	y += 34.0
-	# 오토와 버프
-	var a := world.auto
-	if a != null:  # 오토 자리가 비어 있으면 그리지 않는다
-		var ac := Color(a.cdef["main"])
-		_chip(Rect2(40, y, 330, 46))
-		draw_rect(Rect2(40, y, 6, 46), ac)
-		_text(Vector2(58, y + 22), "오토  " + a.cdef["name"], 22, Color.WHITE)
-		if not a.alive():
-			_text(Vector2(40, y + 22), "쓰러짐", 18, Color("ff8a8a"), HORIZONTAL_ALIGNMENT_RIGHT, 318.0)
-		_gauge("hp_auto", Rect2(58, y + 30, 300, 8), a.hp / a.max_hp, HP_TOP, HP_BOT, HP_TRAIL, 10, false, "flow_crimson")
-		y += 54.0
-	if world.roster["buff"] != "":  # 버프 자리가 비어 있으면 그리지 않는다
-		var b: Dictionary = Chars.LIST[world.roster["buff"]]
-		_chip(Rect2(40, y, 330, 46))
-		draw_rect(Rect2(40, y, 6, 46), Color(b["main"]))
-		_text(Vector2(58, y + 22), "버프  " + b["name"], 22, Color.WHITE)
-		_text(Vector2(58, y + 42), b["buff_text"], 18, Color("ffe9a8"))
-	# 상단 중앙: 스테이지와 성문
-	_text(Vector2(0, 58), "%s  %s   —   제 %d 파 / %d" % [world.stage_id, world.stage["name"], mini(world.wave_i + 1, world.wave_count), world.wave_count], 30, Color("ffe9a8"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
-	var gk: float = world.gate_hp / world.gate_max
-	_gauge("gate", Rect2(660, 78, 600, 22), gk, Color("ff6a4a") if gk < 0.3 else Color("f2d27a"), Color("a81e1e") if gk < 0.3 else Color("a8782a"), Color("e6963c"), 10, true, "flow_crimson" if gk < 0.3 else "flow_gold")
-	_text(Vector2(0, 97), "성문", 20, Ui.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 640.0)
-	var bs: Enemy = world.boss()
-	if bs != null:  # 보스의 체력
-		_gauge("boss", Rect2(564, 130, 792, 22), bs.hp / bs.max_hp, Color("c98cf0"), Ui.RIFT.darkened(0.25), Color("f4efe2"), 20, true, "flow_rift")
-		_text(Vector2(560, 150), bs.def["name"], 22, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 800.0)
-	# 우상단: 남은 적, 콤보, 연계 버프
-	_text(Vector2(0, 62), "남은 적  %d" % world.remaining(), 30, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 1880.0)
-	if world.combo >= 2:
-		_text(Vector2(0, 300), "%d HIT" % world.combo, 96, Color("ffe45c"), HORIZONTAL_ALIGNMENT_RIGHT, 1860.0)
-	if world.chain_t > 0.0:
-		_text(Vector2(0, 350), "연계 교대  공격력 +25%%  %.1f" % world.chain_t, 28, Color("ffc2ee"), HORIZONTAL_ALIGNMENT_RIGHT, 1860.0)
-	# 조작 안내
-	Ui.shade(self, Rect2(0, 1000, 1920, 80), 0.0, 0.7)
-	_text(Vector2(40, 1050), "A/D 이동   Space 점프   J 공격   W+J 띄우기   K ·L 스킬   O 오의   Shift 대시   I 교대 (1·2·3 지명)   Esc 일시 정지", 24, Color(1, 1, 1, 0.85))
+	_draw_v2()
 	# 알림 띠
 	if world.banner_t > 0.0:
 		var al := minf(1.0, world.banner_t * 3.0)
