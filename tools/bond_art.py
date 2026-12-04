@@ -2,10 +2,11 @@
 
     python3 tools/bond_art.py
 
-- 복도 띠: 디렉터가 준 복도 그림(assets/src/ui/bond/hall_src.webp)을 3번 시안처럼 확대해
-  벽·벽등·징두리 판만 남기고, 좌우로 뒤집어 이어 붙여 끝없이 이어지는 띠로 만든다.
-  뒤집는 축은 두 벽등의 한가운데(= 액자 자리)라 이음매가 액자 뒤에 숨는다.
-  → game/art/ui/bond/hall.webp (높이 1080), hall.json (액자 자리 간격 등)
+- 복도 띠: 디렉터가 준 복도 벽 그림(assets/src/ui/bond/hall_src.webp, 2026-12-04 교체본)에서
+  양 끝 기둥의 가운데~가운데를 한 칸으로 잘라 화면 높이에 맞게 키운다. 칸을 옆으로 이으면
+  반쪽 기둥 둘이 붙어 기둥 하나가 되므로, 끝없이 이어지는 복도가 된다.
+  한 칸에는 아치 벽감 둘(액자 자리)과 가운데 벽등 하나가 있다.
+  → game/art/ui/bond/hall.webp (한 칸, 높이 1080), hall.json (액자·벽등·기둥 자리)
 """
 import json
 from pathlib import Path
@@ -18,58 +19,37 @@ SRC = R / 'assets/src/ui/bond'
 OUT = R / 'game/art/ui/bond'
 
 # 원본(1672×941)에서 잰 값
-SCONCE_X = (298, 835, 1370)        # 벽등 가운데
-A_X0, A_X1 = 566, 1638             # 띠 한 조각: 두 벽등 사이 가운데 ~ 다음 가운데 (액자 자리 ~ 액자 자리 둘)
-Y0, Y1 = 165, 715                  # 천장 장식 끝 ~ 징두리 판 아래까지
+PILLAR_X = (25, 1645)              # 양 끝 기둥 가운데 = 한 칸의 양 끝
+NICHE_X = (315, 1355)              # 아치 벽감 가운데 = 액자 자리
+SCONCE_X = 835                     # 벽등 가운데
+WAINSCOT_Y = 640                   # 징두리 판 위 끝
+Y0, Y1 = 75, 906                   # 아치 장식 아래 ~ 바닥 바로 위
 SCREEN_H = 1080
 
 
-# 띠 조각 가장자리에 걸린 천장 장식(뒤집어 이으면 둘이 붙어 보임)은 옆 벽면으로 덮는다: (x0, x1, 가져올 곳까지의 거리)
-PATCH = [(512, 604, -96), (1546, 1636, -96)]
-PATCH_Y = (165, 248)
-
-
-def clean_src(src):
-    a = np.array(src).astype(np.float32)
-    y0, y1 = PATCH_Y
-    for x0, x1, dx in PATCH:
-        block = a[y0:y1, x0 + dx:x1 + dx].copy()
-        w = x1 - x0
-        f = np.minimum(np.arange(w) + 1, np.arange(w)[::-1] + 1) / 8.0      # 좌우 8픽셀 부드럽게
-        f = np.clip(f, 0, 1)[None, :, None]
-        g = np.clip((y1 - np.arange(y0, y1)) / 8.0, 0, 1)[:, None, None]      # 아래 8픽셀 부드럽게
-        m = f * g
-        a[y0:y1, x0:x1] = a[y0:y1, x0:x1] * (1 - m) + block * m
-    return Image.fromarray(a.round().astype(np.uint8))
-
-
 def hall():
-    src = clean_src(Image.open(SRC / 'hall_src.webp').convert('RGB'))
-    a = src.crop((A_X0, Y0, A_X1, Y1))
+    src = Image.open(SRC / 'hall_src.webp').convert('RGB')
+    x0, x1 = PILLAR_X
+    a = src.crop((x0, Y0, x1, Y1))
     z = SCREEN_H / (Y1 - Y0)
     w = round(a.width * z)
-    a = a.resize((w, SCREEN_H), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=2, percent=60, threshold=2))
-    strip = Image.new('RGB', (w * 2, SCREEN_H))
-    strip.paste(a, (0, 0))
-    strip.paste(a.transpose(Image.FLIP_LEFT_RIGHT), (w, 0))
+    tile = a.resize((w, SCREEN_H), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=2, percent=50, threshold=2))
     OUT.mkdir(parents=True, exist_ok=True)
-    strip.save(OUT / 'hall.webp', quality=90, method=6)
-    bay = strip.width / 4   # 띠 하나에 액자 자리 넷 (벽등 간격과 거의 같다)
+    tile.save(OUT / 'hall.webp', quality=90, method=6)
     info = {
-        'size': [strip.width, strip.height],
-        'repeat': strip.width,
-        'slot_gap': round(bay, 1),
-        'slot0_x': 0,
-        'sconce_x': [round((x - A_X0) * z, 1) for x in SCONCE_X[1:]],
-        'wainscot_top_y': round((545 - Y0) * z),
-        'note': '띠는 가로로 repeat 마다 되풀이된다. 액자 가운데 = slot0_x + i * slot_gap. 벽등은 액자 사이 가운데. '
+        'size': [tile.width, tile.height],
+        'repeat': tile.width,
+        'slots_x': [round((x - x0) * z, 1) for x in NICHE_X],
+        'sconce_x': round((SCONCE_X - x0) * z, 1),
+        'pillar_x': 0,
+        'wainscot_top_y': round((WAINSCOT_Y - Y0) * z),
+        'note': '한 칸(기둥 가운데~기둥 가운데)을 가로로 되풀이해 그린다. 칸마다 액자 자리 둘(slots_x), 가운데에 벽등. '
+                'i 번째 귀족의 액자 가운데 x = (i // 2) * repeat + slots_x[i % 2]. '
                 '원본 assets/src/ui/bond/hall_src.webp, 만드는 도구 tools/bond_art.py',
     }
     (OUT / 'hall.json').write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding='utf-8')
-    print('hall', info)
-    return strip, info
-
-
+    print('hall', {k: v for k, v in info.items() if k != 'note'})
+    return tile, info
 
 
 # ---------------------------------------------------------------- 초상화
@@ -147,7 +127,7 @@ def portraits():
 
 # ---------------------------------------------------------------- 액자 부품
 # Codex 원본(assets/src/ui/bond/raw/) → 화면 크기로 줄여 game/art/ui/bond/<이름>.png, 자리 값은 bond.json
-FRAME_H = 630            # 화면에서 액자 높이(픽셀)
+FRAME_H = 570            # 화면에서 액자 높이(픽셀). 아치 벽감 안에 들어가는 크기
 
 
 def _trim(im, pad=2):

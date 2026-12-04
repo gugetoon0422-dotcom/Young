@@ -1,15 +1,15 @@
 {
  "size": [
-  4210,
+  2105,
   1080
  ],
- "repeat": 4210,
- "slot_gap": 1052.5,
- "slot0_x": 0,
- "sconce_x": [
-  528.2,
-  1578.8
+ "repeat": 2105,
+ "slots_x": [
+  376.9,
+  1728.5
  ],
- "wainscot_top_y": 746,
- "note": "띠는 가로로 repeat 마다 되풀이된다. 액자 가운데 = slot0_x + i * slot_gap. 벽등은 액자 사이 가운데. 원본 assets/src/ui/bond/hall_src.webp, 만드는 도구 tools/bond_art.py"
+ "sconce_x": 1052.7,
+ "pillar_x": 0,
+ "wainscot_top_y": 734,
+ "note": "한 칸(기둥 가운데~기둥 가운데)을 가로로 되풀이해 그린다. 칸마다 액자 자리 둘(slots_x), 가운데에 벽등. i 번째 귀족의 액자 가운데 x = (i // 2) * repeat + slots_x[i % 2]. 원본 assets/src/ui/bond/hall_src.webp, 만드는 도구 tools/bond_art.py"
 }

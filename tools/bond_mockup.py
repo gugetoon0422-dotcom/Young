@@ -21,7 +21,7 @@ LV_NAMES = ["낯선 사이", "아는 사이", "믿는 사이", "가까운 사이
 NAMES = {'adel': '아델린', 'karin': '카린', 'elli': '엘리아나', 'bella': '벨라', 'lia': '리아', 'arcia': '아르시아', 'ersia': '에르시아', 'rosetta': '로제타'}
 T = lambda n: ImageFont.truetype(str(R / 'game/fonts/NanumMyeongjoBold.ttf'), n)
 G = lambda n: ImageFont.truetype(str(R / 'game/fonts/NexonLv1Gothic-Bold.otf'), n)
-FRAME_Y = 96
+FRAME_Y = 160
 
 
 def load():
@@ -106,30 +106,32 @@ def roses(d, cx, y, lv, size=13):
         d.polygon(pts, fill=(200, 32, 44) if on else (60, 40, 36), outline=(216, 192, 140))
 
 
-def screen(slots, sel, kit, out_path):
+def slot_x(i, hj):
+    """i 번째 귀족 액자의 가운데 x (복도 좌표)"""
+    return (i // 2) * hj['repeat'] + hj['slots_x'][i % 2]
+
+
+def screen(slots, cam, kit, out_path, walking=False):
+    """복도 좌표 cam 이 화면 가운데에 오게 그린다. 화면 가운데에 가장 가까운 액자가 '고른 액자'"""
     hall, hj, bj, parts = load()
     W, H = 1920, 1080
-    gap = hj['slot_gap']
     n = len(slots)
-    left = sel - (sel % 2)            # 한 화면에 액자 둘: (0,1) (2,3) ...
-    cam = (left + 0.5) * gap          # 화면 가운데 = 두 액자 사이(벽등)
+    sel = min(range(n), key=lambda i: abs(slot_x(i, hj) - cam))
     bg = Image.new('RGB', (W, H))
-    x0 = int(cam - W / 2) % hall.width
-    x = -x0
+    x = -(int(cam - W / 2) % hall.width)
     while x < W:
         bg.paste(hall, (x, 0))
         x += hall.width
     fr = parts['frame']
-    centers = [W / 2 + (left + j - (left + 0.5)) * gap for j in (0, 1)]
-    spots = [(cx, FRAME_Y + fr.height * 0.45, 360, 470, 0.55 if left + j == sel else 0.3) for j, cx in enumerate(centers)]
-    spots.append((W / 2, 330, 160, 160, 0.25))   # 벽등
-    a = np.array(bg).astype(np.float32) * lights(W, H, spots)
+    vis = [i for i in range(n) if abs(slot_x(i, hj) - cam) < W / 2 + fr.width]
+    spots = [(slot_x(i, hj) - cam + W / 2, FRAME_Y + fr.height * 0.45, 330, 430, 0.55 if i == sel else 0.28) for i in vis]
+    for b in range(int((cam - W) // hj['repeat']), int((cam + W) // hj['repeat']) + 1):   # 벽등 빛
+        spots.append((b * hj['repeat'] + hj['sconce_x'] - cam + W / 2, 330, 170, 170, 0.22))
+    a = np.array(bg).astype(np.float32) * lights(W, H, spots, base=0.7)
     img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).convert('RGBA')
     d = ImageDraw.Draw(img)
-    for j, cx in enumerate(centers):
-        i = left + j
-        if i >= n:
-            continue
+    for i in vis:
+        cx = slot_x(i, hj) - cam + W / 2
         key, lv = slots[i]
         on = i == sel
         pic, (fx, fy) = framed(key, lv, parts, bj, 1.0 if on else 0.72)
@@ -140,47 +142,51 @@ def screen(slots, sel, kit, out_path):
         img.alpha_composite(pic, (px, py))
         # 명패: 이름 / 아래에 유대 단계
         pl = parts['plaque']
-        ply = FRAME_Y + fr.height + 12
+        ply = FRAME_Y + fr.height + 26
         plq = pl if on else Image.fromarray((np.array(pl).astype(np.float32) * [0.72, 0.72, 0.72, 1]).astype(np.uint8))
         img.alpha_composite(plq, (int(cx - pl.width / 2), ply))
         nm = NAMES.get(key, key)
         f = T(30)
         tw = d.textlength(nm, font=f)
         d.text((cx - tw / 2, ply + pl.height / 2 - 18), nm, font=f, fill=(58, 38, 16) if on else (44, 30, 14))
+        if not on:
+            continue
         f2 = G(22)
         lab = LV_NAMES[lv]
         tw = d.textlength(lab, font=f2)
         yy = ply + pl.height + 22
         d.text((cx - tw / 2 + 1, yy + 1), lab, font=f2, fill=(0, 0, 0))
-        d.text((cx - tw / 2, yy), lab, font=f2, fill=(244, 228, 190) if on else (190, 176, 150))
+        d.text((cx - tw / 2, yy), lab, font=f2, fill=(244, 228, 190))
         roses(d, cx, yy + 52, lv)
-        if on:   # 고른 액자: 명패 양옆의 작은 금빛 표시
-            for sx in (-1, 1):
-                x = cx + sx * (pl.width / 2 + 22)
-                d.polygon([(x, ply + pl.height / 2 - 9), (x + 9 * sx, ply + pl.height / 2), (x, ply + pl.height / 2 + 9)], fill=(240, 214, 150))
+        for sx in (-1, 1):   # 고른 액자: 명패 양옆의 작은 금빛 표시
+            x = cx + sx * (pl.width / 2 + 22)
+            d.polygon([(x, ply + pl.height / 2 - 9), (x + 9 * sx, ply + pl.height / 2), (x, ply + pl.height / 2 + 9)], fill=(240, 214, 150))
     # 위: 제목판, 교류 기회
     U.OUT = R / 'game/art/ui/kit'
-    tp = U.draw_part(kit, 'title_plate', 420)
-    tx = int(W / 2 - tp.width / 2)
-    img.alpha_composite(tp, (tx, 18))
-    f = T(36)
+    tp = U.draw_part(kit, 'title_plate', 380)
+    img.alpha_composite(tp, (40, 8))
+    f = T(34)
     tw = d.textlength('교류', font=f)
-    d.text((W / 2 - tw / 2 + 2, 18 + tp.height / 2 - 20 + 2), '교류', font=f, fill=(0, 0, 0))
-    d.text((W / 2 - tw / 2, 18 + tp.height / 2 - 20), '교류', font=f, fill=(244, 228, 190))
+    d.text((40 + tp.width / 2 - tw / 2 + 2, 8 + tp.height / 2 - 19 + 2), '교류', font=f, fill=(0, 0, 0))
+    d.text((40 + tp.width / 2 - tw / 2, 8 + tp.height / 2 - 19), '교류', font=f, fill=(244, 228, 190))
     s = '교류 기회  3 / 5'
     f = G(26)
     tw = d.textlength(s, font=f)
     d.text((W - 60 - tw + 2, 58), s, font=f, fill=(0, 0, 0))
     d.text((W - 60 - tw, 56), s, font=f, fill=(255, 214, 220))
-    # 아래: 키 안내
-    shade = Image.new('RGBA', (W, 90), (0, 0, 0, 0))
-    sa = np.zeros((90, W, 4), np.uint8)
-    sa[..., 3] = (np.linspace(0, 170, 90)[:, None]).astype(np.uint8)
-    img.alpha_composite(Image.fromarray(sa), (0, H - 90))
-    hint = '← →  귀족 고르기      Enter  이야기 나누기      Esc  돌아가기'
+    # 아래: 복도 위치(초상화 몇 번째 앞인지)와 키 안내
+    sa = np.zeros((110, W, 4), np.uint8)
+    sa[..., 3] = (np.linspace(0, 190, 110)[:, None]).astype(np.uint8)
+    img.alpha_composite(Image.fromarray(sa), (0, H - 110))
+    for i in range(n):
+        x = W / 2 + (i - (n - 1) / 2) * 30
+        on = i == sel
+        r = 8 if on else 5
+        d.polygon([(x, H - 58 - r), (x + r, H - 58), (x, H - 58 + r), (x - r, H - 58)], fill=(240, 214, 150) if on else (150, 132, 110))
+    hint = '← →  걷기      Enter  이야기 나누기      Esc  돌아가기'
     f = G(22)
     tw = d.textlength(hint, font=f)
-    d.text((W - 60 - tw, H - 44), hint, font=f, fill=(236, 226, 210))
+    d.text((W - 60 - tw, H - 46), hint, font=f, fill=(236, 226, 210))
     img.convert('RGB').save(out_path, quality=88)
 
 
@@ -206,7 +212,9 @@ def states(key, out_path):
 if __name__ == '__main__':
     kit = json.loads((R / 'game/art/ui/kit/kit.json').read_text(encoding='utf-8'))
     slots = [('adel', 5), ('karin', 2), ('elli', 3), ('bella', 1), ('lia', 0), ('arcia', 4), ('ersia', 2), ('rosetta', 1)]
-    screen(slots, 0, kit, R / 'docs/img/bond_mockup.jpg')
-    screen(slots, 3, kit, R / 'docs/img/bond_mockup_2.jpg')
+    hj = json.loads((B / 'hall.json').read_text(encoding='utf-8'))
+    screen(slots, hj['sconce_x'], kit, R / 'docs/img/bond_mockup.jpg')                      # 첫 칸: 벽등 앞에서 두 초상화를 본다
+    screen(slots, slot_x(2, hj), kit, R / 'docs/img/bond_mockup_2.jpg')                     # 세 번째 초상화 앞에 섰을 때
+    screen(slots, hj['repeat'] * 1.0 + 120, kit, R / 'docs/img/bond_mockup_walk.jpg', True)  # 기둥 옆을 지나가는 중
     states('adel', R / 'docs/img/bond_states.jpg')
-    print('docs/img/bond_mockup.jpg, bond_mockup_2.jpg, bond_states.jpg')
+    print('docs/img/bond_mockup.jpg, bond_mockup_2.jpg, bond_mockup_walk.jpg, bond_states.jpg')
