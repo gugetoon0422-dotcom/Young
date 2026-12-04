@@ -1,0 +1,15 @@
+{
+ "size": [
+  4210,
+  1080
+ ],
+ "repeat": 4210,
+ "slot_gap": 1052.5,
+ "slot0_x": 0,
+ "sconce_x": [
+  528.2,
+  1578.8
+ ],
+ "wainscot_top_y": 746,
+ "note": "띠는 가로로 repeat 마다 되풀이된다. 액자 가운데 = slot0_x + i * slot_gap. 벽등은 액자 사이 가운데. 원본 assets/src/ui/bond/hall_src.webp, 만드는 도구 tools/bond_art.py"
+}
