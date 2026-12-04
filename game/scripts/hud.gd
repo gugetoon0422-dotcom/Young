@@ -61,9 +61,11 @@ func _draw() -> void:
 		var total: float = Anims.MOVES[p.cdef["skills"][i]]["cd"] * world.skill_cd_mult()
 		_chip(Rect2(x, 136, 210, 36))
 		draw_rect(Rect2(x, 136, 210.0 * (1.0 - clampf(cd / total, 0.0, 1.0)), 36), Color(pc, 0.5) if cd <= 0.0 else Color(0.4, 0.4, 0.5, 0.5))
-		_text(Vector2(x + 8, 162), "[%s] %s" % [keys[i], p.cdef["skill_names"][i]], 20, Color.WHITE if cd <= 0.0 else Color(0.7, 0.7, 0.75))
+		var sn := "[%s] %s" % [keys[i], p.cdef["skill_names"][i]]
+		var ss := Ui.fit(font, sn, 18, 154.0 if cd > 0.0 else 186.0)
+		_text(Vector2(x + 12, 154.0 + ss * 0.36), sn, ss, Color.WHITE if cd <= 0.0 else Color(0.7, 0.7, 0.75))
 		if cd > 0.0:
-			_text(Vector2(x, 162), "%d" % ceili(cd), 20, Color("ffd766"), HORIZONTAL_ALIGNMENT_RIGHT, 202.0)
+			_text(Vector2(x, 160), "%d" % ceili(cd), 18, Color("ffd766"), HORIZONTAL_ALIGNMENT_RIGHT, 198.0)
 	# 대기 인원 (숫자 키로 지명 교대)
 	var y := 186.0
 	for i in range(world.party.size()):
@@ -147,7 +149,8 @@ func _draw() -> void:
 			if not Ui.frame(self, "panel_frame", Rect2(520, 556, 880, 320)):
 				draw_rect(Rect2(560, 580, 800, 270), Ui.GOLD, false, 3.0)
 			_text(Vector2(560, 634), "보상" + ("  (첫 방어 1.5배)" if rw["first"] else ""), 30, Color("ffe9a8"), HORIZONTAL_ALIGNMENT_CENTER, 800.0)
-			_text(Vector2(560, 686), "귀족 전원  경험치 +%d · 유대 +%d      금화 +%d      교류 기회 +1" % [rw["exp"], rw.get("bond", 0), rw["gold"]], 26, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 800.0)
+			var rl := "귀족 전원  경험치 +%d · 유대 +%d      금화 +%d      교류 기회 +1" % [rw["exp"], rw.get("bond", 0), rw["gold"]]
+			_text(Vector2(560, 686), rl, Ui.fit(font, rl, 24, 660.0), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 800.0)
 			if rw.get("join", []).size() > 0:
 				_text(Vector2(0, 560), "새 동료 합류:  " + "  ·  ".join(rw["join"]), 40, Color("9be37a"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 			if rw.get("item", "") != "":
