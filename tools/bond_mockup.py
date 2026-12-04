@@ -22,6 +22,8 @@ NAMES = {'adel': '아델린', 'karin': '카린', 'elli': '엘리아나', 'bella'
 T = lambda n: ImageFont.truetype(str(R / 'game/fonts/NanumMyeongjoBold.ttf'), n)
 G = lambda n: ImageFont.truetype(str(R / 'game/fonts/NexonLv1Gothic-Bold.otf'), n)
 FRAME_Y = 160
+LORD_FOOT = 1074           # 영주 발바닥 y
+STOP_OFF = 260            # 초상화 앞에 멈출 때 영주는 초상화 가운데에서 이만큼 왼쪽에 선다
 
 
 def load():
@@ -111,12 +113,13 @@ def slot_x(i, hj):
     return (i // 2) * hj['repeat'] + hj['slots_x'][i % 2]
 
 
-def screen(slots, cam, kit, out_path, walking=False):
-    """복도 좌표 cam 이 화면 가운데에 오게 그린다. 화면 가운데에 가장 가까운 액자가 '고른 액자'"""
+def screen(slots, cam, kit, out_path, walking=False, lord=None):
+    """복도 좌표 cam 이 화면 가운데에 오게 그린다. 영주(lord=(모습, 복도 x, 왼쪽을 보나))에게 가장 가까운 액자가 '고른 액자'"""
     hall, hj, bj, parts = load()
     W, H = 1920, 1080
     n = len(slots)
-    sel = min(range(n), key=lambda i: abs(slot_x(i, hj) - cam))
+    me = cam if lord is None else lord[1] + (STOP_OFF if lord[0] == 'back' else 0)
+    sel = min(range(n), key=lambda i: abs(slot_x(i, hj) - me))
     bg = Image.new('RGB', (W, H))
     x = -(int(cam - W / 2) % hall.width)
     while x < W:
@@ -161,6 +164,20 @@ def screen(slots, cam, kit, out_path, walking=False):
         for sx in (-1, 1):   # 고른 액자: 명패 양옆의 작은 금빛 표시
             x = cx + sx * (pl.width / 2 + 22)
             d.polygon([(x, ply + pl.height / 2 - 9), (x + 9 * sx, ply + pl.height / 2), (x, ply + pl.height / 2 + 9)], fill=(240, 214, 150))
+    if lord is not None:   # 영주: 발바닥이 화면 아래 끝 근처. 발밑에 옅은 그림자
+        view, lx, face_left = lord
+        sp = Image.open(B / f'lord_{view}.png').convert('RGBA')
+        if view == 'side' and not face_left:   # 옆모습 그림은 왼쪽을 본다. 오른쪽으로 걸을 때 뒤집는다
+            sp = sp.transpose(Image.FLIP_LEFT_RIGHT)
+        sx = int(lx - cam + W / 2 - sp.width / 2)
+        sy = LORD_FOOT - sp.height
+        sh = Image.new('L', (sp.width + 120, 40), 0)
+        ImageDraw.Draw(sh).ellipse((0, 0, sp.width + 119, 39), fill=150)
+        sh = sh.filter(ImageFilter.GaussianBlur(9))
+        shadow = Image.new('RGBA', sh.size, (0, 0, 0, 0))
+        shadow.putalpha(sh)
+        img.alpha_composite(shadow, (sx - 60, LORD_FOOT - 22))
+        img.alpha_composite(sp, (sx, sy))
     # 위: 제목판, 교류 기회
     U.OUT = R / 'game/art/ui/kit'
     tp = U.draw_part(kit, 'title_plate', 380)
@@ -213,8 +230,14 @@ if __name__ == '__main__':
     kit = json.loads((R / 'game/art/ui/kit/kit.json').read_text(encoding='utf-8'))
     slots = [('adel', 5), ('karin', 2), ('elli', 3), ('bella', 1), ('lia', 0), ('arcia', 4), ('ersia', 2), ('rosetta', 1)]
     hj = json.loads((B / 'hall.json').read_text(encoding='utf-8'))
-    screen(slots, hj['sconce_x'], kit, R / 'docs/img/bond_mockup.jpg')                      # 첫 칸: 벽등 앞에서 두 초상화를 본다
-    screen(slots, slot_x(2, hj), kit, R / 'docs/img/bond_mockup_2.jpg')                     # 세 번째 초상화 앞에 섰을 때
-    screen(slots, hj['repeat'] * 1.0 + 120, kit, R / 'docs/img/bond_mockup_walk.jpg', True)  # 기둥 옆을 지나가는 중
+    # 첫 칸: 벽등 아래를 지나 걸어가는 중 (옆모습, 오른쪽으로)
+    x = hj['sconce_x'] - 60
+    screen(slots, x, kit, R / 'docs/img/bond_mockup.jpg', True, ('side', x, False))
+    # 세 번째 초상화 앞에 멈춤 (뒷모습, 초상화 왼쪽에 서서 바라봄). 카메라는 영주와 초상화 사이
+    x = slot_x(2, hj) - STOP_OFF
+    screen(slots, x + STOP_OFF / 2, kit, R / 'docs/img/bond_mockup_2.jpg', False, ('back', x, False))
+    # 기둥 옆을 왼쪽으로 걸어가는 중
+    x = hj['repeat'] * 1.0 + 120
+    screen(slots, x, kit, R / 'docs/img/bond_mockup_walk.jpg', True, ('side', x, True))
     states('adel', R / 'docs/img/bond_states.jpg')
     print('docs/img/bond_mockup.jpg, bond_mockup_2.jpg, bond_mockup_walk.jpg, bond_states.jpg')

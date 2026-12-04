@@ -181,7 +181,38 @@ def parts():
     return info
 
 
+# ---------------------------------------------------------------- 영주
+# 디렉터가 준 영주 그림(assets/src/lord/): 앞모습 1장 + 3/4·옆·뒤 돌려 본 그림.
+# 돌려 본 그림에서 배경을 딴 것(assets/src/lord/cut/, tools/illust_cutout.py)을 복도 크기로 줄인다.
+# → game/art/ui/bond/lord_<side|back|q34>.png (발바닥이 그림 아래 끝)
+LORD_H = 640              # 화면에서 영주 키(머리 꼭대기~발바닥)
+
+
+def _no_floor_shadow(im):
+    """발밑의 옅은 회색 그림자를 지운다(부츠는 검어서 남는다)"""
+    a = np.array(im).astype(np.float32)
+    ys = np.where(a[..., 3] > 200)[0]
+    foot = ys.max()
+    band = a[foot - 40:]
+    lum = band[..., :3].mean(-1)
+    band[(lum > 70) & (band[..., 3] < 235), 3] = 0
+    a[foot - 40:] = band
+    return Image.fromarray(a.round().astype(np.uint8))
+
+
+def lord():
+    out = {}
+    for view in ('side', 'back', 'q34'):
+        im = _trim(_no_floor_shadow(Image.open(SRC.parent.parent / 'lord/cut' / f'{view}.png').convert('RGBA')), pad=0)
+        im = _scale(im, LORD_H / im.height)
+        im.save(OUT / f'lord_{view}.png', optimize=True)
+        out[view] = list(im.size)
+    print('lord', out)
+    return out
+
+
 if __name__ == '__main__':
     hall()
     portraits()
     parts()
+    lord()
