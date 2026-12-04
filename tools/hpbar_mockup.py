@@ -1,7 +1,8 @@
 """체력바 시안: 칸으로 나눈 게이지 + 맞으면 잔상이 한 박자 늦게 따라 내려옴 (움직이는 그림)
 
     python3 tools/hpbar_mockup.py
-→ docs/img/hp_bar_demo.webp (움직임), docs/img/hp_bar_steps.jpg (단계별 정지 그림)
+→ docs/img/hp_bar_demo.webp (움직임), docs/img/hp_bar_steps.jpg (단계별 정지 그림),
+  docs/img/hp_bar_kinds.webp (체력·성문·보스 게이지의 흐르는 무늬)
 게이지 틀은 game/art/ui/kit/gauge_frame.png (UI 2차). 동작 규칙은 docs/UI_V2.md "체력바".
 """
 import json
@@ -23,11 +24,18 @@ TRAIL_DELAY = 0.40     # 맞고 나서 잔상이 움직이기 시작할 때까�
 TRAIL_TIME = 0.45      # 잔상이 새 체력까지 내려오는 시간(초), 처음 빠르고 끝에 느리게
 HEAL_TIME = 0.35       # 회복할 때 체력이 차오르는 시간(초)
 FLASH = 0.12           # 맞은 순간 줄어든 부분이 하얗게 번쩍이는 시간(초)
-FLOW_SPEED = 70        # 무늬가 흐르는 빠르기(px/초, 차오른 끝 쪽으로)
+FLOW_SPEED = 64        # 무늬가 흐르는 빠르기(px/초, 차오른 끝 쪽으로). 안쪽 높이 18px 이면 512px 한 바퀴 = 8초
 
 HP_TOP, HP_BOT = (236, 84, 102), (150, 18, 34)       # 체력(진홍→장미)
 TRAIL = (246, 226, 166)                               # 잔상(밝은 금빛 상아)
 EMPTY = (20, 10, 14)
+
+# 게이지 종류별: 흐르는 무늬, (무늬가 없을 때의) 위·아래 색, 잔상 색, 칸 수
+KINDS = {
+    'hp':   dict(flow='flow_crimson', top=HP_TOP, bot=HP_BOT, trail=TRAIL, seg=10),
+    'gate': dict(flow='flow_gold', top=(246, 226, 166), bot=(190, 150, 80), trail=(230, 150, 60), seg=10),
+    'boss': dict(flow='flow_rift', top=(176, 96, 230), bot=(80, 30, 130), trail=(244, 234, 214), seg=20),
+}
 
 
 def nine_x(name, w):
@@ -92,15 +100,21 @@ _TEX = {}
 
 
 def flow_tex(name, ih):
-    """흐르는 무늬(가로로 이어지는 띠)를 게이지 안쪽 높이에 맞춘 배열"""
+    """흐르는 무늬(가로로 이어지는 띠)를 게이지 안쪽 높이에 맞춰 비율 그대로 줄인 배열"""
     key = (name, ih)
     if key not in _TEX:
         p = K / f'{name}.png'
-        _TEX[key] = np.array(Image.open(p).convert('RGB').resize((1024, ih), Image.LANCZOS)).astype(np.float32) if p.exists() else None
+        if p.exists():
+            im = Image.open(p).convert('RGB')
+            _TEX[key] = np.array(im.resize((round(im.width * ih / im.height), ih), Image.LANCZOS)).astype(np.float32)
+        else:
+            _TEX[key] = None
     return _TEX[key]
 
 
-def draw_bar(w, bar, label=None, t=0.0, flow='flow_crimson', speed=FLOW_SPEED):
+def draw_bar(w, bar, label=None, t=0.0, kind='hp', speed=FLOW_SPEED):
+    kd = KINDS[kind]
+    flow, SEGMENTS, trail_col = kd['flow'], kd['seg'], kd['trail']
     fr = nine_x('gauge_frame', w)
     i0, i1 = KIT['gauge_frame']['inner']
     ml = KIT['gauge_frame']['margin'][0]
@@ -112,7 +126,7 @@ def draw_bar(w, bar, label=None, t=0.0, flow='flow_crimson', speed=FLOW_SPEED):
     a[..., 3] = 190
     seg_w = (iw - GAP * (SEGMENTS - 1)) / SEGMENTS
     tt = np.linspace(0, 1, ih)[:, None]
-    hp_col = (np.array(HP_TOP) * (1 - tt) + np.array(HP_BOT) * tt)
+    hp_col = (np.array(kd['top']) * (1 - tt) + np.array(kd['bot']) * tt)
     tex = flow_tex(flow, ih) if flow else None
     shade = (1.15 - 0.35 * tt)            # 위는 밝게 아래는 어둡게(유리관 느낌)
     head_x = None
@@ -130,7 +144,7 @@ def draw_bar(w, bar, label=None, t=0.0, flow='flow_crimson', speed=FLOW_SPEED):
                 a[:, x, 3] = 255
                 head_x = x
             elif k < bar.trail:
-                a[:, x, :3] = TRAIL
+                a[:, x, :3] = trail_col
                 a[:, x, 3] = 255
             if bar.flash > 0 and bar.shown <= k < bar.flash_from:   # 막 잃은 부분이 하얗게 번쩍
                 a[:, x, :3] = 255
@@ -148,17 +162,46 @@ def draw_bar(w, bar, label=None, t=0.0, flow='flow_crimson', speed=FLOW_SPEED):
     return img
 
 
-def scene(bar, w=520, caption='', t=0.0):
-    W, H = 760, 170
+def backdrop(W, H):
     bg = np.zeros((H, W, 3), np.float32)
     bg[:] = np.linspace(np.array([58, 56, 92]), np.array([120, 92, 128]), W)[None, :, :]
-    img = Image.fromarray(bg.astype(np.uint8)).convert('RGBA')
+    return Image.fromarray(bg.astype(np.uint8)).convert('RGBA')
+
+
+def scene(bar, w=520, caption='', t=0.0):
+    img = backdrop(760, 170)
     d = ImageDraw.Draw(img)
     d.text((40, 36), '아델린', font=DNF(30), fill=(244, 234, 214), stroke_width=3, stroke_fill=(30, 6, 10))
     img.alpha_composite(draw_bar(w, bar, t=t), (34, 70))
     if caption:
         d.text((40, 140), caption, font=GOTB(19), fill=(246, 226, 166), stroke_width=2, stroke_fill=(20, 6, 8))
     return img
+
+
+def kinds_clip():
+    """체력·성문·보스 게이지가 나란히 흐르는 짧은 그림 (무늬 한 바퀴 = 이음매 없이 반복)"""
+    rows = [('hp', '아델린 · 체력', 560, 0.72), ('gate', '성문', 560, 0.86), ('boss', '균열의 군주 · 보스', 800, 0.58)]
+    bars = []
+    for kind, name, w, v in rows:
+        b = Bar()
+        b.hp = b.shown = b.trail = v
+        bars.append(b)
+    fps = 15
+    ih = KIT['gauge_frame']['inner'][1] - KIT['gauge_frame']['inner'][0] + 2
+    tile = flow_tex(KINDS['hp']['flow'], ih).shape[1]
+    n = round(tile / FLOW_SPEED * fps)                 # 무늬가 딱 한 바퀴 도는 길이
+    frames = []
+    for f in range(n):
+        t = f / fps
+        img = backdrop(900, 330)
+        d = ImageDraw.Draw(img)
+        for i, ((kind, name, w, v), b) in enumerate(zip(rows, bars)):
+            y = 16 + i * 104
+            d.text((40, y), name, font=DNF(24), fill=(244, 234, 214), stroke_width=3, stroke_fill=(30, 6, 10))
+            img.alpha_composite(draw_bar(w, b, t=t, kind=kind), (34, y + 32))
+        frames.append(img.convert('RGB'))
+    frames[0].save(R / 'docs/img/hp_bar_kinds.webp', save_all=True, append_images=frames[1:], duration=int(1000 / fps), loop=0, quality=80, method=4)
+    print('kinds frames', len(frames))
 
 
 def main():
@@ -195,6 +238,7 @@ def main():
         d.text((x + 560, y + 40), f'{i + 1}. {lab}', font=GOTB(20), fill=(255, 255, 255), stroke_width=2, stroke_fill=(0, 0, 0))
     out.save(R / 'docs/img/hp_bar_steps.jpg', quality=88)
     print('frames', len(frames))
+    kinds_clip()
 
 
 if __name__ == '__main__':

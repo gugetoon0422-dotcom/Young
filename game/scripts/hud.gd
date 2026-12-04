@@ -20,15 +20,30 @@ const GAUGE_EMPTY := Color(0.078, 0.039, 0.055, 0.75)
 
 var gauges := {}   # 게이지 이름 → 지금 보이는 값·잔상 상태
 var dt := 0.0
+var flow_t := 0.0  # 게이지 무늬가 흐른 시간(일시 정지 중엔 멈춘다)
+var flows := {}
+
+
+func _ready() -> void:
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
+
+func _flow(name: String) -> Texture2D:
+	if not flows.has(name):
+		var path := "res://art/ui/kit/%s.png" % name
+		flows[name] = load(path) if ResourceLoader.exists(path) else null
+	return flows[name]
 
 
 func _process(delta: float) -> void:
 	dt = 0.0 if world != null and world.paused else delta
+	flow_t += dt
 	queue_redraw()
 
 
 ## 칸으로 나눈 게이지. id 마다 잔상 상태를 따로 기억한다. k 는 0~1
-func _gauge(id: String, rect: Rect2, k: float, top: Color, bot: Color, trail_col: Color, segs := 10, framed := true) -> void:
+func _gauge(id: String, rect: Rect2, k: float, top: Color, bot: Color, trail_col: Color, segs := 10, framed := true, flow := "") -> void:
 	k = clampf(k, 0.0, 1.0)
 	if not gauges.has(id):
 		gauges[id] = {"real": k, "show": k, "trail": k, "from": k, "wait": 0.0, "drop": -1.0, "flash": 0.0, "flash_to": k}
@@ -71,6 +86,9 @@ func _gauge(id: String, rect: Rect2, k: float, top: Color, bot: Color, trail_col
 			Ui.diamond(self, Vector2(cx, rect.position.y + rect.size.y * 0.5), 6.0, Ui.GOLD_HI)
 	var gap := 3.0 if rect.size.y >= 8.0 else 2.0
 	var sw := (rect.size.x - gap * (segs - 1)) / segs
+	var ftex := _flow(flow) if flow != "" else null   # 채움 안에서 흐르는 무늬(없으면 단색)
+	var tw := 2048.0 * rect.size.y / 72.0
+	var head_x := -1.0
 	for i in range(segs):
 		var x := rect.position.x + i * (sw + gap)
 		var a := float(i) / segs          # 이 칸이 맡은 구간
@@ -86,8 +104,19 @@ func _gauge(id: String, rect: Rect2, k: float, top: Color, bot: Color, trail_col
 		var f := clampf((g["show"] - a) / (b - a), 0.0, 1.0)
 		if f > 0.0:
 			var r := Rect2(x, rect.position.y, sw * f, rect.size.y)
-			draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([top, top, bot, bot]))
+			var pts := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+			if ftex != null:  # 무늬는 게이지 전체에서 이어지며 오른쪽으로 초당 64px 흐른다
+				var u0 := (r.position.x - rect.position.x - flow_t * 64.0) / tw
+				var u1 := (r.end.x - rect.position.x - flow_t * 64.0) / tw
+				draw_polygon(pts, PackedColorArray([Color.WHITE, Color.WHITE, Color(0.72, 0.72, 0.72), Color(0.72, 0.72, 0.72)]), PackedVector2Array([Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, 1), Vector2(u0, 1)]), ftex)
+			else:
+				draw_polygon(pts, PackedColorArray([top, top, bot, bot]))
 			draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * 0.25)), Color(1, 1, 1, 0.22))
+			head_x = r.end.x
+	var head := _flow("bar_head")
+	if head != null and head_x >= 0.0 and rect.size.y >= 16.0 and g["show"] > 0.0:  # 차오른 끝의 빛(큰 게이지만)
+		var hs := rect.size.y * 3.0
+		draw_texture_rect(head, Rect2(head_x - hs * 0.5, rect.position.y + rect.size.y * 0.5 - hs * 0.5, hs, hs), false, Color(1, 1, 1, 0.75 + 0.2 * sin(5.0 * flow_t)))
 
 
 ## 전투 UI 의 글자. 큰 글자는 명조, 작은 글자는 고딕. 도트 화면 위라 얇은 어두운 테두리로 읽히게 한다
@@ -128,7 +157,7 @@ func _draw() -> void:
 	var pc := Color(p.cdef["main"])
 	# 좌상단: 조종 중인 귀족
 	_text(Vector2(40, 62), p.cdef["name"], 34, Color.WHITE)
-	_gauge("hp_" + p.key, Rect2(40, 78, 420, 22), p.hp / p.max_hp, HP_TOP, HP_BOT, HP_TRAIL)
+	_gauge("hp_" + p.key, Rect2(40, 78, 420, 22), p.hp / p.max_hp, HP_TOP, HP_BOT, HP_TRAIL, 10, true, "flow_crimson")
 	# 오의 게이지와 스킬
 	var full := p.ult >= 100.0
 	_bar(Rect2(40, 112, 300, 12), p.ult / 100.0, Color("ffb400"), Color.WHITE if full and int(world.t * 6.0) % 2 == 0 else Color("ffe45c"))
@@ -159,7 +188,7 @@ func _draw() -> void:
 		_text(Vector2(58, y + 22), "[%d] %s" % [i + 1, m.cdef["name"]], 22, Color.WHITE if not out else Color(0.6, 0.6, 0.65))
 		var note := "회복 중 %d초" % ceili(m.bench_t) if m.bench_t > 0.0 else ("마무리 일격" if busy else "대기")
 		_text(Vector2(40, y + 22), note, 18, Color("ff8a8a") if out else Color(0.8, 0.78, 0.95), HORIZONTAL_ALIGNMENT_RIGHT, 318.0)
-		_gauge("hp_" + m.key, Rect2(58, y + 30, 300, 8), m.hp / m.max_hp, HP_TOP, HP_BOT, HP_TRAIL, 10, false)
+		_gauge("hp_" + m.key, Rect2(58, y + 30, 300, 8), m.hp / m.max_hp, HP_TOP, HP_BOT, HP_TRAIL, 10, false, "flow_crimson")
 		draw_rect(Rect2(58, y + 40, 300.0 * clampf(m.ult / 100.0, 0.0, 1.0), 3), Color("ffb400"))
 		y += 54.0
 	# 교대 대기
@@ -179,7 +208,7 @@ func _draw() -> void:
 		_text(Vector2(58, y + 22), "오토  " + a.cdef["name"], 22, Color.WHITE)
 		if not a.alive():
 			_text(Vector2(40, y + 22), "쓰러짐", 18, Color("ff8a8a"), HORIZONTAL_ALIGNMENT_RIGHT, 318.0)
-		_gauge("hp_auto", Rect2(58, y + 30, 300, 8), a.hp / a.max_hp, HP_TOP, HP_BOT, HP_TRAIL, 10, false)
+		_gauge("hp_auto", Rect2(58, y + 30, 300, 8), a.hp / a.max_hp, HP_TOP, HP_BOT, HP_TRAIL, 10, false, "flow_crimson")
 		y += 54.0
 	if world.roster["buff"] != "":  # 버프 자리가 비어 있으면 그리지 않는다
 		var b: Dictionary = Chars.LIST[world.roster["buff"]]
@@ -190,11 +219,11 @@ func _draw() -> void:
 	# 상단 중앙: 스테이지와 성문
 	_text(Vector2(0, 58), "%s  %s   —   제 %d 파 / %d" % [world.stage_id, world.stage["name"], mini(world.wave_i + 1, world.wave_count), world.wave_count], 30, Color("ffe9a8"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	var gk: float = world.gate_hp / world.gate_max
-	_gauge("gate", Rect2(660, 78, 600, 22), gk, Color("ff6a4a") if gk < 0.3 else Color("f2d27a"), Color("a81e1e") if gk < 0.3 else Color("a8782a"), Color("e6963c"))
+	_gauge("gate", Rect2(660, 78, 600, 22), gk, Color("ff6a4a") if gk < 0.3 else Color("f2d27a"), Color("a81e1e") if gk < 0.3 else Color("a8782a"), Color("e6963c"), 10, true, "flow_crimson" if gk < 0.3 else "flow_gold")
 	_text(Vector2(0, 97), "성문", 20, Ui.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 640.0)
 	var bs: Enemy = world.boss()
 	if bs != null:  # 보스의 체력
-		_gauge("boss", Rect2(564, 130, 792, 22), bs.hp / bs.max_hp, Color("c98cf0"), Ui.RIFT.darkened(0.25), Color("f4efe2"), 20)
+		_gauge("boss", Rect2(564, 130, 792, 22), bs.hp / bs.max_hp, Color("c98cf0"), Ui.RIFT.darkened(0.25), Color("f4efe2"), 20, true, "flow_rift")
 		_text(Vector2(560, 150), bs.def["name"], 22, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 800.0)
 	# 우상단: 남은 적, 콤보, 연계 버프
 	_text(Vector2(0, 62), "남은 적  %d" % world.remaining(), 30, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 1880.0)
