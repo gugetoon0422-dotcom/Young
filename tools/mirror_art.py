@@ -1,11 +1,12 @@
 """교류 화면 「거울과 액자의 방」 그림 다듬기 (docs/MIRROR_ROOM.md)
 
-Codex 원본 assets/src/ui/mirror/ (room, mirror_frame, mirror_glass, lord_seated, tray, slot_empty, keepsakes_a/b)
-→ game/art/ui/mirror/ 화면 크기(1920×1080 기준) 그림과 자리 값 mirror.json
+Codex 원본 assets/src/ui/mirror/ → game/art/ui/mirror/ 화면 크기(1920×1080) 그림과 자리 값 mirror.json
 
     python3 tools/mirror_art.py
 
-층(뒤 → 앞): room → mirror_glass(거울 면) → [초상화가 떠오르는 연출] → mirror_frame → lord → tray → slot_empty / items/<키>.png
+구도는 디렉터가 고른 참고 그림(세로 1199×1458)을 화면 높이에 맞춰 가운데에 둔 것과 같게 잡았다
+(배율 1080/1458, 왼쪽 여백 516). 남는 양옆은 액자가 걸린 벽.
+층(뒤 → 앞): room → mirror_glass → [거울 속 초상화] → mirror_frame → lord → side_table → roses_left/right(흐림) → drawer(열릴 때) → 물건 → 창
 """
 import json
 from pathlib import Path
@@ -19,17 +20,28 @@ SRC = R / 'assets/src/ui/mirror'
 OUT = R / 'game/art/ui/mirror'
 W, H = 1920, 1080
 
-ROOM_CROP_Y = 150          # 방 그림(1920×1280 으로 키운 것)에서 위를 이만큼 잘라 1080 을 남긴다
-MIRROR_TOP, MIRROR_H = 34, 880      # 거울 틀: 위 y, 높이 (가운데 x = 960)
-LORD_H, LORD_CX, LORD_BOTTOM = 610, 500, 950    # 앉은 영주(의자 포함): 높이, 가운데 x, 아래 y (발끝이 쟁반 뒤로 조금 들어감)
-TRAY_W, TRAY_BOTTOM = 1880, 1178    # 쟁반: 폭, 아래 y (앞면이 화면 아래로 나가서 가장 가까이 있는 느낌)
-ITEM = 256                 # 물건 그림 한 장(정사각, 투명). 화면에서는 쟁반 윗면 높이에 맞춰 줄여 쓴다
+ROOM_CROP_Y = 150                    # 방 그림(1920×1280 으로 키운 것)에서 위를 이만큼 잘라 1080 을 남긴다
+MIRROR_X, MIRROR_Y, MIRROR_H = 672, 31, 936     # 거울 틀 (참고 그림의 거울 자리)
+LORD_HEAD_TOP, LORD_HEAD_CX, LORD_HEAD_W = 683, 957, 95   # 앉은 영주 뒷모습: 머리 꼭대기 y, 머리 가운데 x, 머리 폭
+ROSES = {   # 앞쪽 장미(흐리게): 화면에서의 폭, 그림 아래 왼쪽/오른쪽 끝을 붙일 자리
+    'roses_left': dict(w=560, anchor=('left', 470, 1096)),
+    'roses_right': dict(w=600, anchor=('right', 1440, 1096)),
+}
+ROSE_BLUR = 5
+TABLE_H, TABLE_CX, TABLE_BOTTOM = 330, 700, 1110  # 곁탁자(누르면 서랍): 높이, 가운데 x, 아래 y
+DRAWER_H = 1080                      # 서랍: 화면 높이에 맞춤. 열리면 오른쪽 끝이 DRAWER_OPEN_RIGHT 에 온다
+DRAWER_OPEN_RIGHT = 640
+DRAWER_GRID = (3, 6)                 # 칸: 가로 3 × 세로 6
+ITEM = 256                           # 물건 그림 한 장(정사각, 투명)
 
 # 물건 묶음의 칸 순서 (왼쪽 위부터 줄 순서) — docs/story/characters.md "교류 화면" 표
 KEEPSAKES = {
     'keepsakes_a': ['adel', 'bruno', 'karin', 'lia', 'rosetta', 'ersia', 'elli', 'bella', 'arcia'],
     'keepsakes_b': ['luna', 'selena', 'cassian', 'irene', 'neiris', 'maribel', 'tia', 'hilda'],
 }
+# 서랍 칸 순서 = 합류 순서 (docs/story/characters.md 합류 표)
+ORDER = ['adel', 'bruno', 'karin', 'lia', 'rosetta', 'cassian', 'ersia', 'selena', 'bella', 'luna', 'maribel', 'tia',
+         'elli', 'irene', 'neiris', 'hilda', 'arcia']
 
 
 def trim(a, th=10, pad=0):
@@ -52,9 +64,36 @@ def scale_to(a, w=None, h=None):
     return np.array(im.resize((w, h), Image.LANCZOS)), w, h
 
 
+def save(a, name):
+    Image.fromarray(a).save(OUT / name, optimize=True)
+
+
+def grid_cells(d, cols, rows):
+    """서랍 그림에서 칸(붉은 벨벳)을 찾아 칸마다 [x, y, w, h]. 금빛 칸막이가 끊는 곳으로 나눈다"""
+    c = d[..., :3].astype(np.int32)
+    vel = (c[..., 0] > 40) & (c[..., 0] > c[..., 1] * 2.2) & (d[..., 3] > 200)
+    def runs(prof, n):
+        on = prof > 0.45
+        segs, start = [], None
+        for i, v in enumerate(on):
+            if v and start is None:
+                start = i
+            if not v and start is not None:
+                segs.append((start, i)); start = None
+        if start is not None:
+            segs.append((start, len(on)))
+        segs = sorted(segs, key=lambda s: s[1] - s[0], reverse=True)[:n]
+        return sorted(segs)
+    xs = runs(vel.mean(axis=0), cols)
+    ys = runs(vel.mean(axis=1), rows)
+    return [[int(x0), int(y0), int(x1 - x0), int(y1 - y0)] for (y0, y1) in ys for (x0, x1) in xs]
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    info = {'_note': '교류 화면 「거울과 액자의 방」. 좌표는 1920×1080 화면 기준. 층 순서와 연출은 docs/MIRROR_ROOM.md'}
+    for old in ('tray.png', 'tray.png.import', 'slot_empty.png', 'slot_empty.png.import'):   # 쟁반 안은 버림(서랍으로 바뀜)
+        (OUT / old).unlink(missing_ok=True)
+    info = {'_note': '교류 화면 「거울과 액자의 방」. 좌표는 1920×1080 화면 기준. 층 순서와 움직임은 docs/MIRROR_ROOM.md'}
 
     # 방 (배경)
     room = Image.open(SRC / 'room.png').convert('RGB').resize((W, round(1024 * W / 1536)), Image.LANCZOS)
@@ -63,48 +102,67 @@ def main():
     # 거울 틀 + 거울 면
     fr = trim(rgba('mirror_frame'))
     fr, fw, fh = scale_to(fr, h=MIRROR_H)
-    fx, fy = W // 2 - fw // 2, MIRROR_TOP
-    Image.fromarray(fr).save(OUT / 'mirror_frame.png', optimize=True)
-    open_ = fr[..., 3] < 128
-    lab, _ = ndi.label(open_)
-    glass = lab == lab[fh // 2, fw // 2]                      # 가운데에서 이어진 빈 곳 = 거울 면
-    glass = ndi.binary_dilation(glass, iterations=5)           # 틀 밑으로 조금 들어가게
+    fx, fy = MIRROR_X, MIRROR_Y
+    save(fr, 'mirror_frame.png')
+    lab, _ = ndi.label(fr[..., 3] < 128)
+    glass = ndi.binary_dilation(lab == lab[fh // 2, fw // 2], iterations=5)   # 가운데에서 이어진 빈 곳 = 거울 면
     gy, gx = np.where(glass)
     gbox = [int(gx.min()), int(gy.min()), int(gx.max() - gx.min() + 1), int(gy.max() - gy.min() + 1)]
     tex = np.array(Image.open(SRC / 'mirror_glass.png').convert('RGB').resize((fw, fh), Image.LANCZOS))
     m = np.array(Image.fromarray((glass * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2)))
-    Image.fromarray(np.dstack([tex, m])).save(OUT / 'mirror_glass.png', optimize=True)
-    Image.fromarray(m).save(OUT / 'mirror_mask.png', optimize=True)   # 초상화를 거울 면 모양으로 자를 때
+    save(np.dstack([tex, m]), 'mirror_glass.png')
+    Image.fromarray(m).save(OUT / 'mirror_mask.png', optimize=True)
     info['mirror'] = {'frame': [fx, fy, fw, fh], 'glass': [fx + gbox[0], fy + gbox[1], gbox[2], gbox[3]],
-                      'files': '거울 면 mirror_glass.png 와 틀 mirror_frame.png 는 같은 자리(frame)에 그린다. mirror_mask.png = 거울 면 모양(흰색)'}
+                      'files': 'mirror_glass.png 와 mirror_frame.png 는 같은 자리(frame)에. mirror_mask.png = 거울 면 모양(흰색)'}
 
-    # 앉은 영주
-    lord = trim(rgba('lord_seated'))
-    lord, lw, lh = scale_to(lord, h=LORD_H)
-    Image.fromarray(lord).save(OUT / 'lord.png', optimize=True)
-    info['lord'] = [LORD_CX - lw // 2, LORD_BOTTOM - lh, lw, lh]
+    # 앉은 영주 뒷모습 (의자 등받이가 오른쪽에 오게 좌우를 뒤집는다)
+    lord = trim(rgba('lord_back')[:, ::-1].copy())
+    top = np.where(lord[..., 3] > 40)[0].min()
+    hair = lord[top:top + int(lord.shape[0] * 0.09)]
+    cols = np.where((hair[..., 3] > 40).any(axis=0))[0]
+    head_w, head_cx = cols.max() - cols.min() + 1, (cols.min() + cols.max()) / 2
+    s = LORD_HEAD_W / head_w
+    lord, lw, lh = scale_to(lord, w=round(lord.shape[1] * s))
+    lx, ly = round(LORD_HEAD_CX - head_cx * s), round(LORD_HEAD_TOP - top * s)
+    save(lord, 'lord.png')
+    info['lord'] = [lx, ly, lw, lh]
 
-    # 쟁반(가장 앞)
-    tray = trim(rgba('tray'))
-    tray, tw, th = scale_to(tray, w=TRAY_W)
-    Image.fromarray(tray).save(OUT / 'tray.png', optimize=True)
-    tx, ty = W // 2 - tw // 2, TRAY_BOTTOM - th
-    # 윗면(벨벳): 붉은 천이 보이는 곳
-    c = tray[..., :3].astype(np.int32)
-    vel = (c[..., 0] > 40) & (c[..., 0] > c[..., 1] * 2.6) & (tray[..., 3] > 200)   # 짙은 붉은 천(갈색 나무는 빼고)
-    cols = np.where(vel[:, :].mean(axis=0) > 0.25)[0]          # 붉은 천이 넉넉히 보이는 세로줄·가로줄
-    rows = np.where(vel[:, tw // 4:tw * 3 // 4].mean(axis=1) > 0.6)[0]
-    surf = [tx + int(cols.min()), ty + int(rows.min()), int(cols.max() - cols.min() + 1), int(rows.max() - rows.min() + 1)]
-    info['tray'] = {'rect': [tx, ty, tw, th], 'surface': surf,
-                    'slots': '물건 자리는 surface 안에 가로로 고르게(한 번에 9자리). 물건 크기 = min(자리 폭, surface 높이) × 0.86, 자리 가운데 y = surface 가운데 + 4'}
+    # 곁탁자 (누르면 서랍이 열린다)
+    if (SRC / 'side_table.png').exists():
+        tb = trim(rgba('side_table'))
+        tb, tw, th = scale_to(tb, h=TABLE_H)
+        save(tb, 'side_table.png')
+        info['table'] = {'rect': [TABLE_CX - tw // 2, TABLE_BOTTOM - th, tw, th],
+                         'note': '이 그림의 불투명한 곳을 누르면 서랍이 열린다. 마우스를 올리면 윤곽에 금빛'}
 
-    # 빈 자리
-    sl = trim(rgba('slot_empty'))
-    s = ITEM * 0.8 / max(sl.shape[:2])
-    sl, _, _ = scale_to(sl, w=round(sl.shape[1] * s), h=round(sl.shape[0] * s))
-    sq = Image.new('RGBA', (ITEM, ITEM))
-    sq.alpha_composite(Image.fromarray(sl), ((ITEM - sl.shape[1]) // 2, (ITEM - sl.shape[0]) // 2))
-    sq.save(OUT / 'slot_empty.png', optimize=True)
+    # 앞쪽 장미 (흐리게)
+    info['roses'] = {}
+    for name, cfg in ROSES.items():
+        p = SRC / f'{name}.png'
+        if not p.exists():
+            continue
+        r = trim(rgba(name))
+        r, rw, rh = scale_to(r, w=cfg['w'])
+        im = Image.fromarray(r)
+        pad = ROSE_BLUR * 3
+        big = Image.new('RGBA', (rw + pad * 2, rh + pad * 2))
+        big.alpha_composite(im, (pad, pad))
+        big = big.filter(ImageFilter.GaussianBlur(ROSE_BLUR))
+        big.save(OUT / f'{name}.png', optimize=True)
+        side, ax, ay = cfg['anchor']
+        x = ax - pad if side == 'left' else ax - rw - pad
+        info['roses'][name] = [x, ay - rh - pad, big.width, big.height]
+
+    # 서랍
+    p = SRC / 'drawer.png'
+    if p.exists():
+        d = trim(rgba('drawer'))
+        d, dw, dh = scale_to(d, h=DRAWER_H)
+        save(d, 'drawer.png')
+        cells = grid_cells(d, *DRAWER_GRID)
+        info['drawer'] = {'size': [dw, dh], 'open_x': DRAWER_OPEN_RIGHT - dw, 'closed_x': -dw, 'y': 0,
+                          'cells': cells, 'order': ORDER,
+                          'note': 'cells = 서랍 그림 안 칸 자리(왼쪽 위부터 줄 순서). 칸 순서 = order(합류 순서). 인연이 아직이면 빈 칸'}
 
     # 귀족별 물건
     items = []
@@ -135,9 +193,9 @@ def main():
             sq.alpha_composite(img, ((ITEM - img.width) // 2, (ITEM - img.height) // 2))
             sq.save(OUT / 'items' / f'{k}.png', optimize=True)
             items.append(k)
-    info['items'] = {'size': ITEM, 'keys': items, 'note': '물건 한 장 = 정사각 투명. 고르면 테두리(그림의 윤곽을 키운 금빛)와 이름표'}
+    info['items'] = {'size': ITEM, 'keys': items, 'note': '물건 한 장 = 정사각 투명. 칸 안에 칸 크기의 0.82배로'}
     (OUT / 'mirror.json').write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding='utf-8')
-    print(json.dumps({k: v for k, v in info.items() if k != '_note'}, ensure_ascii=False))
+    print(json.dumps({k: v for k, v in info.items() if k not in ('_note', 'items')}, ensure_ascii=False))
 
 
 if __name__ == '__main__':
