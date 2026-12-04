@@ -1,6 +1,7 @@
 """단색 배경(검정 등) 대화 일러스트의 배경을 따서 투명하게 만든다.
 
     python3 tools/illust_cutout.py docs/story/ref/ersia.webp game/illust/ersia.webp
+    python3 tools/illust_cutout.py --near 6 --pocket-min 2500 <어두운 갑옷 그림> <결과>   # 어두운 옷이 배경색에 가까울 때
 
 1. 배경색: 그림 테두리의 가운데값.
 2. 배경 = 배경색과 아주 가까운 픽셀 중 (가) 테두리에 이어진 것 + (나) 테두리와 떨어져 있어도
@@ -73,5 +74,9 @@ if __name__ == '__main__':
     if '--near' in args:   # 어두운 옷이 어두운 배경과 가까울 때는 문턱을 낮춘다
         i = args.index('--near')
         NEAR = float(args[i + 1])
+        del args[i:i + 2]
+    if '--pocket-min' in args:   # 어두운 갑옷처럼 안쪽 그림자가 배경색에 가까우면, 넓은 틈만 구멍으로 본다
+        i = args.index('--pocket-min')
+        POCKET_MIN = int(args[i + 1])
         del args[i:i + 2]
     cutout(args[0], args[1])
