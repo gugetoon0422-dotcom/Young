@@ -86,4 +86,9 @@
   - **Rose & Rampart** (로즈 앤 램파트) — 같은 이름은 못 찾음. 두 R 이 맞물려 입에 붙음.
   - **Riftward** (리프트워드) — 균열을 막는 자. 같은 이름은 못 찾음(비슷한 RiftGuard 가 있음).
   - (긴 후보 Liege of the Rift 는 뜻은 좋으나 외우기 쉬운 쪽은 아님)
+- **디렉터 요청(2026-12-04)**: 노블레스(Noblesse) + 가드(Guard) 를 합친 이름.
+  - **Nobleguard** (노블가드) — 가장 쉽고 바로 읽힘.
+  - **Noblegarde** (노블가르드) — garde 는 프랑스식 옛 철자. 노블레스도 프랑스 말이라 짝이 맞고 더 고풍스러워 보임. (아이디어 스레드 추천)
+  - **Noblesse Guard** (노블레스 가드) — 두 낱말을 그대로. 뜻이 가장 분명함.
+  - 웹 검색으로 대강 찾아본 바로는 세 이름 모두 같은 이름의 게임을 찾지 못함(비슷한 것: Noble Fates, Noblesse Oblige: Legacy of the Sorcerer Kings). 따로 하나씩 다시 확인하고 상표 확인 필요.
 - **같은 이름 확인 (2026-12-04, 웹 검색으로 대강)**: Liege of the Rift · Gilded Rampart · Lumen Vitae 와 똑같은 이름의 스팀 게임은 찾지 못했다. 비슷한 이름은 Liege, Liege of the Labyrinth, Gilded, Lumen 이 있다. 확정 전에 상표 확인은 따로 필요.
