@@ -172,7 +172,11 @@ static func draw(m: Menus) -> void:
 	for i in range(SORTS.size()):
 		var br := Rect2(1530 + i * 200, 116, 327 * 0.55, 64 * 0.8)
 		Ui.frame(m, "btn_dark", br, Color.WHITE if sort == i else Color(0.78, 0.74, 0.72))
-		m.draw_string(Ui.bold_font, Vector2(br.position.x, br.position.y + 33.0), SORTS[i], HORIZONTAL_ALIGNMENT_CENTER, br.size.x, 19, Color("f6e2a6") if sort == i else IVORY)
+		m.draw_string(Ui.bold_font, Vector2(br.position.x + 10.0, br.position.y + 33.0), SORTS[i], HORIZONTAL_ALIGNMENT_CENTER, br.size.x, 19, Color("f6e2a6") if sort == i else IVORY)
+		var tw := Ui.bold_font.get_string_size(SORTS[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
+		var tc := Vector2(br.get_center().x - tw * 0.5 - 14.0, br.position.y + 26.0)
+		var up := 1.0 if i == 0 else -1.0  # 나라 순 ▲, 역할 ▼
+		m.draw_colored_polygon(PackedVector2Array([tc + Vector2(-6, 5 * up), tc + Vector2(6, 5 * up), tc + Vector2(0, -5 * up)]), Color("f6e2a6"))
 		m._hot(br, func() -> void: pass, func() -> void: set_sort(i))
 	var have := 0
 	for k in list:
