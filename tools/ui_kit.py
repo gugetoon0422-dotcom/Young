@@ -305,6 +305,11 @@ def main():
         'pieces': {k: v for k, v in PIECE_RULE.items()},
         'note': '장식 조각은 바탕을 늘려 그린 다음 그 위에 원래 크기로 얹는다. 원본은 raw/, 다시 만들기: python3 tools/ui_kit.py',
     }
+    old = OUT / 'kit.json'
+    if old.exists():   # 다른 도구(tools/ui_kit2.py)가 넣은 항목은 남긴다
+        for k, v in json.loads(old.read_text(encoding='utf-8')).items():
+            if k not in kit and k not in PARTS:
+                kit[k] = v
     (OUT / 'kit.json').write_text(json.dumps(kit, ensure_ascii=False, indent=1), encoding='utf-8')
     if '--preview' in sys.argv:
         preview(kit)

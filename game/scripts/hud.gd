@@ -44,6 +44,8 @@ func _bar(rect: Rect2, k: float, c1: Color, c2: Color) -> void:
 func _draw() -> void:
 	if world == null or world.player == null:
 		return
+	if world.phase == "cards" and not world.paused:  # 가호 카드를 고르는 동안은 전투 표시를 치운다
+		return
 	var p := world.player
 	var pc := Color(p.cdef["main"])
 	# 좌상단: 조종 중인 귀족
