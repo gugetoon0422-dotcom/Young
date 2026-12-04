@@ -329,7 +329,8 @@ func _title(text: String, center := false) -> void:
 	Ui.load_fonts()
 	var r := Rect2(730.0 if center else 96.0, 6.0, 460.0 if center else 400.0, 111.0)
 	if Ui.frame(self, "title_plate", r):
-		Ui.text(self, Ui.title_font, Vector2(r.position.x, 74), text, 34, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		var ts := Ui.fit(Ui.title_font, text, 30, r.size.x - 190.0)  # 양쪽 장식 안쪽에만 글자를 둔다
+		Ui.text(self, Ui.title_font, Vector2(r.position.x, 62.0 + ts * 0.36), text, ts, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	else:
 		Ui.text(self, Ui.title_font, Vector2(r.position.x, 100), text, 60, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER if center else HORIZONTAL_ALIGNMENT_LEFT, r.size.x)
 
@@ -490,7 +491,7 @@ func _draw_mansion() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# 제목판
 	if Ui.frame(self, "title_plate", Rect2(130, 96, 600, 111)):
-		Ui.text(self, Ui.title_font, Vector2(130, 166), "영주의 저택", 42, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, 600.0)
+		Ui.text(self, Ui.title_font, Vector2(130, 164), "영주의 저택", 36, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, 600.0)
 	else:
 		_text(Vector2(100, 130), "영주의 저택", 72, Color("ffd766"))
 	Ui.text(self, Ui.body_font, Vector2(130, 256), "어서 오십시오, 영주님. 오늘은 무엇을 하시겠습니까.", 26, Ui.TEXT, HORIZONTAL_ALIGNMENT_CENTER, 600.0)
@@ -535,11 +536,11 @@ func _draw_nobles() -> void:
 		_hot(Rect2(x, 130, cw, 84), func() -> void: pass, func() -> void: noble_i = i)
 		_panel(Rect2(x, 130, cw, 84), Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
 		draw_rect(Rect2(x, 130, cw, 8), Color(kc["main"]))
-		_text(Vector2(x + 12, 174), kc["name"], 26, Color.WHITE)
-		_text(Vector2(x + 12, 204), "Lv.%d" % int(Save.char_data(keys[i])["lv"]), 22, Color("ffe9a8"))
+		_text(Vector2(x + 16, 170), kc["name"], Ui.fit(Ui.title_font, kc["name"], 24, cw - 32.0), Color.WHITE)
+		_text(Vector2(x + 16, 198), "Lv.%d" % int(Save.char_data(keys[i])["lv"]), 18, Color("ffe9a8"))
 		var fp := Growth.free_points(keys[i])
 		if fp > 0:
-			_text(Vector2(x, 204), "+%d" % fp, 22, Color("9be37a"), HORIZONTAL_ALIGNMENT_RIGHT, cw - 12.0)
+			_text(Vector2(x, 198), "+%d" % fp, 18, Color("9be37a"), HORIZONTAL_ALIGNMENT_RIGHT, cw - 16.0)
 	# 왼쪽: 레벨과 스테이터스
 	_text(Vector2(80, 298), "%s   Lv.%d" % [c["full"], lv], 48, Color.WHITE)
 	_text(Vector2(80, 250), "%s  ·  %s" % [Chars.ROLE_NAMES[c["role"]], c["note"]], 24, Color("ffe9a8"))
@@ -947,25 +948,25 @@ func _draw_formation() -> void:
 			_cycle(i, 1))
 		_panel(Rect2(80, y, 760, 96), Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
 		if slots[i] == "":  # 빈 자리
-			_text(Vector2(112, y + 40), SLOT_NAMES[i], 26, Color("ffe9a8"))
-			_text(Vector2(112, y + 80), "비워 둠", 36, Color(0.6, 0.6, 0.68))
+			_text(Vector2(112, y + 36), SLOT_NAMES[i], 22, Color("ffe9a8"))
+			_text(Vector2(112, y + 74), "비워 둠", 30, Color(0.6, 0.6, 0.68))
 			if on:
-				_text(Vector2(80, y + 40), "◀  ▶", 28, Color("ffd766"), HORIZONTAL_ALIGNMENT_RIGHT, 730.0)
+				_text(Vector2(80, y + 36), "◀  ▶", 24, Color("ffd766"), HORIZONTAL_ALIGNMENT_RIGHT, 724.0)
 			continue
 		var c: Dictionary = Chars.LIST[slots[i]]
 		draw_rect(Rect2(80, y, 12, 96), Color(c["main"]))
-		_text(Vector2(112, y + 40), SLOT_NAMES[i], 26, Color("ffe9a8"))
-		_text(Vector2(112, y + 80), c["name"], 40, Color.WHITE)
+		_text(Vector2(112, y + 36), SLOT_NAMES[i], 22, Color("ffe9a8"))
+		_text(Vector2(112, y + 74), c["name"], 34, Color.WHITE)
 		var fit: bool = c["role"] == ["control", "control", "control", "buff", "auto"][i]
-		_text(Vector2(330, y + 40), Chars.ROLE_NAMES[c["role"]] + ("" if fit else "  (다른 자리에 더 어울림)"), 22, Color("9be37a") if fit else Color("ffb080"))
+		_text(Vector2(330, y + 36), Chars.ROLE_NAMES[c["role"]] + ("" if fit else "  (다른 자리에 더 어울림)"), 22, Color("9be37a") if fit else Color("ffb080"))
 		var note: String = c["buff_text"] if i == 3 else "체력 %d   공격 %.1f   속도 %d" % [int(c["hp"]), c["atk"], int(c["speed"])]
-		_text(Vector2(80, y + 80), note, 20 if i == 3 else 26, Color("ffe9a8") if i == 3 else Color(0.82, 0.8, 0.95), HORIZONTAL_ALIGNMENT_RIGHT, 730.0)
+		_text(Vector2(80, y + 74), note, 20 if i == 3 else 24, Color("ffe9a8") if i == 3 else Color(0.82, 0.8, 0.95), HORIZONTAL_ALIGNMENT_RIGHT, 724.0)
 		if on:
-			_text(Vector2(80, y + 40), "◀  ▶", 28, Color("ffd766"), HORIZONTAL_ALIGNMENT_RIGHT, 730.0)
+			_text(Vector2(80, y + 36), "◀  ▶", 24, Color("ffd766"), HORIZONTAL_ALIGNMENT_RIGHT, 724.0)
 	var go := row == 5
 	_hot(Rect2(80, 820, 760, 90), func() -> void: row = 5)
 	_panel(Rect2(80, 820, 760, 90), Color(0.5, 0.16, 0.3, 0.96) if go else Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if go else Color("8a7ab8"), go)
-	_text(Vector2(80, 880), "출 전", 48, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 760.0)
+	_text(Vector2(80, 879), "출 전", 40, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 760.0)
 	if row < 5:
 		draw_multiline_string(font, Vector2(80, 960), SLOT_HELP[row], HORIZONTAL_ALIGNMENT_LEFT, 760.0, 26, -1, Color.WHITE)
 		# 고른 자리의 귀족
