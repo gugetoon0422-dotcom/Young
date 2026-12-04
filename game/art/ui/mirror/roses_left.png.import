@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://pue14b32hek5"
-path="res://.godot/imported/slot_empty.png-b3fcc3a40a1eb865f0906375c2d78e81.ctex"
+uid="uid://bqmtima8x4qv7"
+path="res://.godot/imported/roses_left.png-a5b0f6a7fa00fdbef016973a53e078ae.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/mirror/slot_empty.png"
-dest_files=["res://.godot/imported/slot_empty.png-b3fcc3a40a1eb865f0906375c2d78e81.ctex"]
+source_file="res://art/ui/mirror/roses_left.png"
+dest_files=["res://.godot/imported/roses_left.png-a5b0f6a7fa00fdbef016973a53e078ae.ctex"]
 
 [params]
 

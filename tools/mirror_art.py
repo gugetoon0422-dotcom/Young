@@ -23,14 +23,15 @@ W, H = 1920, 1080
 ROOM_CROP_Y = 150                    # 방 그림(1920×1280 으로 키운 것)에서 위를 이만큼 잘라 1080 을 남긴다
 MIRROR_X, MIRROR_Y, MIRROR_H = 672, 31, 936     # 거울 틀 (참고 그림의 거울 자리)
 LORD_HEAD_TOP, LORD_HEAD_CX, LORD_HEAD_W = 683, 957, 95   # 앉은 영주 뒷모습: 머리 꼭대기 y, 머리 가운데 x, 머리 폭
-ROSES = {   # 앞쪽 장미(흐리게): 화면에서의 폭, 그림 아래 왼쪽/오른쪽 끝을 붙일 자리
-    'roses_left': dict(w=560, anchor=('left', 470, 1096)),
-    'roses_right': dict(w=600, anchor=('right', 1440, 1096)),
+ROSES = {   # 앞쪽 장미(흐리게): 화면에서의 폭, 그림 아래 왼쪽/오른쪽 끝을 붙일 자리, 잘린 쪽(흐리게 사라지게)
+    'roses_left': dict(w=400, anchor=('left', 470, 1100), cut='left'),
+    'roses_right': dict(w=430, anchor=('right', 1450, 1100), cut='right'),
 }
-ROSE_BLUR = 5
-TABLE_H, TABLE_CX, TABLE_BOTTOM = 330, 700, 1110  # 곁탁자(누르면 서랍): 높이, 가운데 x, 아래 y
-DRAWER_H = 1080                      # 서랍: 화면 높이에 맞춤. 열리면 오른쪽 끝이 DRAWER_OPEN_RIGHT 에 온다
-DRAWER_OPEN_RIGHT = 640
+ROSE_BLUR = 7
+ROSE_FEATHER = 90                    # 장미 그림의 잘린 가장자리를 이만큼(px) 서서히 투명하게
+TABLE_H, TABLE_CX, TABLE_BOTTOM = 360, 700, 1120  # 곁탁자(누르면 서랍): 높이, 가운데 x, 아래 y (다리는 장미 뒤로)
+DRAWER_H, DRAWER_Y = 1000, 40        # 서랍: 높이와 위 y. 열리면 왼쪽 벽이 DRAWER_WALL 만큼 보이는 데까지 나온다
+DRAWER_WALL = 12
 DRAWER_GRID = (3, 6)                 # 칸: 가로 3 × 세로 6
 ITEM = 256                           # 물건 그림 한 장(정사각, 투명)
 
@@ -118,7 +119,7 @@ def main():
     # 앉은 영주 뒷모습 (의자 등받이가 오른쪽에 오게 좌우를 뒤집는다)
     lord = trim(rgba('lord_back')[:, ::-1].copy())
     top = np.where(lord[..., 3] > 40)[0].min()
-    hair = lord[top:top + int(lord.shape[0] * 0.09)]
+    hair = lord[top:top + int(lord.shape[0] * 0.055)]          # 머리카락 윗부분만(아래로 가면 의자 장식이 걸린다)
     cols = np.where((hair[..., 3] > 40).any(axis=0))[0]
     head_w, head_cx = cols.max() - cols.min() + 1, (cols.min() + cols.max()) / 2
     s = LORD_HEAD_W / head_w
@@ -143,6 +144,10 @@ def main():
             continue
         r = trim(rgba(name))
         r, rw, rh = scale_to(r, w=cfg['w'])
+        f = np.clip(np.arange(rw) / ROSE_FEATHER, 0, 1)
+        f = f if cfg['cut'] == 'left' else f[::-1]
+        r = r.copy()
+        r[..., 3] = (r[..., 3] * (f * f * (3 - 2 * f))[None, :]).astype(np.uint8)
         im = Image.fromarray(r)
         pad = ROSE_BLUR * 3
         big = Image.new('RGBA', (rw + pad * 2, rh + pad * 2))
@@ -160,9 +165,12 @@ def main():
         d, dw, dh = scale_to(d, h=DRAWER_H)
         save(d, 'drawer.png')
         cells = grid_cells(d, *DRAWER_GRID)
-        info['drawer'] = {'size': [dw, dh], 'open_x': DRAWER_OPEN_RIGHT - dw, 'closed_x': -dw, 'y': 0,
+        info['drawer'] = {'size': [dw, dh], 'open_x': DRAWER_WALL - cells[0][0], 'closed_x': -dw, 'y': DRAWER_Y,
                           'cells': cells, 'order': ORDER,
-                          'note': 'cells = 서랍 그림 안 칸 자리(왼쪽 위부터 줄 순서). 칸 순서 = order(합류 순서). 인연이 아직이면 빈 칸'}
+                          'note': 'cells = 서랍 그림 안 칸 자리(서랍 그림 기준, 왼쪽 위부터 줄 순서). 칸 순서 = order(합류 순서). 인연이 아직이면 빈 칸'}
+    info['ask'] = [1300, 430, 540, 210]   # 물음 창 (오른쪽 액자 벽 위)
+    # 옛 쟁반 판의 코드가 서랍으로 바뀌기 전까지 멈추지 않게 남겨 두는 값(화면 밖). 서랍으로 바꾼 뒤 지운다
+    info['tray'] = {'rect': [20, 1300, 0, 0], 'surface': [108, 1300, 1705, 182], 'note': '쓰지 않음(옛 쟁반). 서랍으로 바꾼 뒤 지운다'}
 
     # 귀족별 물건
     items = []
