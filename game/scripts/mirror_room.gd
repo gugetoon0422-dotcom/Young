@@ -30,6 +30,7 @@ var ask_i := 0        # 물음 창: 0 예, 1 아니오
 var t := 0.0
 var table_glow := 0.0 # 탁자 윤곽의 금빛 0~1
 var glass_node: ColorRect
+var video: VideoStreamPlayer  # 방 전체 영상(있을 때만)
 var front: Node2D
 var mat: ShaderMaterial
 var menus: Menus
@@ -76,11 +77,26 @@ func enter(m: Menus, want: String) -> void:
 	sel = i if i >= 0 and open_slot(i) else 0
 	if glass_node == null:
 		var f: Array = info["mirror"]["frame"]
+		var g: Array = info["mirror"]["glass"]
+		var mask_name := "mirror_mask.png"
+		var vd: Dictionary = info.get("video", {})
+		if not vd.is_empty() and ResourceLoader.exists(vd["file"]):  # 방 전체가 움직이는 영상
+			video = VideoStreamPlayer.new()
+			video.stream = load(vd["file"])
+			video.loop = true
+			video.expand = true
+			video.size = Vector2(1920, 1080)
+			video.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			video.volume_db = -80.0
+			m.add_child(video)
+			f = vd["mask_rect"]
+			g = vd["glass"]
+			mask_name = vd["mask"]
 		mat = ShaderMaterial.new()
 		mat.shader = load("res://scripts/mirror.gdshader")
-		mat.set_shader_parameter("mask", _tex("mirror_mask.png"))
+		mat.set_shader_parameter("mask", _tex(mask_name))
 		mat.set_shader_parameter("glass", _tex("mirror_glass.png"))
-		var g: Array = info["mirror"]["glass"]
+		mat.set_shader_parameter("glass_mix", 0.0 if video != null else 0.18)
 		mat.set_shader_parameter("size", Vector2(f[2], f[3]))
 		mat.set_shader_parameter("glass_rect", Vector4(g[0] - f[0], g[1] - f[1], g[2], g[3]))
 		glass_node = ColorRect.new()
@@ -101,6 +117,21 @@ func show(on: bool) -> void:
 	if glass_node != null:
 		glass_node.visible = on
 		front.visible = on
+	if video != null:
+		video.visible = on
+		if on and not video.is_playing():
+			video.play()
+		elif not on and video.is_playing():
+			video.stop()
+
+
+## 서랍함 그림 이름과 자리(영상을 쓸 때는 영상용 그림)
+func chest_name() -> String:
+	return info["video"]["chest"] if video != null else "chest.png"
+
+
+func chest_arr() -> Array:
+	return info["video"]["chest_rect"] if video != null else chest_arr()
 
 
 func asking() -> bool:
@@ -257,9 +288,9 @@ func key(code: int) -> String:
 
 ## 탁자 그림의 불투명한 곳인지
 func table_hit(pos: Vector2) -> bool:
-	var r: Array = info["chest"]["rect"]
+	var r: Array = chest_arr()
 	var rect := Rect2(r[0], r[1], r[2], r[3])
-	var tt := _tex("chest.png")
+	var tt := _tex(chest_name())
 	if tt == null or not rect.has_point(pos):
 		return false
 	if not tex.has("table_img"):
@@ -299,7 +330,7 @@ func ask_button(i: int) -> Rect2:
 ## 누를 수 있는 자리를 Menus 에 알린다(뒤에 적은 것이 먼저 잡힌다)
 func hots(m: Menus) -> void:
 	if not is_open:
-		var r: Array = info["chest"]["rect"]
+		var r: Array = chest_arr()
 		m._hot(Rect2(r[0], r[1], r[2], r[3]), func() -> void: pass, func() -> void:
 			if table_hit(m.mouse_pos):
 				open_drawer())
@@ -324,6 +355,8 @@ func hots(m: Menus) -> void:
 
 ## 뒤쪽 층: 방과 거울 면 (Menus 의 그림판에 그린다)
 func draw_back(m: Menus) -> void:
+	if video != null:
+		return
 	var room := Ui.picture(DIR + "room.webp")
 	if room != null:
 		m.draw_texture_rect(room, Rect2(0, 0, 1920, 1080), false)
@@ -374,25 +407,26 @@ static func josa(name: String) -> String:
 func _draw_front() -> void:
 	Ui.load_fonts()
 	var ci := front
-	var f: Array = info["mirror"]["frame"]
-	if _tex("mirror_frame.png") != null:
-		ci.draw_texture_rect(_tex("mirror_frame.png"), Rect2(f[0], f[1], f[2], f[3]), false)
-	if info.has("vines") and _tex("mirror_vines.png") != null:  # 거울 틀을 감은 넝쿨(영주보다 뒤)
-		var v: Array = info["vines"]
-		ci.draw_texture_rect(_tex("mirror_vines.png"), Rect2(v[0], v[1], v[2], v[3]), false)
-	var l: Array = info["lord"]
-	if _tex("lord.png") != null:
-		ci.draw_texture_rect(_tex("lord.png"), Rect2(l[0], l[1], l[2], l[3]), false)
-	for rn in info["roses"].keys():
-		var rr: Array = info["roses"][rn]
-		if _tex(rn + ".png") != null:
-			ci.draw_texture_rect(_tex(rn + ".png"), Rect2(rr[0], rr[1], rr[2], rr[3]), false)
-	# 제목(서랍이 열리면 서랍 밑으로 가려진다)
-	var tb: Array = info["chest"]["rect"]
+	if video == null:
+		var f: Array = info["mirror"]["frame"]
+		if _tex("mirror_frame.png") != null:
+			ci.draw_texture_rect(_tex("mirror_frame.png"), Rect2(f[0], f[1], f[2], f[3]), false)
+		if info.has("vines") and _tex("mirror_vines.png") != null:  # 거울 틀을 감은 넝쿨(영주보다 뒤)
+			var v: Array = info["vines"]
+			ci.draw_texture_rect(_tex("mirror_vines.png"), Rect2(v[0], v[1], v[2], v[3]), false)
+		var l: Array = info["lord"]
+		if _tex("lord.png") != null:
+			ci.draw_texture_rect(_tex("lord.png"), Rect2(l[0], l[1], l[2], l[3]), false)
+		for rn in info["roses"].keys():
+			var rr: Array = info["roses"][rn]
+			if _tex(rn + ".png") != null:
+				ci.draw_texture_rect(_tex(rn + ".png"), Rect2(rr[0], rr[1], rr[2], rr[3]), false)
+		# 제목(서랍이 열리면 서랍 밑으로 가려진다)
+	var tb: Array = chest_arr()
 	var tr := Rect2(tb[0], tb[1], tb[2], tb[3])
-	if _tex("chest.png") != null:
-		_outline("chest.png", tr, 3.0, table_glow)
-		ci.draw_texture_rect(_tex("chest.png"), tr, false)
+	if _tex(chest_name()) != null:
+		_outline(chest_name(), tr, 3.0, table_glow)
+		ci.draw_texture_rect(_tex(chest_name()), tr, false)
 	# 위쪽 두 구석의 부드러운 그림자(밝은 창문 위에서도 제목과 안내가 읽히게)
 	if shadow == null:
 		var g := Gradient.new()
