@@ -7,7 +7,7 @@ const CW := 330.0        # 카드 너비
 const CH := 600.0        # 카드 높이(뾰족한 아래 끝까지)
 const GAP := 110.0
 const TOP := 190.0
-const STAGGER := 0.35    # 카드가 하나씩 나타나는 간격
+const STAGGER := 0.14    # 카드가 하나씩 나타나는 간격
 
 var world: World
 var main
@@ -133,7 +133,7 @@ func _draw() -> void:
 	Ui.text(self, Ui.title_font, Vector2(0, 96), "가호를 고르십시오", 44, Color(Cards.IVORY, veil), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	Ui.text(self, Ui.body_font, Vector2(0, 134), "이 스테이지가 끝날 때까지 이어집니다", 22, Color(Cards.SILVER, 0.75 * veil), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	for i in range(world.cards.size()):
-		_card(i, t - 0.3 - i * STAGGER, out)
+		_card(i, t - 0.12 - i * STAGGER, out)
 	if world.cards_ready():
 		Ui.text(self, Ui.bold_font, Vector2(0, 1040), "← →  고르기      Enter  결정      1 · 2 · 3  바로 고르기", 24, Color(Cards.IVORY, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 
@@ -196,7 +196,7 @@ func _draw_back() -> void:
 	var out := clampf(world.card_out / 0.6, 0.0, 1.0) if world.card_out >= 0.0 else 0.0
 	var glow: Texture2D = _tex("glow") if _tex("glow") != null else soft
 	for i in range(world.cards.size()):
-		var lt := t - 0.3 - i * STAGGER
+		var lt := t - 0.12 - i * STAGGER
 		var show := clampf((lt - 0.22) / 0.35, 0.0, 1.0)
 		if show <= 0.0:
 			continue
@@ -229,7 +229,7 @@ func _draw_light() -> void:
 		var sz: float = m[3]
 		light.draw_texture_rect(soft, Rect2(x - sz, y - sz, sz * 2.0, sz * 2.0), false, Color(Cards.SILVER, 0.5 * tw * veil))
 	for i in range(world.cards.size()):
-		var lt := t - 0.3 - i * STAGGER
+		var lt := t - 0.12 - i * STAGGER
 		if lt <= 0.0:
 			continue
 		var cx := card_x(i)

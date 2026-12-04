@@ -185,13 +185,13 @@ func _tick_cards(delta: float) -> void:
 		if card_out >= 0.7:
 			cards = []
 			_start_wave(wave_i + 1)
-	elif args.has("auto") and card_t > 1.6:
+	elif args.has("auto") and card_t > 1.0:
 		pick_card(card_sel)
 
 
 ## 카드가 다 나타난 뒤에만 고를 수 있다
 func cards_ready() -> bool:
-	return phase == "cards" and card_out < 0.0 and card_t >= 0.35 * cards.size() + 0.5
+	return phase == "cards" and card_out < 0.0 and card_t >= CardPick.STAGGER * cards.size() + 0.4
 
 
 func pick_card(i: int) -> void:
