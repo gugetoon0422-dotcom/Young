@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "name": "영지 교류실 — 장미와 아치창",
+  "canvas_size": [2880, 1620],
+  "viewport_size": [2560, 1440],
+  "crop_origin": [160, 90],
+  "camera_range": [-1, 1],
+  "game_scale": 0.75,
+  "layers": [
+    {"id": "garden", "label": "창밖 정원 · 원경", "file": "layers/01_garden.png", "move_pixels": [8, 3]},
+    {"id": "architecture", "label": "벽·창틀·바닥 · 실내", "file": "layers/02_architecture.png", "move_pixels": [20, 8]},
+    {"id": "window_roses", "label": "창가 장미 · 가까운 장식", "file": "layers/03_window_roses.png", "move_pixels": [28, 12]},
+    {"id": "sunlight", "label": "오후 햇살 · 공기층", "file": "layers/05_sunlight.png", "move_pixels": [24, 10], "opacity": 0.12, "blend": "source-over"},
+    {"id": "foreground_roses", "label": "흐린 장미 · 가장 가까운 전경", "file": "layers/04_foreground_roses.png", "move_pixels": [72, 28]}
+  ],
+  "reserved_regions": [
+    {"id": "mirror", "label": "기존 거울 자리", "rect": [880, 33.333, 838.667, 1290.667]},
+    {"id": "lord", "label": "영주·의자 자리 (별도 그림)", "rect": [965.333, 909.333, 469.333, 530.667]},
+    {"id": "chest", "label": "기존 서랍함 자리", "rect": [633.333, 1162.667, 326.667, 277.333]}
+  ],
+  "integration": {
+    "status": "art_package_only",
+    "reference_layout": "game/art/ui/mirror/mirror.json at 574541d",
+    "origin_at_1920": [-120, -67.5],
+    "formula": "position = (-crop_origin - camera * move_pixels) * game_scale",
+    "character_in_art": false,
+    "note": "기존 MirrorRoom은 이 manifest를 자동으로 읽지 않습니다. 거울·영주·의자·서랍함은 이미지에 포함되지 않으며 별도 스프라이트로 유지합니다."
+  }
+}

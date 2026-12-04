@@ -37,8 +37,13 @@
 | `sabria` | 카자린의 수도 사브리아 (3장) | A southern port capital called "the city of a hundred harbors": countless piers and sailing ships, white and sand-colored buildings with colorful awnings, windmills and wind banners, bright sea, warm sunlight. |
 | `eladion` | 루미에르의 수도 엘라디온 (4장) | A radiant capital city of magic with floating islands above it, white spires and a great mage tower, a faint shimmering dome-like barrier in the sky, golden light. |
 | `aelind` | 거목 속의 도시 아엘린드 | A city built inside and around a colossal ancient tree: wooden walkways and houses along giant branches, lanterns, green filtered light. |
+| `bond_salon` | 영지 내부 귀족 교류실 (2026-12-05 요청) | An intimate noble salon with a calm burgundy damask center wall, two tall gilded arched windows, ivory climbing roses, a warm manor garden outside, and softly blurred flowers in the foreground. Leave the center empty for separately placed mirror and seated lord sprites; no characters or furniture baked into the background. |
 
 장면이 더 필요해지면 스토리 스레드가 이 표에 줄을 더한다.
+
+### 교류실 분리 배경
+
+`game/bg/bond_salon.png`는 2560×1440 합본이다. 깊이 효과용으로 정원·실내·창가 장미·햇살·전경 장미를 각각 분리한 2880×1620 PNG와 배치값을 [`game/bg/bond_salon_layers/`](../game/bg/bond_salon_layers/README.md)에 두었다. 영주와 의자는 그리지 않았다. **기존 교류방에 자동 연결되지는 않는다.** 개발 스레드에서 manifest의 이동량·공통 원점에 맞춰 연결한다. 원본, 실제 층을 합친 미리보기, 움직임 영상도 같은 폴더에 있다.
 
 ## 끝나면
 
