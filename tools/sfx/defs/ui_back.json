@@ -1,0 +1,1 @@
+{"vary":0.15,"verb":[0.25,0.1],"layers":[{"wave":"pluck","freq":196,"a":0.001,"d":0.35,"shape":-3,"damp":0.995,"blend":0.44,"lp":1600},{"wave":"sine","freq":196,"to":174.6,"a":0.003,"d":0.16,"shape":2,"gain":0.3}]}
