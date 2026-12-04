@@ -2,7 +2,7 @@
 
 Codex 원본 assets/src/ui/cards/frame.png · emblems.png(3×3 문양 묶음) · beam.png · glow.png · flare.png
 → game/art/ui/cards/frame.png (660×1200, 화면 330×600 의 2배), <키>.png 9장 (440×440, 화면 220×220 의 2배),
-  <키>_glow.png 9장 (560×560, 화면 280×280: 문양 뒤의 빛, 검은 바탕),
+  <키>_glow.png 9장 (560×560, 화면 280×280: 문양 선을 따라 번지는 빛, 검은 바탕),
   빛 그림 beam.png (512×1536) · glow.png (1024×1024) · flare.png (256×256) — 검은 바탕, 더하기 섞기용
 
     python3 tools/card_art.py
@@ -94,13 +94,20 @@ def lights():
 
 
 def emblem_glow(em):
-    """문양 뒤에 깔 빛(<키>_glow.png): 문양을 크게 흐려 만든 부드러운 빛. 560×560 = 화면 280×280,
-    가운데가 문양(440 → 화면 220)과 같다. 더하기 섞기로 문양 **뒤**에 그린다(문양 위에 겹쳐 그리면 하얗게 타 버린다)"""
-    a = np.zeros((560, 560), np.float32)
-    lum = em[..., :3].astype(np.float32).mean(axis=2) / 255 * em[..., 3] / 255
-    a[60:500, 60:500] = lum
-    g = ndi.gaussian_filter(a, 16) * 0.75 + ndi.gaussian_filter(a, 40) * 0.6
-    g = g / max(1e-6, g.max())
+    """문양 빛(<키>_glow.png): 문양의 선을 따라 은은하게 번지는 빛. 560×560 = 화면 280×280,
+    가운데가 문양(440 → 화면 220)과 같다. 빛 층(더하기 섞기)에 문양 위로 그린다.
+    디렉터(2026-12-04): "빛이 너무 세다, 문양의 모양 라인에 맞춰 은은하게" → 큰 빛 덩어리 대신
+    문양 윤곽 바로 바깥에 붙은 가는 빛(넓은 번짐은 아주 옅게) + 가장 밝은 부분의 작은 반짝임.
+    문양 몸 위는 거의 비워 두어 채운 면이 하얗게 뜨지 않는다."""
+    al = np.zeros((560, 560), np.float32)
+    hi = np.zeros((560, 560), np.float32)
+    al[60:500, 60:500] = em[..., 3] / 255
+    lum = em[..., :3].astype(np.float32).mean(axis=2) / 255
+    hi[60:500, 60:500] = (lum * em[..., 3] / 255) ** 3                # 가장 밝은 부분만
+    rim = ndi.gaussian_filter(al, 3) * 0.75 + ndi.gaussian_filter(al, 9) * 0.45 + ndi.gaussian_filter(al, 20) * 0.12
+    rim = rim * (1 - 0.85 * ndi.gaussian_filter(al, 1.2))             # 문양 몸 위는 비우고 윤곽 바깥에 빛
+    g = rim / max(1e-6, np.percentile(rim, 99.7)) + ndi.gaussian_filter(hi, 1.5) * 0.35
+    g = np.clip(g, 0, 1)
     rgb = (g[..., None] * np.array([236, 241, 248]))
     return Image.fromarray(np.clip(fade_edges(rgb, radial=0.1), 0, 255).astype(np.uint8))
 
