@@ -10,7 +10,7 @@
   1. 그림 파일: RGBA, 알파는 0 또는 255만 (반투명 가장자리·안티에일리어싱 금지)
   2. 부위 크기: docs/ART_PARTS.md 표와 같은지 (무기는 캐릭터마다 달라 제외)
   3. 색 수: 캐릭터 한 명의 부위 전체 64색 이내 (넘으면 경고)
-  4. 키: 조립했을 때 똑바로 선 키가 225~245도트인지 (1920×1080) (rig.gd 수치 + 머리 그림으로 계산)
+  4. 키: 조립했을 때 똑바로 선 키가 205~262도트인지 (1920×1080), 그리고 인물의 목표 키(chars.gd 의 height cm × 236/170)와 3도트 넘게 다르면 경고 (rig.gd 수치 + 머리 그림으로 계산)
   5. 엔진: 카메라 확대, 스프라이트 배율 변경, 안티에일리어싱 그리기가 없는지
 """
 import os
@@ -25,10 +25,14 @@ SCRIPTS = os.path.join(ROOT, 'game', 'scripts')
 PARTS_DOC = os.path.join(ROOT, 'docs', 'ART_PARTS.md')
 HEIGHT_RANGE = (225, 245)  # 1920×1080 기준 (2026-12-02 변경)
 MAX_COLOURS = 64
-RES_RULES = {'960': ((115, 125), 48), '1080': ((225, 245), 64)}   # 부위 폴더 이름 → (키 범위, 색 수)
+RES_RULES = {'960': ((115, 125), 48), '1080': ((205, 262), 64)}   # 부위 폴더 이름 → (키 범위, 색 수)
 CURRENT_RES = '1080'
 
 errors, warnings = [], []
+# 인물별 목표 도트 키: chars.gd 의 height(cm) × 236/170
+import re as _re
+_chars = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'game', 'scripts', 'chars.gd')
+TARGET = {k: round(int(h) * 236 / 170) for k, h in _re.findall(r'"(\w+)": \{"height": (\d+)', open(_chars, encoding='utf-8').read())}
 
 
 def err(msg):
@@ -138,6 +142,9 @@ def check_res(key, res):
     ll = spec['parts']['leg_lower']
     feet = b['pelvis'][1][1] + b['lfu'][1][1] + b['lfl'][1][1] + (ll['size'][1] - ll['pivot'][1])
     msg = f'{key}/{res}: 똑바로 선 키 {height}도트, 발끝 {round(feet, 1):+g}도트'
+    want = TARGET.get(key) if res == '1080' else None
+    if want and abs(height - want) > 3:
+        warn(f'{key}/{res}: 키 {height}도트 — 목표 {want}도트(docs/SCALE_GUIDE.md)와 다름')
     if not lo <= height <= hi:
         err(f'{msg} — 규격 {lo}~{hi}도트')
     elif abs(feet) > 1:

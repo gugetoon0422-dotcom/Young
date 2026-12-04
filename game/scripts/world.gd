@@ -64,6 +64,7 @@ var save_used := false       # 버프의 "한 번 버팀"을 이미 썼는지
 var darts: Array = []        # 날아가는 아군의 화살 {pos, dir, h, from, pierce, life, hit(이미 맞힌 적들)}
 var shots: Array = []        # 날아가는 적의 화살 {pos, dir, dmg, gate, life}
 var chain_t := 0.0           # 연계 교대 버프 남은 시간
+var platforms: Array = []    # 올라설 수 있는 발판들 (Rect2: 윗면이 position.y). 스테이지의 platforms 에서 만든다
 var cutin := {}              # 오의 컷인: {t, dur, p}
 
 
@@ -90,6 +91,7 @@ func setup() -> void:
 			buff[k] = Chars.LIST[roster["buff"]]["buff"][k] * sup
 	gate_max = roundf(stage["gate_hp"] * (1.0 + buff.get("gate", 0.0)) * (1.0 + Domain.GATE_PER_LV * Domain.lv("gate")))
 	gate_hp = gate_max
+	_build_platforms()
 	if args.has("sheet"):
 		_build_sheet()
 		return
@@ -715,6 +717,22 @@ func ghost(p: Player) -> void:
 	ghosts.append({"node": r, "life": 0.24, "max": 0.24, "m": Color(p.cdef["main"]), "s": Color(p.cdef["sub"])})
 
 
+## 발 높이 feet_y 에서 아래로 가장 먼저 닿는 바닥의 y (발판이 없으면 지면)
+func floor_under(x: float, feet_y: float) -> float:
+	var best := GROUND_Y
+	for pl in platforms:
+		var r: Rect2 = pl
+		if x >= r.position.x and x <= r.end.x and r.position.y >= feet_y - 0.5 and r.position.y < best:
+			best = r.position.y
+	return best
+
+
+func _build_platforms() -> void:
+	platforms.clear()
+	for d in stage.get("platforms", []):
+		platforms.append(Rect2(float(d[0]), GROUND_Y - Scale.tier(int(d[1])), float(d[2]), Scale.PLAT_THICK))
+
+
 func say(world_pos: Vector2, text: String, color: Color, size: int) -> void:
 	main.say(get_viewport().get_canvas_transform() * to_global(world_pos), text, color, size)
 
@@ -747,9 +765,20 @@ func _draw() -> void:
 	draw_rect(Rect2(x0, gy, w, 2.0), Color("6a5f98"))
 	for i in range(int(w / 64.0)):
 		draw_rect(Rect2(x0 + i * 64.0 + 10.0, gy + 18.0 + (i % 3) * 14.0, 40.0, 1.0), Color("3b3660"))
-	# 성문 (지켜야 할 것)
 	var stone := Color("c9bcd6")
 	var stone_d := Color("9c8fb4")
+	# 발판 (임시 그림: 돌판과 받침)
+	for pl in platforms:
+		var r: Rect2 = pl
+		var px := r.position.x / k
+		var py := r.position.y / k
+		var pw := r.size.x / k
+		draw_rect(Rect2(px + 6.0, py + 8.0, 6.0, gy - py - 8.0), Color("3f3862"))
+		draw_rect(Rect2(px + pw - 12.0, py + 8.0, 6.0, gy - py - 8.0), Color("3f3862"))
+		draw_rect(Rect2(px, py, pw, 8.0), stone_d)
+		draw_rect(Rect2(px, py, pw, 2.0), stone)
+		draw_rect(Rect2(px, py + 7.0, pw, 1.0), Color("5c4f86"))
+	# 성문 (지켜야 할 것)
 	draw_rect(Rect2(x0, 120.0, gx - x0 - 30.0, gy - 120.0), stone_d)
 	draw_rect(Rect2(gx - 44.0, 96.0, 56.0, gy - 96.0), stone)
 	draw_rect(Rect2(gx - 44.0, 96.0, 8.0, gy - 96.0), stone_d)
@@ -762,6 +791,29 @@ func _draw() -> void:
 	draw_rect(Rect2(gx - 13.0, gy - 70.0, 2.0, 70.0), Color("3a2418"))
 	if gate_flash > 0.0:
 		draw_rect(Rect2(gx - 44.0, 96.0, 56.0, gy - 96.0), Color(1.0, 0.25, 0.35, minf(0.6, gate_flash * 3.0)))
+	if args.get("sheet", "") == "scale":
+		_draw_scale()
+
+
+# 크기 기준표의 눈금: 60도트 격자, 발판 단(금색), 점프 꼭대기(하늘색), 인물별 목표 키(금색 짧은 선)
+func _draw_scale() -> void:
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_rect(Rect2(300.0, 0.0, 1620.0, GROUND_Y), Color(0.05, 0.03, 0.06, 0.55))
+	var n := 1
+	while GROUND_Y - n * Scale.UNIT > 0.0:
+		draw_rect(Rect2(300.0, GROUND_Y - n * Scale.UNIT, 1620.0, 1.0), Color(1, 1, 1, 0.10))
+		n += 1
+	for i in range(1, Scale.MAX_TIER + 1):
+		draw_rect(Rect2(300.0, GROUND_Y - Scale.tier(i), 1620.0, 3.0), Color("d9b25f"))
+	for h in [241.0, 482.0]:
+		for i in range(27):
+			draw_rect(Rect2(300.0 + i * 60.0, GROUND_Y - h, 36.0, 2.0), Color("8fd8ff"))
+	draw_rect(Rect2(300.0, 120.0, 1620.0, 2.0), Color("ff6a6a"))
+	var order: Array = Chars.LIST.keys()
+	order.sort_custom(func(a, b): return Chars.LIST[a]["height"] < Chars.LIST[b]["height"])
+	for i in range(order.size()):
+		var top: float = GROUND_Y - Scale.dots(Chars.LIST[order[i]]["height"])
+		draw_rect(Rect2(400.0 + i * 118.0 - 44.0, top - 2.0, 88.0, 2.0), Color("f6e2a6"))
 
 
 # ── 자세 모음 ──
@@ -780,6 +832,33 @@ func _build_sheet() -> void:
 				e.state = "wind"
 			main.label_at(Vector2(x - 70.0, GROUND_Y + 40.0 + (i % 2) * 44.0), Enemy.TYPES[kinds[i]]["name"])
 			x += w * 0.5 + 110.0
+		return
+	if args.get("sheet", "") == "scale":  # --sheet=scale : 크기 기준표. 인물(키 순), 적, 발판 단과 점프 높이를 한 화면에
+		platforms.clear()
+		var order: Array = Chars.LIST.keys()
+		order.sort_custom(func(a, b): return Chars.LIST[a]["height"] < Chars.LIST[b]["height"])
+		for i in range(order.size()):
+			var c: Dictionary = Chars.LIST[order[i]]
+			var r := NobleRig.new()
+			r.key = order[i]
+			r.position = Vector2(400.0 + i * 118.0, GROUND_Y)
+			add_child(r)
+			r.pose = Anims.pose("idle")
+			r.apply()
+			main.label_at(Vector2(r.position.x - 50.0, GROUND_Y + 14.0 + (i % 2) * 62.0), "%s\n%dcm · %d" % [c["name"], c["height"], Scale.dots(c["height"])], 22)
+		var ex := [["grunt", 1400.0], ["brute", 1560.0], ["boss", 1780.0]]
+		for i in range(ex.size()):
+			var e := Enemy.new()
+			e.setup(self, ex[i][0], ex[i][1])
+			add_child(e)
+			var d: Dictionary = Enemy.TYPES[ex[i][0]]
+			main.label_at(Vector2(ex[i][1] - 60.0, GROUND_Y + 14.0 + (i % 2) * 62.0), "%s\n%d" % [d["name"], int(d["h"])], 22)
+		for n in range(1, Scale.MAX_TIER + 1):
+			main.label_at(Vector2(306.0, GROUND_Y - Scale.tier(n) - 34.0), "발판 %d단  %d" % [n, int(Scale.tier(n))], 24, Color("f6e2a6"))
+		main.label_at(Vector2(1210.0, GROUND_Y - 241.0 - 30.0), "점프 꼭대기 241", 20, Color("8fd8ff"))
+		main.label_at(Vector2(1210.0, GROUND_Y - 482.0 - 30.0), "2단 점프 꼭대기 482", 20, Color("8fd8ff"))
+		main.label_at(Vector2(306.0, 124.0), "이 위는 HUD 자리 (지면 위 750)", 20, Color("ff9a9a"))
+		main.label_at(Vector2(700.0, 60.0), "크기 기준표  —  눈금 1칸 = 60도트, 170cm = 236도트", 30, Color("f6e2a6"))
 		return
 	if args.get("sheet", "1").contains(","):  # --sheet=hsw,hsm,hsh : 적은 자세만
 		names = Array(args["sheet"].split(","))
