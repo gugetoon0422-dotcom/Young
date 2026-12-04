@@ -48,7 +48,6 @@ def main(src, dst, room):
     wet = np.convolve(x, impulse(rt))
     y = np.zeros(len(wet)); y[:len(x)] = x
     y += wet * 10 ** (wet_db / 20)
-    y = np.tanh(y * 1.5) / 1.5                    # 살짝 눌러 두껍게
     env = np.abs(y); last = np.nonzero(env > 10 ** (-58 / 20))[0]
     y = y[:min(len(y), (last[-1] if len(last) else 0) + int(0.03 * SR))]
     k = min(len(y), int(0.03 * SR)); y[-k:] *= np.linspace(1, 0, k) ** 2
