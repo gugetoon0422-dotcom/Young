@@ -1,0 +1,62 @@
+{
+ "_note": "교류 화면 「거울과 액자의 방」. 좌표는 1920×1080 화면 기준. 층 순서와 연출은 docs/MIRROR_ROOM.md",
+ "mirror": {
+  "frame": [
+   670,
+   34,
+   580,
+   880
+  ],
+  "glass": [
+   720,
+   94,
+   482,
+   784
+  ],
+  "files": "거울 면 mirror_glass.png 와 틀 mirror_frame.png 는 같은 자리(frame)에 그린다. mirror_mask.png = 거울 면 모양(흰색)"
+ },
+ "lord": [
+  285,
+  340,
+  430,
+  610
+ ],
+ "tray": {
+  "rect": [
+   20,
+   849,
+   1880,
+   329
+  ],
+  "surface": [
+   108,
+   872,
+   1705,
+   182
+  ],
+  "slots": "물건 자리는 surface 안에 가로로 고르게(한 번에 9자리). 물건 크기 = min(자리 폭, surface 높이) × 0.86, 자리 가운데 y = surface 가운데 + 4"
+ },
+ "items": {
+  "size": 256,
+  "keys": [
+   "adel",
+   "bruno",
+   "karin",
+   "lia",
+   "rosetta",
+   "ersia",
+   "elli",
+   "bella",
+   "arcia",
+   "luna",
+   "selena",
+   "cassian",
+   "irene",
+   "neiris",
+   "maribel",
+   "tia",
+   "hilda"
+  ],
+  "note": "물건 한 장 = 정사각 투명. 고르면 테두리(그림의 윤곽을 키운 금빛)와 이름표"
+ }
+}
