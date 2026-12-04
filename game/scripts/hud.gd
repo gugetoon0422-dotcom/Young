@@ -12,13 +12,29 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 
+## 전투 UI 의 글자. 큰 글자는 명조, 작은 글자는 고딕. 도트 화면 위라 얇은 어두운 테두리로 읽히게 한다
 func _text(pos: Vector2, text: String, size: int, color: Color, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
-	draw_string_outline(font, pos, text, align, width, size, maxi(6, size / 5), Color(0.1, 0.04, 0.18, 0.95))
-	draw_string(font, pos, text, align, width, size, color)
+	Ui.load_fonts()
+	var f: Font = Ui.title_font if size >= 30 else Ui.bold_font
+	if color == Color("ffd766") or color == Color("ffe45c"):
+		color = Ui.GOLD_HI
+	elif color == Color("ffe9a8"):
+		color = Ui.GOLD
+	draw_string_outline(f, pos, text, align, width, size, maxi(4, size / 7), Color(0.05, 0.02, 0.03, 0.9))
+	draw_string(f, pos, text, align, width, size, color)
+
+
+## 작은 판: 검붉은 바탕에 가는 금선. 전투 화면을 가리지 않게 장식은 선 하나뿐이다
+func _chip(rect: Rect2, alpha := 0.84) -> void:
+	draw_rect(rect, Color(0.07, 0.03, 0.045, alpha))
+	draw_rect(rect, Color(Ui.GOLD_DIM, 0.9), false, 1.5)
 
 
 func _bar(rect: Rect2, k: float, c1: Color, c2: Color) -> void:
-	draw_rect(rect.grow(4), Color(0.1, 0.04, 0.18, 0.9))
+	draw_rect(rect.grow(4), Color(0.07, 0.03, 0.045, 0.92))
+	draw_rect(rect.grow(4), Ui.GOLD, false, 2.0)
+	for cx in [rect.position.x - 4.0, rect.end.x + 4.0]:  # 양 끝의 작은 마름모
+		Ui.diamond(self, Vector2(cx, rect.position.y + rect.size.y * 0.5), 6.0, Ui.GOLD_HI)
 	draw_rect(rect, Color(0, 0, 0, 0.5))
 	var fill := Rect2(rect.position, Vector2(rect.size.x * clampf(k, 0.0, 1.0), rect.size.y))
 	draw_rect(fill, c1)
@@ -43,7 +59,7 @@ func _draw() -> void:
 		var x := 40.0 + i * 218.0
 		var cd: float = p.skill_cds[i]
 		var total: float = Anims.MOVES[p.cdef["skills"][i]]["cd"] * world.skill_cd_mult()
-		draw_rect(Rect2(x, 136, 210, 36), Color(0.1, 0.04, 0.18, 0.86))
+		_chip(Rect2(x, 136, 210, 36))
 		draw_rect(Rect2(x, 136, 210.0 * (1.0 - clampf(cd / total, 0.0, 1.0)), 36), Color(pc, 0.5) if cd <= 0.0 else Color(0.4, 0.4, 0.5, 0.5))
 		_text(Vector2(x + 8, 162), "[%s] %s" % [keys[i], p.cdef["skill_names"][i]], 20, Color.WHITE if cd <= 0.0 else Color(0.7, 0.7, 0.75))
 		if cd > 0.0:
@@ -57,7 +73,7 @@ func _draw() -> void:
 		var mc := Color(m.cdef["main"])
 		var out := m.bench_t > 0.0 or m.hp <= 0.0
 		var busy := m.mode == "assist"
-		draw_rect(Rect2(40, y, 330, 46), Color(0.1, 0.04, 0.18, 0.82))
+		_chip(Rect2(40, y, 330, 46))
 		draw_rect(Rect2(40, y, 6, 46), mc if not out else Color(0.4, 0.4, 0.45))
 		_text(Vector2(58, y + 22), "[%d] %s" % [i + 1, m.cdef["name"]], 22, Color.WHITE if not out else Color(0.6, 0.6, 0.65))
 		var note := "회복 중 %d초" % ceili(m.bench_t) if m.bench_t > 0.0 else ("마무리 일격" if busy else "대기")
@@ -78,7 +94,7 @@ func _draw() -> void:
 	var a := world.auto
 	if a != null:  # 오토 자리가 비어 있으면 그리지 않는다
 		var ac := Color(a.cdef["main"])
-		draw_rect(Rect2(40, y, 330, 46), Color(0.1, 0.04, 0.18, 0.82))
+		_chip(Rect2(40, y, 330, 46))
 		draw_rect(Rect2(40, y, 6, 46), ac)
 		_text(Vector2(58, y + 22), "오토  " + a.cdef["name"], 22, Color.WHITE)
 		if not a.alive():
@@ -88,7 +104,7 @@ func _draw() -> void:
 		y += 54.0
 	if world.roster["buff"] != "":  # 버프 자리가 비어 있으면 그리지 않는다
 		var b: Dictionary = Chars.LIST[world.roster["buff"]]
-		draw_rect(Rect2(40, y, 330, 46), Color(0.1, 0.04, 0.18, 0.82))
+		_chip(Rect2(40, y, 330, 46))
 		draw_rect(Rect2(40, y, 6, 46), Color(b["main"]))
 		_text(Vector2(58, y + 22), "버프  " + b["name"], 22, Color.WHITE)
 		_text(Vector2(58, y + 42), b["buff_text"], 18, Color("ffe9a8"))
@@ -99,9 +115,7 @@ func _draw() -> void:
 	_text(Vector2(660, 96), "성문  %d / %d" % [ceili(world.gate_hp), int(world.gate_max)], 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 600.0)
 	var bs: Enemy = world.boss()
 	if bs != null:  # 보스의 체력
-		draw_rect(Rect2(560, 126, 800, 30), Color(0, 0, 0, 0.7))
-		draw_rect(Rect2(564, 130, 792.0 * clampf(bs.hp / bs.max_hp, 0.0, 1.0), 22), Color("ff3fa4"))
-		draw_rect(Rect2(560, 126, 800, 30), Color("ffd766"), false, 3.0)
+		_bar(Rect2(564, 130, 792, 22), bs.hp / bs.max_hp, Ui.RIFT, Color("f0a0ff"))
 		_text(Vector2(560, 150), bs.def["name"], 22, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 800.0)
 	# 우상단: 남은 적, 콤보, 연계 버프
 	_text(Vector2(0, 62), "남은 적  %d" % world.remaining(), 30, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 1880.0)
@@ -110,19 +124,28 @@ func _draw() -> void:
 	if world.chain_t > 0.0:
 		_text(Vector2(0, 350), "연계 교대  공격력 +25%%  %.1f" % world.chain_t, 28, Color("ffc2ee"), HORIZONTAL_ALIGNMENT_RIGHT, 1860.0)
 	# 조작 안내
+	Ui.shade(self, Rect2(0, 1000, 1920, 80), 0.0, 0.7)
 	_text(Vector2(40, 1050), "A/D 이동   Space 점프   J 공격   W+J 띄우기   K ·L 스킬   O 오의   Shift 대시   I 교대 (1·2·3 지명)   Esc 일시 정지", 24, Color(1, 1, 1, 0.85))
 	# 알림 띠
 	if world.banner_t > 0.0:
 		var al := minf(1.0, world.banner_t * 3.0)
-		draw_rect(Rect2(0, 400, 1920, 150), Color(0.1, 0.05, 0.22, 0.72 * al))
-		draw_rect(Rect2(0, 400, 1920, 5), Color(1.0, 0.84, 0.4, al))
-		draw_rect(Rect2(0, 545, 1920, 5), Color(1.0, 0.84, 0.4, al))
-		_text(Vector2(0, 505), world.banner, 84, Color(1.0, 0.9, 0.55, al), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+		var ca := Color(0.05, 0.02, 0.03, 0.0)
+		var cb := Color(0.3, 0.05, 0.08, 0.82 * al)
+		draw_polygon(PackedVector2Array([Vector2(0, 400), Vector2(1920, 400), Vector2(1920, 550), Vector2(0, 550)]), PackedColorArray([cb, cb, cb, cb]))
+		draw_polygon(PackedVector2Array([Vector2(0, 400), Vector2(500, 400), Vector2(500, 550), Vector2(0, 550)]), PackedColorArray([Color(0.05, 0.02, 0.03, 0.8 * al), ca, ca, Color(0.05, 0.02, 0.03, 0.8 * al)]))
+		draw_polygon(PackedVector2Array([Vector2(1420, 400), Vector2(1920, 400), Vector2(1920, 550), Vector2(1420, 550)]), PackedColorArray([ca, Color(0.05, 0.02, 0.03, 0.8 * al), Color(0.05, 0.02, 0.03, 0.8 * al), ca]))
+		for ly in [400.0, 406.0, 544.0, 550.0]:
+			draw_line(Vector2(0, ly), Vector2(1920, ly), Color(Ui.GOLD, al * (1.0 if ly == 400.0 or ly == 550.0 else 0.5)), 2.0 if ly == 400.0 or ly == 550.0 else 1.0)
+		var dv := Ui.kit("divider_simple")
+		if dv != null:
+			draw_texture_rect(dv, Rect2(660, 520, 600, 38), false, Color(1, 1, 1, al))
+		_text(Vector2(0, 500), world.banner, 78, Color(Ui.GOLD_HI, al), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	if world.phase == "win":
 		var rw: Dictionary = world.rewards
 		if not rw.is_empty():
-			draw_rect(Rect2(560, 580, 800, 270), Color(0.1, 0.05, 0.22, 0.86))
-			draw_rect(Rect2(560, 580, 800, 270), Color("ffd766"), false, 4.0)
+			draw_rect(Rect2(580, 596, 760, 240), Color(0.07, 0.03, 0.045, 0.9))
+			if not Ui.frame(self, "panel_frame", Rect2(520, 556, 880, 320)):
+				draw_rect(Rect2(560, 580, 800, 270), Ui.GOLD, false, 3.0)
 			_text(Vector2(560, 634), "보상" + ("  (첫 방어 1.5배)" if rw["first"] else ""), 30, Color("ffe9a8"), HORIZONTAL_ALIGNMENT_CENTER, 800.0)
 			_text(Vector2(560, 686), "귀족 전원  경험치 +%d · 유대 +%d      금화 +%d      교류 기회 +1" % [rw["exp"], rw.get("bond", 0), rw["gold"]], 26, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 800.0)
 			if rw.get("join", []).size() > 0:
@@ -140,24 +163,31 @@ func _draw() -> void:
 		_text(Vector2(0, 640), "Enter  다시 도전      Esc  스테이지 선택      H  저택으로 복귀", 36, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	if world.tip_t > 0.0 and world.phase == "fight" and not world.paused:  # 전투 도움말
 		var al := clampf(minf(world.tip_t, 7.0 - world.tip_t) * 3.0, 0.0, 1.0)
-		draw_rect(Rect2(260, 930, 1400, 78), Color(0.08, 0.04, 0.2, 0.88 * al))
-		draw_rect(Rect2(260, 930, 1400, 78), Color(1.0, 0.84, 0.4, al), false, 3.0)
-		draw_rect(Rect2(260, 930, 10, 78), Color(1.0, 0.84, 0.4, al))
-		draw_multiline_string(font, Vector2(292, 962), world.tip, HORIZONTAL_ALIGNMENT_LEFT, 1340.0, 24, 2, Color(1, 1, 1, al))
+		draw_rect(Rect2(260, 930, 1400, 78), Color(0.07, 0.03, 0.045, 0.9 * al))
+		draw_rect(Rect2(260, 930, 1400, 78), Color(Ui.GOLD, al), false, 2.0)
+		Ui.diamond(self, Vector2(260, 969), 8.0, Color(Ui.GOLD_HI, al))
+		Ui.diamond(self, Vector2(1660, 969), 8.0, Color(Ui.GOLD_HI, al))
+		draw_multiline_string(Ui.bold_font, Vector2(292, 962), world.tip, HORIZONTAL_ALIGNMENT_LEFT, 1340.0, 24, 2, Color(Ui.TEXT, al))
 	if world.paused and show_keys:  # 일시 정지 중의 조작 안내
-		draw_rect(Rect2(0, 0, 1920, 1080), Color(0.04, 0.02, 0.12, 0.92))
+		draw_rect(Rect2(0, 0, 1920, 1080), Color(0.05, 0.02, 0.03, 0.94))
 		_text(Vector2(0, 150), "조작 안내", 72, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 		for i in range(Opt.KEYS.size()):
 			_text(Vector2(460, 250.0 + i * 62.0), Opt.KEYS[i][0], 34, Color.WHITE)
 			_text(Vector2(460, 250.0 + i * 62.0), Opt.KEYS[i][1], 34, Color("ffe9a8"), HORIZONTAL_ALIGNMENT_RIGHT, 1000.0)
 		_text(Vector2(0, 1000), "C 또는 Esc  닫기", 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	elif world.paused:
-		draw_rect(Rect2(0, 0, 1920, 1080), Color(0.04, 0.02, 0.12, 0.78))
-		_text(Vector2(0, 430), "일시 정지", 96, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
-		_text(Vector2(0, 540), "Esc / Enter  계속", 38, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
-		_text(Vector2(0, 600), "R  이 스테이지 다시 시작", 38, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
-		_text(Vector2(0, 660), "Q  스테이지 선택으로      H  저택으로 복귀", 38, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
-		_text(Vector2(0, 720), "C  조작 안내      O  설정", 38, Color("ffe9a8"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+		draw_rect(Rect2(0, 0, 1920, 1080), Color(0.05, 0.02, 0.03, 0.82))
+		if Ui.frame(self, "title_plate", Rect2(690, 250, 540, 111)):
+			Ui.text(self, Ui.title_font, Vector2(690, 320), "일시 정지", 40, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, 540.0)
+		else:
+			_text(Vector2(0, 330), "일시 정지", 96, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+		var rows := [["Esc · Enter", "계속"], ["R", "이 스테이지 다시 시작"], ["Q", "스테이지 선택으로"], ["H", "저택으로 복귀"], ["C", "조작 안내"], ["O", "설정"]]
+		for i in range(rows.size()):
+			var br := Rect2(700, 400.0 + i * 82.0, 520, 67)
+			if not Ui.frame(self, "button", br):
+				_chip(br)
+			Ui.text(self, Ui.bold_font, Vector2(br.position.x + 70.0, br.position.y + 43.0), rows[i][0], 22, Ui.GOLD)
+			Ui.text(self, Ui.title_font, Vector2(br.position.x, br.position.y + 45.0), rows[i][1], 28, Ui.TEXT, HORIZONTAL_ALIGNMENT_CENTER, br.size.x + 90.0)
 	if not world.cutin.is_empty():
 		_cutin()
 
