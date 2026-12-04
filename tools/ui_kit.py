@@ -36,8 +36,8 @@ PARTS = {
     'corner':         dict(scale=0.6, axes=None, use='화면 귀퉁이 장식 (왼쪽 위). 다른 귀퉁이는 뒤집어 쓴다'),
     'medallion':      dict(scale=0.5, axes=None, use='초상·아이콘 둥근 테두리 (안쪽 투명)'),
 }
-# 아직 게임 폴더(kit/)에 내지 않는 부품: 디렉터가 두 벌(개발 스레드·일러스트 스레드 Codex) 중 고르는 중
-HOLD = {'name_plate', 'divider_simple'}
+# 아직 게임 폴더(kit/)에 내지 않는 부품(디렉터가 고르는 중일 때 이름을 넣는다). 이름표·짧은 구분선은 2026-12-04 A안(개발 스레드 것)으로 확정
+HOLD = set()
 DIALOG_FILL_ALPHA = 224   # 대화창 안쪽 짙은 판의 불투명도(뒤 그림이 살짝 비치게)
 MIN_RUN = 0.08            # 이보다 짧은 민무늬 구간은 장식 속 틈으로 보고 무시한다(길이 비율)
 

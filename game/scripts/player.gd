@@ -412,7 +412,7 @@ func update_rig(delta: float) -> void:
 	mirror.facing = facing
 	mirror.apply()
 	mirror.position.y = (ground_y - position.y) * 2.0 + 6.0
-	mirror.visible = position.y > ground_y - 180.0
+	mirror.visible = position.y > ground_y - 180.0 and world.map.is_empty()   # 맵 그림이 있으면 비친 모습 대신 그림자를 쓴다
 	rig.visible = not (inv > 0.0 and state != "hurt" and state != "atk" and int(t * 20.0) % 2 == 0)  # 피격 뒤 무적 시간에는 깜빡인다
 
 

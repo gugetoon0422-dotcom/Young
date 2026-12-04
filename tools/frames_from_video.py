@@ -15,6 +15,7 @@ import os
 import cv2
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 
@@ -48,6 +49,12 @@ def read_frames(path, want):
                 for y in (0, h - 1):
                     if near[y, x] == 1:
                         cv2.floodFill(near, m, (x, y), 2)
+            # 팔과 몸 사이처럼 둘러싸인 곳에 남은 배경색도 지운다(테두리에 닿지 않아 위에서 못 지운 덩어리)
+            lab, n = ndimage.label(near == 1)
+            if n:
+                sizes = ndimage.sum(near == 1, lab, range(1, n + 1))
+                big = np.isin(lab, 1 + np.nonzero(sizes >= 600)[0])
+                near[big] = 2
             al = cv2.morphologyEx((near != 2).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(bool)
             out[i] = (rgb, al)
         i += 1

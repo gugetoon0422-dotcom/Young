@@ -11,17 +11,14 @@
 - 같은 사건이 0.03초 안에 또 오면 건너뛰고, 동시에 12개까지만 낸다(`game/scripts/sfx.gd`).
 - 음량은 설정의 "효과음"을 따른다.
 
-## 소리 재료: plinkfx
+## 소리 재료
 
-[plinkfx](https://github.com/maximilianfeix/plinkfx) — 코드로 만든 게임 효과음 274종. **소리는 CC0(공개 저작물), 도구는 MIT.** 상업 이용 가능, 표기 불필요.
+둘 다 **CC0(공개 저작물)** 이라 상업 이용 가능, 표기 불필요.
 
-```bash
-npx plinkfx render coin -o coin.wav        # 소리 하나
-npx plinkfx export out/ --variants          # 전부, 네 벌씩 (OGG 는 --format both, ffmpeg 필요)
-```
+- **Kenney 녹음 소리** ("RPG Audio", "Impact Sounds") — 실제 칼·천·갑옷·타격을 녹음한 것. 타격과 클릭의 중심 재료. 쓰는 파일만 `tools/sfx/src/kenney/` 에 둔다(받은 곳은 그 폴더의 README).
+- **[plinkfx](https://github.com/maximilianfeix/plinkfx)** — 코드로 합성하는 효과음(도구는 MIT). 바람 소리와 종소리처럼 녹음 재료에 없는 것을 만든다. 정의는 `tools/sfx/defs/`.
 
-소리마다 숫자 몇 개(파형·주파수·길이 등)로 되어 있어 고쳐서 우리 게임에 맞는 소리를 만들 수 있다.
-고친 소리의 정의는 `tools/sfx/` 에 두어 다시 만들 수 있게 한다.
+만드는 법: `tools/sfx/recipes.json` 에 사건마다 "어떤 재료를 어떻게 겹칠지"를 적고, `python3 tools/sfx/build.py` 가 섞어서 방 울림(`post.py`)을 입히고 음량을 맞춰 `game/sfx/` 에 굽는다.
 
 ## 사건 이름 (지금 코드가 알리는 것)
 
@@ -50,47 +47,45 @@ npx plinkfx export out/ --variants          # 전부, 네 벌씩 (OGG 는 --form
 
 분위기는 게임의 방향(귀족, 중세 판타지, 고풍스러움)에 맞춘다. 전자음 느낌이 강한 소리는 피하거나 낮게 다듬는다.
 
-## 지금 들어 있는 소리 (첫 묶음, 2판)
+## 지금 들어 있는 소리 (첫 묶음, 4판)
 
-1판은 "싸구려, 플래시 게임 같다"는 평을 받아 전부 다시 만들었다. 2판의 원칙:
+디렉터의 평에 따라 정해진 원칙:
 
-- **마른 소리를 그대로 쓰지 않는다.** plinkfx 로 만든 소리에 `tools/sfx/post.py` 가 돌로 지은 방의 울림(잔향)을 입히고, 낮은 음을 보강하고 높은 음을 깎는다.
-- **삐 소리·튕기는 소리·맨 잡음을 피한다.** 가락은 낮은 종소리로, 바람 소리는 낮은 대역 위주로, 타격은 "날 소리 + 몸통 + 낮은 울림 + 쇠 여운" 여러 겹으로.
-- UI 는 작고 낮게. 눈에 띄는 것보다 방해하지 않는 쪽.
+- 1판 "싸구려, 플래시 게임 같다" → 마른 소리를 그대로 쓰지 않는다. 방 울림을 입힌다. 삐 소리·튕기는 현 소리는 쓰지 않는다.
+- 2판 "피격·클릭이 별로, 북소리 같은 게 싫다" → **"둥" 하는 낮은 음을 쓰지 않는다.** 합성에서는 음이 떨어지는 사인파와 낮은 `modal`, 녹음에서는 `impact_soft`·`impact_wood_heavy`·`impact_punch_heavy` 같은 낮은 쿵 소리를 피하고, 몸통 소리를 쓸 때도 낮은 음을 잘라(hp) 작게 깐다.
+- 3판 뒤 "녹음 소리 써도 된다" → 타격과 클릭은 녹음 소리를 중심으로, 합성음은 받치는 겹으로만.
 
-사건마다 네 벌(`_0`~`_3`), 48 kHz 모노 OGG. 정의는 `tools/sfx/defs/<사건>.json`, 목표 음량과 방 종류는 `tools/sfx/events.tsv`.
-다시 만들기: `bash tools/sfx/build.sh` (전부) 또는 `bash tools/sfx/build.sh hit jump` (고른 것만). `PREVIEW=파일.mp3` 를 앞에 붙이면 이어 붙인 미리듣기도 나온다. node, ffmpeg, python3 + numpy 가 필요하다.
+사건마다 네 벌(`_0`~`_3`), 48 kHz 모노 OGG.
+다시 만들기: `python3 tools/sfx/build.py` (전부) 또는 `python3 tools/sfx/build.py hit jump` (고른 것만). `--preview 파일.mp3` 를 붙이면 이어 붙인 미리듣기도 나온다. node, ffmpeg, python3 + numpy 가 필요하다.
 
-| 사건 | 바탕 (plinkfx) | 2판의 소리 | 길이 | 피크 |
-| --- | --- | --- | --- | --- |
-| `ui_move` | `click-soft` | 낮은 나무 "톡", 방 울림 살짝 | 0.5초 | -17 dB |
-| `ui_ok` | `confirm` | 인장을 찍는 둔한 소리 + 낮은 종 두 음(솔·레)이 함께 울림 | 1.7초 | -15 dB |
-| `ui_back` | `cancel` | 두꺼운 책을 덮는 소리 + 낮은 종 한 음 | 1.4초 | -17 dB |
-| `text_next` | `page-turn` | 낮게 깎은 양피지 넘김 | 0.5초 | -19 dB |
-| `swing` | `swing` | 낮은 바람 + 칼날의 가는 떨림 | 0.6초 | -9 dB |
-| `swing_big` | `whoosh` | 깊게 끌어모았다 내려치는 바람, 큰 방 울림 | 1.3초 | -6 dB |
-| `hit` | `hit`, `sword-hit` | 베는 날 소리 + 몸통 + 낮은 울림 + 쇠 여운 | 0.85초 | -5 dB |
-| `hit_heavy` | `hit-heavy`, `sword-hit` | 위를 더 낮고 길게, 두 번 갈라지는 충격, 긴 여운 | 1.7초 | -3 dB |
-| `hurt` | `thud`, `block` | 갑옷 위로 받는 둔한 충격 | 0.9초 | -4 dB |
-| `jump` | `toss` | 발 구르는 낮은 소리 + 옷자락 | 0.7초 | -12 dB |
-| `dash` | `dash` | 낮고 빠른 바람 | 0.7초 | -8 dB |
-
-길이는 울림 꼬리까지 포함한 값이다(본 소리는 훨씬 짧다).
+| 사건 | 재료 (K = Kenney 녹음, P = plinkfx 합성) | 소리 | 피크 |
+| --- | --- | --- | --- |
+| `ui_move` | K `metal_latch` (조금 낮춤) | 작은 쇠 걸쇠 "틱" | -20 dB |
+| `ui_ok` | K `metal_click` + P 맑은 종 두 음(작게) | 쇠 "딸깍" 뒤에 종 여운 | -16 dB |
+| `ui_back` | K `book_flip_3` + P 내려가는 종(아주 작게) | 책장 넘기는 소리 | -18 dB |
+| `text_next` | K `book_flip_3` (짧고 작게) | 종이 넘김 | -22 dB |
+| `swing` | P 바람 + K `draw_knife` | 바람 가르는 소리에 실제 칼날 스치는 소리 | -9 dB |
+| `swing_big` | P 긴 바람 + K `draw_knife`(낮춤) + K `cloth_1` | 위를 더 길고 깊게, 옷자락 휘날림 | -6 dB |
+| `hit` | K `knife_slice` + K `impact_plate_light` + K `impact_punch_medium`(낮은 음 자르고 작게) | 베는 소리 + 쇠판 부딪힘 | -5.5 dB |
+| `hit_heavy` | K `knife_slice`(낮춤) + `chop` + `impact_plate_medium` + `impact_metal_light` + `impact_punch_medium` | 더 낮고 긴 베기 + 묵직한 쇠 충격 + 쇠 여운 | -4 dB |
+| `hurt` | K `impact_plate_medium` + K `cloth` + K `impact_punch_medium`(작게) | 갑옷에 받는 충격 + 옷 쓸림 | -4.5 dB |
+| `jump` | K `cloth` + K `handle_small_leather` | 옷자락과 가죽 소리 | -13 dB |
+| `dash` | K `cloth_1`(빠르게) + P 바람 | 옷자락이 바람을 가름 | -8 dB |
 
 ## 남은 사건의 후보 (아직 넣지 않음)
 
-| 사건 | plinkfx 후보 | 메모 |
+| 사건 | 후보 (K = Kenney 녹음, 나머지는 plinkfx) | 메모 |
 | --- | --- | --- |
-| `block` | `block`, `sword-clash`, `sword-hit` | `block` 이 둔한 쇠 소리라 잘 맞음 |
+| `block` | K `impact_metal_medium`, K `impact_plate_heavy`, `sword-clash` | 녹음 쇠 충격 + 합성 쇠 울림 |
 | `skill` | `spell-cast`, `sword-draw`, `charge-up` | `charge-up` 은 전자음이 강해 고쳐야 함 |
 | `ult` | `summon`, `level-up`, `lightning` | 여러 겹을 섞어 새로 만들 예정 |
 | `tag` | `summon`, `harp`, `teleport` | 하프 + 솟는 바람 |
-| `enemy_die` | `body-fall`, `creature-die`, `debris` | 원래 `enemy-die` 는 8비트라 쓰지 않음 |
+| `enemy_die` | K `drop_leather`, K `cloth`, `debris` | 원래 `enemy-die` 는 8비트라 쓰지 않음 |
 | `explode` | `explosion-small`, `explosion` | crunch 겹만 빼면 됨 |
 | `enemy_shot` | `bow-twang`, `toss` | |
 | `arrow` | `bow-twang`(높게), `arrow-hit` | 여러 발이 겹치므로 짧고 작게 |
 | `shockwave` | `shockwave`, `explosion-distant`, `rock-crumble` | 톱니파 겹을 빼고 땅 울림 위주로 |
-| `gate_hit` | `door-heavy`(쾅 부분), `crate-break`, `arrow-hit` | 나무 + 쇠 |
+| `gate_hit` | K `door_close`, K `impact_plank_medium`, K `impact_metal_heavy` | 나무 + 쇠. 북처럼 들리지 않게 주의 |
 | `wave_start` | `boss-intro`, `round-start` | 낮은 금관 느낌으로 뿔나팔 두 음 |
 | `win` | `victory`, `level-complete`, `harp` | 네모파를 현·금관 느낌으로 바꿈 |
 | `lose` | `game-over`, `boss-intro` | 낮게 내려가는 세 음 |

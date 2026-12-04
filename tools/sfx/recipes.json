@@ -1,0 +1,39 @@
+{
+  "ui_move":   {"peak": -20, "room": "ui",   "vary": 1.0, "layers": [
+    {"src": ["kenney/metal_latch"], "rate": 0.8, "lp": 7000}]},
+  "ui_ok":     {"peak": -16, "room": "bell", "vary": 0.3, "layers": [
+    {"src": ["kenney/metal_click"], "rate": 0.9},
+    {"src": ["plink:ui_ok"], "gain": -5, "at": 0.01}]},
+  "ui_back":   {"peak": -18, "room": "ui",   "vary": 0.3, "layers": [
+    {"src": ["kenney/book_flip_3"], "rate": 0.9},
+    {"src": ["plink:ui_back"], "gain": -8}]},
+  "text_next": {"peak": -22, "room": "ui",   "vary": 1.5, "layers": [
+    {"src": ["kenney/book_flip_3"], "rate": 1.1, "lp": 6000}]},
+  "swing":     {"peak": -9,  "room": "air",  "vary": 0.8, "layers": [
+    {"src": ["plink:swing"]},
+    {"src": ["kenney/draw_knife_1", "kenney/draw_knife_2"], "gain": -6, "at": 0.03, "hp": 1500}]},
+  "swing_big": {"peak": -6,  "room": "air_big", "vary": 0.6, "layers": [
+    {"src": ["plink:swing_big"]},
+    {"src": ["kenney/draw_knife_2", "kenney/draw_knife_1"], "rate": 0.8, "gain": -6, "at": 0.14},
+    {"src": ["kenney/cloth_1"], "rate": 1.1, "gain": -5, "at": 0.1}]},
+  "hit":       {"peak": -5.5, "room": "impact", "vary": 0.8, "layers": [
+    {"src": ["kenney/knife_slice", "kenney/knife_slice_2"], "rate": 0.9},
+    {"src": ["kenney/impact_plate_light_000", "kenney/impact_plate_light_001", "kenney/impact_plate_light_002", "kenney/impact_plate_light_003"], "gain": -5, "at": 0.03},
+    {"src": ["kenney/impact_punch_medium_000", "kenney/impact_punch_medium_001", "kenney/impact_punch_medium_002", "kenney/impact_punch_medium_003"], "hp": 150, "gain": -9, "at": 0.03}]},
+  "hit_heavy": {"peak": -4,  "room": "impact_big", "vary": 0.6, "layers": [
+    {"src": ["kenney/knife_slice_2", "kenney/knife_slice"], "rate": 0.75},
+    {"src": ["kenney/chop"], "gain": -8, "at": 0.02},
+    {"src": ["kenney/impact_plate_medium_000", "kenney/impact_plate_medium_001", "kenney/impact_plate_medium_002", "kenney/impact_plate_medium_003"], "hp": 100, "gain": -3, "at": 0.04},
+    {"src": ["kenney/impact_metal_light_003", "kenney/impact_metal_light_000"], "gain": -8, "at": 0.04},
+    {"src": ["kenney/impact_punch_medium_001", "kenney/impact_punch_medium_002", "kenney/impact_punch_medium_003", "kenney/impact_punch_medium_000"], "rate": 0.85, "hp": 120, "gain": -7, "at": 0.04}]},
+  "hurt":      {"peak": -4.5, "room": "impact", "vary": 0.8, "layers": [
+    {"src": ["kenney/impact_plate_medium_001", "kenney/impact_plate_medium_002", "kenney/impact_plate_medium_003", "kenney/impact_plate_medium_004"], "rate": 0.9, "hp": 120},
+    {"src": ["kenney/cloth_2", "kenney/cloth_4"], "gain": -6},
+    {"src": ["kenney/impact_punch_medium_002", "kenney/impact_punch_medium_003", "kenney/impact_punch_medium_000", "kenney/impact_punch_medium_001"], "hp": 150, "gain": -8}]},
+  "jump":      {"peak": -13, "room": "air",  "vary": 1.0, "layers": [
+    {"src": ["kenney/cloth_2", "kenney/cloth_4", "kenney/cloth_3", "kenney/cloth_2"], "rate": 1.15, "hp": 150},
+    {"src": ["kenney/handle_small_leather", "kenney/handle_small_leather_2"], "gain": -8}]},
+  "dash":      {"peak": -8,  "room": "air",  "vary": 0.8, "layers": [
+    {"src": ["kenney/cloth_1"], "rate": 1.25, "hp": 120},
+    {"src": ["plink:dash"], "gain": -4}]}
+}
