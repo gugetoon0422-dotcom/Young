@@ -27,6 +27,10 @@
 | 이름 | 쓰는 곳 | 상태 | 파일 |
 | --- | --- | --- | --- |
 | `title_loop` | 타이틀 화면 배경(`game/art/ui/title/title.webp` 자리) | 시안 1 — 디렉터 승인(2026-12-04), 타이틀에 붙음(`menus.gd`). 실제 화면에서 반복 지점 확인은 남음 | `game/video/title_loop.ogv` (8.04초, 25fps, 201장) |
+| `bond_loop` | 교류 화면의 방 배경(`docs/MIRROR_ROOM.md` "영상으로") | 디렉터가 직접 만든 영상을 일러스트 스레드가 반복용으로 다듬음(2026-12-04). 붙이는 일은 개발 스레드에 요청됨 | `game/video/bond_loop.ogv` (13.7초, 24fps, 329장) |
+
+- `bond_loop` 원본: `assets/src/video/bond/bond_room_director.mp4` (3840×2160, 14.2초), 확인용 `bond_loop.mp4`. 끝 12장을 처음 12장과 섞어 반복시켰다.
+- 반복 만들기 도구: `tools/video_loop.py` (끝과 처음을 섞어 잇는다. 크게 움직이는 것이 있으면 두 겹으로 비칠 수 있으니 결과를 꼭 눈으로 본다).
 
 ### title_loop 시안 1
 
