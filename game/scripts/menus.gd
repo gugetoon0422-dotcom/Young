@@ -429,8 +429,7 @@ func _draw_title() -> void:
 		draw_texture_rect(tex, Rect2(180.0 + i * 420.0 - w * 0.5, 220.0, w, h), false, Color(1, 1, 1, 0.9))
 	Ui.shade(self, Rect2(0, 0, 1920, 460), 0.85, 0.0)
 	Ui.shade(self, Rect2(0, 480, 1920, 600), 0.0, 0.85)
-	_text(Vector2(0, 200), "NOBLESSE RAMPART", 130, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
-	_text(Vector2(0, 290), "성벽의 귀족들", 64, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	_text(Vector2(0, 200), "Nobleguard", 130, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	for i in range(TITLE.size()):
 		var on := i == title_i
 		var y := 600.0 + i * 88.0
