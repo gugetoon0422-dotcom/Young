@@ -17,6 +17,7 @@ var pc := 0
 var cast := {}               # 화면에 서 있는 인물: 키 → 자리(left/center/right)
 var names := {}              # 키 → 화면에 보이는 이름
 var bg := "black"
+var bgm := ""                # @bgm 으로 정한 배경음악. 비어 있으면 장면 기본 곡, "off" 면 음악 없음
 var who := ""                # 지금 말하는 사람(키 또는 이름). 비어 있으면 해설
 var text := ""
 var shown := 0.0             # 지금까지 나온 글자 수
@@ -48,6 +49,7 @@ func start(id: String, done: Callable) -> bool:
 	for k in Chars.LIST.keys():
 		names[k] = Chars.LIST[k]["name"]
 	bg = "black"
+	bgm = ""
 	history = []
 	choices = []
 	show_history = false
@@ -115,6 +117,8 @@ func _run() -> void:
 		match p[0]:
 			"bg":
 				bg = p[1]
+			"bgm":  # @bgm 이름 : 배경음악을 바꾼다(game/music/<이름>.ogg). @bgm off = 끔, @bgm 만 쓰면 장면 기본 곡으로
+				bgm = p[1] if p.size() > 1 else ""
 			"show":
 				cast[p[1]] = p[2] if p.size() > 2 else "center"
 			"hide":
