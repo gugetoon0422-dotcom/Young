@@ -2,6 +2,7 @@
 
 Codex 원본 assets/src/ui/cards/frame.png · emblems.png(3×3 문양 묶음) · beam.png · glow.png · flare.png
 → game/art/ui/cards/frame.png (660×1200, 화면 330×600 의 2배), <키>.png 9장 (440×440, 화면 220×220 의 2배),
+  <키>_glow.png 9장 (560×560, 화면 280×280: 문양 뒤의 빛, 검은 바탕),
   빛 그림 beam.png (512×1536) · glow.png (1024×1024) · flare.png (256×256) — 검은 바탕, 더하기 섞기용
 
     python3 tools/card_art.py
@@ -63,8 +64,19 @@ def lights():
         out['beam'] = fade_edges(a, side=0.12, bottom=0.12)
     p = SRC / 'glow.png'
     if p.exists():
-        a = black_level(np.array(Image.open(p).convert('RGB').resize((1024, 1024), Image.LANCZOS)).astype(np.float32))
-        out['glow'] = fade_edges(a, radial=0.15)
+        a = black_level(np.array(Image.open(p).convert('RGB')).astype(np.float32))
+        ys, xs = np.where(a.max(axis=2) > 10)                               # 빛이 있는 곳에 맞춰 잘라 화면에서 작아지지 않게
+        cy, cx = (ys.min() + ys.max()) / 2, (xs.min() + xs.max()) / 2
+        r = max(ys.max() - ys.min(), xs.max() - xs.min()) / 2 * 1.08
+        a = np.array(Image.fromarray(a.astype(np.uint8)).crop((int(cx - r), int(cy - r), int(cx + r), int(cy + r)))
+                     .resize((1024, 1024), Image.LANCZOS)).astype(np.float32)
+        # 구름 결만 있으면 회색 연기처럼 보여서, 살짝 흐리게 한 구름 + 부드러운 빛 덩어리를 섞어 빛으로 읽히게 한다
+        a = ndi.gaussian_filter(a, (4, 4, 0))
+        yy, xx = np.mgrid[0:1024, 0:1024]
+        core = np.exp(-(((xx - 511.5) ** 2 + (yy - 511.5) ** 2) / (2 * 230.0 ** 2)))[..., None] * np.array([235, 240, 248])
+        a = a * 0.7 + core * 0.55
+        a = a * (255 / max(1.0, np.percentile(a.max(axis=2), 99.7)))
+        out['glow'] = fade_edges(a, radial=0.18)
     p = SRC / 'flare.png'
     if p.exists():
         a = black_level(np.array(Image.open(p).convert('RGB')).astype(np.float32))
@@ -79,6 +91,18 @@ def lights():
     for k, a in out.items():
         Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(OUT / f'{k}.png', optimize=True)
         print(k, a.shape[1], 'x', a.shape[0])
+
+
+def emblem_glow(em):
+    """문양 뒤에 깔 빛(<키>_glow.png): 문양을 크게 흐려 만든 부드러운 빛. 560×560 = 화면 280×280,
+    가운데가 문양(440 → 화면 220)과 같다. 더하기 섞기로 문양 **뒤**에 그린다(문양 위에 겹쳐 그리면 하얗게 타 버린다)"""
+    a = np.zeros((560, 560), np.float32)
+    lum = em[..., :3].astype(np.float32).mean(axis=2) / 255 * em[..., 3] / 255
+    a[60:500, 60:500] = lum
+    g = ndi.gaussian_filter(a, 16) * 0.75 + ndi.gaussian_filter(a, 40) * 0.6
+    g = g / max(1e-6, g.max())
+    rgb = (g[..., None] * np.array([236, 241, 248]))
+    return Image.fromarray(np.clip(fade_edges(rgb, radial=0.1), 0, 255).astype(np.uint8))
 
 
 def main():
@@ -108,6 +132,7 @@ def main():
         sq = Image.new('RGBA', (440, 440))
         sq.alpha_composite(img, ((440 - img.width) // 2, (440 - img.height) // 2))
         sq.save(OUT / f'{k}.png', optimize=True)
+        emblem_glow(np.array(sq)).save(OUT / f'{k}_glow.png', optimize=True)
     print('frame 660x1200, emblems', len(KEYS))
     lights()
 
