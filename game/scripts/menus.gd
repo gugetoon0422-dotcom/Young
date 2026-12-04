@@ -42,7 +42,9 @@ var opt_i := 0               # 설정에서 고른 항목
 var opt_msg_t := 0.0
 const TITLE := ["시작", "설정", "조작 안내", "끝내기"]
 var bond_i := 0              # 교류에서 고른 귀족
-var hall := BondHall.new()   # 교류 화면의 초상화 복도
+var hall := BondHall.new()
+var codex_set := {}                  # illust/codex/codex.json
+var codex_pick := {}                 # 귀족 키 → 지금 고른 대표 그림 번호   # 교류 화면의 초상화 복도
 var bond_msg := ""
 var bond_msg_t := 0.0
 var slot_i := 0              # 장비 화면에서 고른 자리
@@ -162,7 +164,10 @@ func key(code: int) -> void:
 				open("codex")
 		"codex":
 			var ckeys: Array = Chars.keys()
-			if left or up:
+			var pics: Array = _codex_pics(ckeys[noble_i])
+			if (left or right) and pics.size() > 1:  # 그림이 여러 장인 귀족은 ← → 로 대표 그림을 바꿔 본다
+				codex_pick[ckeys[noble_i]] = (_codex_pick(ckeys[noble_i]) + (1 if right else pics.size() - 1)) % pics.size()
+			elif left or up:
 				noble_i = (noble_i + ckeys.size() - 1) % ckeys.size()
 			elif right or down:
 				noble_i = (noble_i + 1) % ckeys.size()
@@ -574,6 +579,34 @@ func _draw_nobles() -> void:
 ## 귀족 도감 (캐릭터 살펴보기).
 ## 구성(디렉터 방향, 2026-12-03): 왼쪽에 나라 색 면 + 아주 흐린 문장(자리 고정), 그 위에 귀족 목록, 인물은 색면과 밝은 면의 경계에 걸쳐 크게,
 ## 오른쪽 밝은 면에 이름과 정보. 그림 자료는 game/art/ui/
+## 귀족 도감의 대표 그림 목록(illust/codex/codex.json). 없는 귀족은 빈 목록 — 그때는 대화 일러스트를 쓴다
+func _codex_entry(k: String) -> Dictionary:
+	if codex_set.is_empty():
+		var path := "res://illust/codex/codex.json"
+		codex_set = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else {"_": 0}
+	var e = codex_set.get(k, {})
+	return e if e is Dictionary else {}
+
+
+func _codex_pics(k: String) -> Array:
+	return _codex_entry(k).get("images", [])
+
+
+func _codex_pick(k: String) -> int:
+	return clampi(int(codex_pick.get(k, _codex_entry(k).get("default", 0))), 0, maxi(0, _codex_pics(k).size() - 1))
+
+
+func _codex_tex(k: String) -> Texture2D:
+	var pics := _codex_pics(k)
+	if pics.size() > 0:
+		var path := "res://illust/codex/%s" % pics[_codex_pick(k)]
+		if ResourceLoader.exists(path):
+			if not crests.has(path):  # 가져온 그림이 투명 정보를 잃는 경우가 있어, 그림 데이터에서 다시 만든다
+				crests[path] = ImageTexture.create_from_image(load(path).get_image())
+			return crests[path]
+	return illust.get(k)
+
+
 func _draw_codex() -> void:
 	Ui.load_fonts()
 	if nations.is_empty():
@@ -639,13 +672,35 @@ func _draw_codex() -> void:
 		draw_string(Ui.title_font, Vector2(42 + ph + 24.0, ry + row_h * 0.5 - 2.0), lc["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 28 if on else 24, Color("2a2226") if on else Color(1, 1, 1, 0.92))
 		draw_string(Ui.bold_font, Vector2(42 + ph + 24.0, ry + row_h * 0.5 + 24.0), Chars.ROLE_NAMES[lc["role"]], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("6a5c5e") if on else Color(1, 1, 1, 0.6))
 	# 5. 인물: 색면과 밝은 면의 경계에 걸쳐 크게. 뒤에 옅은 그림자
-	if illust.has(k):
-		var tex: Texture2D = illust[k]
+	var tex := _codex_tex(k)
+	if tex != null:
 		var h := 1380.0
 		var w := tex.get_width() * h / tex.get_height()
 		var body := Rect2(730.0 - w * 0.5, 60.0, w, h)
 		draw_texture_rect(tex, Rect2(body.position + Vector2(20, 16), body.size), false, Color(0, 0, 0, 0.22))
 		draw_texture_rect(tex, body, false)
+	var labels: Array = _codex_entry(k).get("labels", [])
+	if _codex_pics(k).size() > 1 and labels.size() == _codex_pics(k).size():  # 그림 이름표: 지금 보는 것을 밝게
+		var line := "◀   " + "   ·   ".join(labels) + "   ▶"
+		var lw: float = Ui.bold_font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+		var pill := StyleBoxFlat.new()
+		pill.bg_color = Color(0.1, 0.06, 0.08, 0.82)
+		pill.border_color = Color("d6ba82")
+		pill.set_border_width_all(1)
+		pill.set_corner_radius_all(22)
+		var px := 730.0 - lw * 0.5
+		draw_style_box(pill, Rect2(px - 28.0, 1000, lw + 56.0, 46))
+		var cx := px
+		var parts: Array = ["◀   "]
+		for i in range(labels.size()):
+			parts.append(labels[i])
+			parts.append("   ·   " if i < labels.size() - 1 else "   ▶")
+		for i in range(parts.size()):
+			var is_label := i % 2 == 1
+			var cur := is_label and (i - 1) / 2 == _codex_pick(k)
+			draw_string(Ui.bold_font, Vector2(cx, 1031), parts[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("ffe9a8") if cur else (Color(1, 1, 1, 0.5) if is_label else Color("d6ba82")))
+			cx += Ui.bold_font.get_string_size(parts[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+		_hot(Rect2(px - 28.0, 1000, lw + 56.0, 46), func() -> void: pass, func() -> void: codex_pick[k] = (_codex_pick(k) + 1) % labels.size())
 	# 6. 오른쪽 밝은 면: 큰 이름, 한 줄 소개, 정보
 	var x0 := 1150.0
 	draw_string(Ui.bold_font, Vector2(x0, 150), "NOBLE  ◆  %s" % (nat["en"] if has_nat else "—"), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, ink_sub)

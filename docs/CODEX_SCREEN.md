@@ -5,7 +5,7 @@
 
 ![도감 화면](img/codex_screen.jpg)
 
-확인: `godot --path game -- --screen=codex` (↑↓ 로 귀족을 고른다)
+확인: `godot --path game -- --screen=codex` (↑↓ 로 귀족을 고른다. 그림이 여러 장인 귀족은 ← → 또는 이름표 클릭으로 대표 그림을 바꾼다)
 
 ## 구성 (뒤 → 앞)
 
