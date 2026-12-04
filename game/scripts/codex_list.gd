@@ -69,7 +69,7 @@ static func _card(k: String) -> Array:
 	return cards[k]
 
 
-static func _out(m: Menus, font: Font, pos: Vector2, s: String, size: int, col: Color, edge: Color, ew: int, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
+static func out(m: Menus, font: Font, pos: Vector2, s: String, size: int, col: Color, edge: Color, ew: int, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
 	m.draw_string_outline(font, pos, s, align, width, size, ew * 2, edge)
 	m.draw_string(font, pos, s, align, width, size, col)
 
@@ -101,7 +101,7 @@ static func side(m: Menus, items: Array, on: int, focus: int, first_y: float, pi
 	var comp := Ui.kit("emblem_compass")
 	if comp != null:
 		m.draw_texture_rect(comp, Rect2(40, 30, 150 * 0.9, 83 * 0.9), false)
-	_out(m, Ui.title_font, Vector2(190, 70), "귀족 도감", 44, IVORY, Color(0.1, 0.03, 0.04, 0.9), 3)
+	out(m, Ui.title_font, Vector2(190, 70), "귀족 도감", 44, IVORY, Color(0.1, 0.03, 0.04, 0.9), 3)
 	spaced(m, Vector2(192, 98), "NOBLE CODEX", 15, GOLD, 4.0)
 	m.draw_line(Vector2(70, first_y - 20.0), Vector2(70, first_y + 78.0 * (items.size() - 1) + 60.0), Color(GOLD, 0.6), 2.0)
 	for i in range(items.size()):
@@ -133,7 +133,19 @@ static func paper(m: Menus, top: Color, bot: Color, edge_top: float, edge_bot: f
 	m.draw_texture_rect(m.crests["fabric"], Rect2(0, 0, 1920, 1080), false, Color(1, 1, 1, 0.3))
 
 
-static func _crest(m: Menus, nation: String) -> Texture2D:
+## 오른쪽 위의 금화 판과 설정 단추
+static func topbar(m: Menus) -> void:
+	Ui.frame(m, "btn_dark", Rect2(1610, 22, 230, 64))
+	if Ui.kit("icon_gold") != null:
+		m.draw_texture_rect(Ui.kit("icon_gold"), Rect2(1622, 32, 44, 44), false)
+	m.draw_string(Ui.bold_font, Vector2(1670, 64), _comma(int(Save.data["gold"])), HORIZONTAL_ALIGNMENT_RIGHT, 118, 26, IVORY)
+	if Ui.kit("icon_settings") != null:
+		var sr := Rect2(1856, 31, 46, 46)
+		m.draw_texture_rect(Ui.kit("icon_settings"), sr, false)
+		m._hot(sr, func() -> void: pass, func() -> void: m.open("settings"))
+
+
+static func crest(m: Menus, nation: String) -> Texture2D:
 	var path := "res://art/ui/nations/%s.png" % nation
 	if nation == "" or not ResourceLoader.exists(path):
 		return null
@@ -155,15 +167,7 @@ static func draw(m: Menus) -> void:
 	sel = clampi(sel, 0, list.size() - 1)
 	paper(m, WINE, Color("b02432"), 460.0, 300.0)
 	side(m, MENU, 0, menu_i, 170.0, func(i: int) -> void: _menu(m, i))
-	# 오른쪽 위: 금화, 설정
-	Ui.frame(m, "btn_dark", Rect2(1610, 22, 230, 64))
-	if Ui.kit("icon_gold") != null:
-		m.draw_texture_rect(Ui.kit("icon_gold"), Rect2(1622, 32, 44, 44), false)
-	m.draw_string(Ui.bold_font, Vector2(1670, 64), _comma(int(Save.data["gold"])), HORIZONTAL_ALIGNMENT_RIGHT, 118, 26, IVORY)
-	if Ui.kit("icon_settings") != null:
-		var sr := Rect2(1856, 31, 46, 46)
-		m.draw_texture_rect(Ui.kit("icon_settings"), sr, false)
-		m._hot(sr, func() -> void: pass, func() -> void: m.open("settings"))
+	topbar(m)
 	# 정렬 단추와 모은 수
 	for i in range(SORTS.size()):
 		var br := Rect2(1530 + i * 200, 116, 327 * 0.55, 64 * 0.8)
@@ -225,7 +229,7 @@ static func _draw_card(m: Menus, key: String, pos: Vector2, k: float, on: bool, 
 	var so: Array = info["socket"]
 	var sc := pos + Vector2(so[0], so[1]) * k
 	var sr: float = so[2] * k
-	var crest := _crest(m, c["nation"])
+	var crest := crest(m, c["nation"])
 	var nat: Dictionary = m.nations.get(c["nation"], {})
 	m.draw_circle(sc, sr, Color(nat["top"]) if not nat.is_empty() else Color("3a0c12"))
 	if crest != null:
@@ -234,13 +238,13 @@ static func _draw_card(m: Menus, key: String, pos: Vector2, k: float, on: bool, 
 	var bn: Array = info["banner"]
 	var ny: float = pos.y + (bn[1] + bn[3] * 0.87) * k
 	var nsize := Ui.fit(Ui.title_font, c["name"], 28, bn[2] * k - 50.0)
-	_out(m, Ui.title_font, Vector2(pos.x + bn[0] * k, ny), c["name"], nsize, IVORY if joined else Color(IVORY, 0.78), Color(0.3, 0.04, 0.07, 0.95), 2, HORIZONTAL_ALIGNMENT_CENTER, bn[2] * k)
+	out(m, Ui.title_font, Vector2(pos.x + bn[0] * k, ny), c["name"], nsize, IVORY if joined else Color(IVORY, 0.78), Color(0.3, 0.04, 0.07, 0.95), 2, HORIZONTAL_ALIGNMENT_CENTER, bn[2] * k)
 	if not joined:
-		_out(m, blade_bold, Vector2(pos.x, pos.y + CARD_H * 0.5 + 6.0), "?", 70, Color(IVORY, 0.5), Color(0, 0, 0, 0.5), 2, HORIZONTAL_ALIGNMENT_CENTER, CARD_W)
-		_out(m, Ui.bold_font, Vector2(pos.x, pos.y + bn[1] * k - 18.0), join_text(key), 17, Color(IVORY, 0.85), Color(0, 0, 0, 0.7), 2, HORIZONTAL_ALIGNMENT_CENTER, CARD_W)
+		out(m, blade_bold, Vector2(pos.x, pos.y + CARD_H * 0.5 + 6.0), "?", 70, Color(IVORY, 0.5), Color(0, 0, 0, 0.5), 2, HORIZONTAL_ALIGNMENT_CENTER, CARD_W)
+		out(m, Ui.bold_font, Vector2(pos.x, pos.y + bn[1] * k - 18.0), join_text(key), 17, Color(IVORY, 0.85), Color(0, 0, 0, 0.7), 2, HORIZONTAL_ALIGNMENT_CENTER, CARD_W)
 		return
 	var lv := int(Save.data["chars"].get(key, {}).get("lv", 1))
-	_out(m, Ui.title_font, Vector2(pos.x + (op[0] + 26) * k, pos.y + (op[1] + 112) * k), "Lv.%d" % lv, 26, IVORY, Color(0.08, 0.03, 0.04, 0.9), 3)
+	out(m, Ui.title_font, Vector2(pos.x + (op[0] + 26) * k, pos.y + (op[1] + 112) * k), "Lv.%d" % lv, 26, IVORY, Color(0.08, 0.03, 0.04, 0.9), 3)
 	var icon := Ui.kit("icon_role_" + String(c["role"]))
 	if icon != null:
 		m.draw_texture_rect(icon, Rect2(pos.x + (op[0] + op[2]) * k - 52.0, pos.y + (op[1] + 62) * k, 40, 40), false)
