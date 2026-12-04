@@ -8,7 +8,7 @@ extends Node2D
 ##   --flow 타이틀부터 1-1 클리어까지 자동으로 진행해 본다 (--auto 와 함께)
 ##   --scene=<대본 이름> 그 대화 장면부터 시작 (예: --scene=prologue)   --press=60:enter,120:down 그 프레임에 키 입력   --click=60:300:420 그 프레임에 그 자리를 클릭
 ##   --mapdir=<폴더> 그 폴더의 맵 그림(map.json)으로 전투   --bgtest=gate 채색 배경(game/bg/) 위 전투 시험   --sheet=scale 크기 기준표(인물 키·적·발판 단)   --sheet=enemies 적 종류 모음   --spawn=archer,shield 그 적들만 내보냄
-##   --cards 시작하자마자 가호 카드 고르기를 띄움   --sheet 자세 모음   --shot=<파일> --shot-frame=<n> 화면 저장 후 종료
+##   --hurt=<프레임> 그때 체력·성문을 깎음(게이지 확인)   --cards 시작하자마자 가호 카드 고르기를 띄움   --sheet 자세 모음   --shot=<파일> --shot-frame=<n> 화면 저장 후 종료
 
 var vp: SubViewport
 var hud_layer: CanvasLayer
@@ -160,6 +160,9 @@ func to_menu(screen: String) -> void:
 
 func _process(delta: float) -> void:
 	frames += 1
+	if args.has("hurt") and world != null and world.player != null and frames == int(args["hurt"]):  # 검증용: 그 프레임에 체력·성문을 깎는다
+		world.player.hp -= world.player.max_hp * 0.27
+		world.gate_hp -= world.gate_max * 0.18
 	if blur != null:  # 카드 고르는 동안 전투 화면을 흐리게
 		var want := 0.0
 		if world != null and world.phase == "cards":
