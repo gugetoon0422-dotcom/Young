@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>영지 교류실 · 층별 미리보기</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #171315; color: #eee6dc; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1640px; padding: 24px; margin: auto; }
+    header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+    h1 { margin: 0; font-size: 22px; font-weight: 650; }
+    header p { margin: 0; color: #b7a99e; font-size: 13px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin: 14px 0; }
+    .group { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
+    select, button { font: inherit; font-size: 14px; color: inherit; background: #31262a; border: 1px solid #6f5553; border-radius: 6px; padding: 8px 12px; }
+    button { cursor: pointer; }
+    button:hover { background: #493337; }
+    :focus-visible { outline: 2px solid #e1bf81; outline-offset: 3px; }
+    input { accent-color: #d7b374; }
+    button:disabled, select:disabled { opacity: .5; cursor: wait; }
+    .stage { overflow: hidden; background: #100d0f; border: 1px solid #5b4245; border-radius: 8px; }
+    canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; touch-action: none; }
+    canvas[data-mode="drag"] { cursor: grab; }
+    canvas.dragging { cursor: grabbing; }
+    footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; color: #b7a99e; font-size: 12px; line-height: 1.7; }
+    #status[data-error="true"] { color: #ffb3a4; }
+    #layers { gap: 10px 16px; }
+    @media (max-width: 600px) { main { padding: 14px 10px; } h1 { font-size: 19px; } header p { font-size: 12px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>영지 교류실</h1>
+      <p>방만 담은 패럴랙스 그림 · 개발 연결 전 미리보기</p>
+    </header>
+    <div class="controls">
+      <div class="group">
+        <label for="motion">움직임</label>
+        <select id="motion" disabled>
+          <option value="mouse">마우스 따라 보기</option>
+          <option value="drag">드래그로 보기</option>
+          <option value="auto">자동 재생</option>
+          <option value="still">정지</option>
+        </select>
+        <button id="center" disabled>중앙으로</button>
+        <button id="save" disabled>현재 화면 저장</button>
+      </div>
+      <label><input id="reserved" type="checkbox" disabled>중앙 예약 영역</label>
+    </div>
+    <div class="stage">
+      <canvas id="room" width="2560" height="1440" tabindex="0" aria-label="인물이 없는 교류실 배경 미리보기"></canvas>
+    </div>
+    <div class="controls" id="layers" aria-label="그림 층 표시"></div>
+    <footer>
+      <span id="status" role="status" aria-live="polite">그림을 불러오는 중입니다.</span>
+      <span>마우스·드래그 또는 방향키로 시점을 움직입니다. 화면 저장에는 현재 표시한 층이 담깁니다.</span>
+    </footer>
+  </main>
+  <script>
+    'use strict';
+    // manifest.json: canvas_size, viewport_size, crop_origin, layers[];
+    // Each layer: id, label, file, move_pixels; optional opacity (1), blend ('source-over').
+    // Array order is draw order. Optional reserved_regions[].rect uses viewport pixels.
+    const canvas = document.querySelector('#room');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const motion = document.querySelector('#motion');
+    const reserved = document.querySelector('#reserved');
+    const status = document.querySelector('#status');
+    let manifest, layers = [], loaded = false, mode = 'mouse';
+    let camera = { x: 0, y: 0 }, target = { x: 0, y: 0 };
+    let frame = 0, lastTime = 0, autoStart = 0, drag = null;
+    const clamp = value => Math.max(-1, Math.min(1, Number.isFinite(Number(value)) ? Number(value) : 0));
+
+    function draw(x, y) {
+      camera = { x: clamp(x), y: clamp(y) };
+      if (!loaded) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#100d0f';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      for (const layer of layers) {
+        if (!layer.visible) continue;
+        ctx.save();
+        ctx.globalAlpha = layer.opacity ?? 1;
+        ctx.globalCompositeOperation = layer.blend ?? 'source-over';
+        // Every layer uses the same sign. The nearer the layer, the farther it moves.
+        ctx.drawImage(layer.image,
+          -manifest.crop_origin[0] - camera.x * layer.move_pixels[0],
+          -manifest.crop_origin[1] - camera.y * layer.move_pixels[1]);
+        ctx.restore();
+      }
+      if (reserved.checked) {
+        ctx.save();
+        ctx.lineWidth = 3;
+        ctx.setLineDash([18, 12]);
+        ctx.strokeStyle = '#f5dba5';
+        ctx.fillStyle = 'rgba(245,219,165,.1)';
+        for (const region of manifest.reserved_regions || []) {
+          ctx.fillRect(...region.rect);
+          ctx.strokeRect(...region.rect);
+        }
+        ctx.restore();
+      }
+    }
+
+    function tick(time) {
+      frame = 0;
+      if (!loaded || document.hidden) return;
+      if (mode === 'auto') {
+        const t = (time - autoStart) / 1000;
+        draw(Math.sin(t * .22) * .8, Math.sin(t * .16) * .45);
+      } else {
+        const delta = lastTime ? Math.min(64, time - lastTime) : 16;
+        const blend = 1 - Math.exp(-delta / 100);
+        const x = camera.x + (target.x - camera.x) * blend;
+        const y = camera.y + (target.y - camera.y) * blend;
+        if (Math.abs(target.x - x) + Math.abs(target.y - y) < .0001) {
+          draw(target.x, target.y);
+          lastTime = 0;
+          return;
+        }
+        draw(x, y);
+      }
+      lastTime = time;
+      schedule();
+    }
+
+    function schedule() { if (!frame && loaded && !document.hidden) frame = requestAnimationFrame(tick); }
+    function stop() { cancelAnimationFrame(frame); frame = 0; lastTime = 0; }
+    function setMode(value) {
+      stop();
+      mode = value;
+      motion.value = value;
+      canvas.dataset.mode = value;
+      target = { ...camera };
+      if (mode === 'auto') { autoStart = performance.now(); draw(0, 0); schedule(); }
+    }
+    function center() { setMode('still'); target = { x: 0, y: 0 }; draw(0, 0); }
+    function setTarget(x, y) { target = { x: clamp(x), y: clamp(y) }; schedule(); }
+
+    canvas.addEventListener('pointerdown', event => {
+      if (!loaded || (mode !== 'drag' && event.pointerType !== 'touch')) return;
+      if (event.pointerType === 'touch') setMode('drag');
+      stop();
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, camera: { ...camera } };
+      canvas.setPointerCapture(event.pointerId);
+      canvas.classList.add('dragging');
+    });
+    canvas.addEventListener('pointermove', event => {
+      if (!loaded) return;
+      const rect = canvas.getBoundingClientRect();
+      if (drag && event.pointerId === drag.id) {
+        setTarget(drag.camera.x + 2 * (event.clientX - drag.x) / rect.width,
+          drag.camera.y + 2 * (event.clientY - drag.y) / rect.height);
+      } else if (mode === 'mouse') {
+        setTarget(2 * (event.clientX - rect.left) / rect.width - 1,
+          2 * (event.clientY - rect.top) / rect.height - 1);
+      }
+    });
+    function release(event) {
+      if (!drag || event.pointerId !== drag.id) return;
+      if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+      drag = null;
+      canvas.classList.remove('dragging');
+    }
+    canvas.addEventListener('pointerup', release);
+    canvas.addEventListener('pointercancel', release);
+    canvas.addEventListener('lostpointercapture', release);
+    canvas.addEventListener('pointerleave', () => { if (!drag && mode === 'mouse') setTarget(0, 0); });
+    canvas.addEventListener('keydown', event => {
+      const direction = { ArrowLeft: [-.15, 0], ArrowRight: [.15, 0], ArrowUp: [0, -.15], ArrowDown: [0, .15] }[event.key];
+      if (!loaded || !direction) return;
+      event.preventDefault();
+      setMode('still');
+      setTarget(camera.x + direction[0], camera.y + direction[1]);
+    });
+    motion.addEventListener('change', () => setMode(motion.value));
+    document.querySelector('#center').addEventListener('click', center);
+    reserved.addEventListener('change', () => draw(camera.x, camera.y));
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stop();
+      else if (mode === 'auto') { autoStart = performance.now(); schedule(); }
+    });
+
+    function validate(data) {
+      const pair = value => Array.isArray(value) && value.length === 2 && value.every(Number.isFinite);
+      if (!pair(data.canvas_size) || !pair(data.viewport_size) || !pair(data.crop_origin)
+          || data.canvas_size.some(n => n <= 0) || data.viewport_size.some(n => n <= 0)
+          || !Array.isArray(data.layers) || !data.layers.length) throw new Error('manifest.json의 화면 규격 또는 층 목록을 확인해 주세요.');
+      const ids = new Set();
+      for (const layer of data.layers) {
+        if (typeof layer.id !== 'string' || !layer.id || ids.has(layer.id)
+            || typeof layer.file !== 'string' || !layer.file || !pair(layer.move_pixels)) throw new Error('층의 id, file, move_pixels를 확인해 주세요.');
+        if (layer.opacity !== undefined && (!Number.isFinite(layer.opacity) || layer.opacity < 0 || layer.opacity > 1)) throw new Error(`${layer.id}: opacity는 0~1 숫자여야 합니다.`);
+        if (layer.blend !== undefined) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.globalCompositeOperation = layer.blend;
+          const supported = typeof layer.blend === 'string' && ctx.globalCompositeOperation === layer.blend;
+          ctx.restore();
+          if (!supported) throw new Error(`${layer.id}: 지원하지 않는 blend 값입니다.`);
+        }
+        ids.add(layer.id);
+        for (let axis = 0; axis < 2; axis++) {
+          const margin = Math.abs(layer.move_pixels[axis]);
+          if (data.crop_origin[axis] < margin || data.crop_origin[axis] + data.viewport_size[axis] + margin > data.canvas_size[axis]) {
+            throw new Error(`${layer.id}: 움직임이 그림의 여백을 벗어납니다.`);
+          }
+        }
+      }
+      for (const region of data.reserved_regions || []) {
+        if (!Array.isArray(region.rect) || region.rect.length !== 4 || !region.rect.every(Number.isFinite)) throw new Error('예약 영역의 rect를 확인해 주세요.');
+      }
+      return data;
+    }
+
+    async function loadLayer(layer) {
+      const image = new Image();
+      image.src = new URL(layer.file, new URL('manifest.json', location.href)).href;
+      try { await image.decode(); }
+      catch (_) { throw new Error(`그림을 불러오지 못했습니다: ${layer.file}`); }
+      if (image.naturalWidth !== manifest.canvas_size[0] || image.naturalHeight !== manifest.canvas_size[1]) {
+        throw new Error(`그림 크기가 맞지 않습니다: ${layer.file} (${image.naturalWidth}×${image.naturalHeight})`);
+      }
+      return { ...layer, image, visible: true };
+    }
+
+    function setLayer(id, visible) {
+      const layer = layers.find(item => item.id === id);
+      if (!layer) throw new Error(`알 수 없는 층: ${id}`);
+      layer.visible = Boolean(visible);
+      layer.checkbox.checked = layer.visible;
+      draw(camera.x, camera.y);
+    }
+
+    const api = window.roomPreview = {
+      canvas,
+      ready: null,
+      get camera() { return { ...camera }; },
+      get manifest() { return manifest; },
+      render(x = 0, y = 0) {
+        if (!loaded) throw new Error('roomPreview.ready를 먼저 기다려 주세요.');
+        setMode('still');
+        target = { x: clamp(x), y: clamp(y) };
+        draw(target.x, target.y);
+        return canvas;
+      },
+      setLayer,
+      snapshot(type = 'image/png', quality) {
+        if (!loaded) throw new Error('roomPreview.ready를 먼저 기다려 주세요.');
+        return canvas.toDataURL(type, quality);
+      }
+    };
+    document.querySelector('#save').addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = 'bond-salon-preview.png';
+      link.href = api.snapshot();
+      link.click();
+    });
+
+    api.ready = (async () => {
+      try {
+        const response = await fetch('manifest.json', { cache: 'no-cache' });
+        if (!response.ok) throw new Error(`manifest.json을 불러오지 못했습니다 (${response.status}).`);
+        manifest = validate(await response.json());
+        layers = await Promise.all(manifest.layers.map(loadLayer));
+        canvas.width = manifest.viewport_size[0];
+        canvas.height = manifest.viewport_size[1];
+        canvas.style.aspectRatio = `${canvas.width} / ${canvas.height}`;
+        const controls = document.querySelector('#layers');
+        for (const layer of layers) {
+          const label = document.createElement('label');
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.checked = true;
+          checkbox.dataset.layer = layer.id;
+          checkbox.addEventListener('change', () => setLayer(layer.id, checkbox.checked));
+          label.append(checkbox, document.createTextNode(layer.label || layer.id));
+          controls.append(label);
+          layer.checkbox = checkbox;
+        }
+        loaded = true;
+        document.querySelectorAll('button, select').forEach(control => control.disabled = false);
+        reserved.disabled = !(manifest.reserved_regions || []).length;
+        if (reserved.disabled) reserved.parentElement.title = 'manifest.json에 예약 영역이 지정되지 않았습니다.';
+        canvas.dataset.mode = mode;
+        draw(0, 0);
+        status.textContent = `${canvas.width}×${canvas.height} · ${layers.length}개 층 · 인물 미포함`;
+        return api;
+      } catch (error) {
+        status.dataset.error = 'true';
+        status.textContent = location.protocol === 'file:'
+          ? '이 미리보기는 manifest.json을 읽을 수 있는 로컬 웹 서버에서 열어 주세요.'
+          : error.message;
+        throw error;
+      }
+    })();
+    // Keep the visible error message without an unhandled rejection; callers can still await ready.
+    api.ready.catch(() => {});
+  </script>
+</body>
+</html>
