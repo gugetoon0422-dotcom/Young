@@ -444,6 +444,8 @@ func _guest(dt: float) -> void:
 		return
 	if guest_used or auto != null or Chars.joined(Chars.GUEST) or args.has("solo"):
 		return
+	if Stages.ORDER.find(stage_id) < Stages.ORDER.find(Chars.GUEST_FROM):  # 첫 균열(1-5) 전에는 나타나지 않는다
+		return
 	if gate_hp > gate_max * 0.5 and player.alive():
 		return
 	guest_used = true
