@@ -24,6 +24,25 @@
 
 ![게임 화면](img/mirror_game.jpg)
 
+## 영상으로 (디렉터, 2026-12-05) — 지금 쓰는 판
+
+디렉터가 교류 화면을 통째로 그린 **움직이는 영상**을 줬다("이걸로 교류 화면 사용해줘"). 방·창·거울·넝쿨·앉은 영주·앞쪽 장미가 모두 영상 안에 있고, 햇살과 꽃이 천천히 움직인다.
+
+![영상 첫 장면 + 서랍함](img/mirror_video_idle.jpg)
+
+![서랍을 열고 고른 뒤: 초상화가 거울 속, 영주 뒤에](img/mirror_video_pick.jpg)
+
+- 원본 `assets/src/video/bond/bond_room_director.mp4` (3840×2160, 24fps, 14.2초. 소리 칸은 있지만 무음이라 뺌).
+- 반복용 `assets/src/video/bond/bond_loop.mp4` → 게임용 **`game/video/bond_loop.ogv`** (1920×1080, 24fps, 329장 = 13.7초, 소리 없음).
+  끝 0.5초(12장)를 처음 장면으로 서서히 섞어서 반복할 때 튀지 않는다(`tools/video_loop.py`).
+- 값은 `mirror.json` 의 **`video`** 칸(`tools/mirror_video.py`).
+  - 그리는 순서: **영상 → 거울 속 초상화 → 서랍함 → 서랍 속 → 물건 → 이름표·물음 창·안내·제목**.
+  - `skip`: 영상 안에 이미 있는 그림(room · mirror_glass · mirror_frame · mirror_vines · lord · roses · 예전 chest)은 그리지 않는다.
+  - 거울 속 초상화: `mirror_mask_video.png` 모양으로 잘라 `mask_rect` [658, 182, 599, 796] 에. 이 모양은 거울 면에서 **영주와 의자를 뺀 것**이라 초상화가 영주 뒤(거울 속)에 비친다. 초상화 크기·자리는 `glass` [662, 186, 591, 788] 를 덮게. 일렁임·떠오름 수치는 위와 같다.
+  - 서랍함: 영상에는 없어서 `chest_video.png` 를 `chest_rect` [500, 850, 300, 230] 에(영주 왼쪽, 다리는 화면 밖). 누르는 곳.
+  - 서랍 속·물건·물음 창 자리는 그대로(`drawer`, `ask`).
+- 영상을 못 읽으면 예전 그림 층(위 "그림과 자리")으로 돌아간다.
+
 ## 그림과 자리 (1920×1080)
 
 모두 `game/art/ui/mirror/`, 자리 값은 `mirror.json`(코드는 이 값을 읽는다). 다시 만들기 `python3 tools/mirror_art.py`, 시안 `python3 tools/mirror_mockup.py`. 원본 `assets/src/ui/mirror/`.

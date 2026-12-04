@@ -283,6 +283,10 @@ def main():
             sq.save(OUT / 'items' / f'{k}.png', optimize=True)
             items.append(k)
     info['items'] = {'size': ITEM, 'keys': items, 'note': '물건 한 장 = 정사각 투명(256). 서랍 속 자리(spots)의 크기로 줄이고 기울여 그린다'}
+    old = OUT / 'mirror.json'
+    if old.exists():   # 다른 도구가 넣은 칸(영상 "video" 등)은 그대로 둔다
+        for k, v in json.loads(old.read_text(encoding='utf-8')).items():
+            info.setdefault(k, v)
     (OUT / 'mirror.json').write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding='utf-8')
     print(json.dumps({k: v for k, v in info.items() if k not in ('_note', 'items')}, ensure_ascii=False))
 

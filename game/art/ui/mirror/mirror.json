@@ -211,5 +211,44 @@
    "hilda"
   ],
   "note": "물건 한 장 = 정사각 투명(256). 서랍 속 자리(spots)의 크기로 줄이고 기울여 그린다"
+ },
+ "video": {
+  "file": "res://video/bond_loop.ogv",
+  "size": [
+   1920,
+   1080
+  ],
+  "fps": 24,
+  "loop": true,
+  "mask": "mirror_mask_video.png",
+  "mask_rect": [
+   658,
+   182,
+   599,
+   796
+  ],
+  "glass": [
+   662,
+   186,
+   591,
+   788
+  ],
+  "chest": "chest_video.png",
+  "chest_rect": [
+   500,
+   850,
+   300,
+   230
+  ],
+  "skip": [
+   "room",
+   "mirror_glass",
+   "mirror_frame",
+   "vines",
+   "lord",
+   "roses",
+   "chest"
+  ],
+  "note": "영상이 있으면 이 값을 쓴다. 영상 → 거울 속 초상화(mask 모양, mask_rect 자리) → chest_video → 서랍 속 → 물건 → 창. skip 의 그림은 영상 안에 이미 있으므로 그리지 않는다. 영상을 못 읽으면 예전 그림 층으로 돌아간다"
  }
 }
