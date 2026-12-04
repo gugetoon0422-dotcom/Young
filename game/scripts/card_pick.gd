@@ -14,6 +14,8 @@ var main
 var tex := {}
 var hover := -1
 var light: Node2D            # 빛만 그리는 층: 더하기 섞기라 겹칠수록 밝아진다(빛기둥·달무리·먼지·반짝임)
+var back: Node2D             # 카드 뒤 달무리 층
+var veil_node: Node2D        # 화면을 어둡게 덮는 막(맨 뒤)
 var soft: Texture2D          # 부드러운 둥근 빛(그림이 없을 때 쓰는 기본)
 var motes: Array = []        # 떠오르는 빛 먼지 [x, y, 빠르기, 크기, 어긋남]
 
@@ -37,6 +39,20 @@ func _ready() -> void:
 	light.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	light.draw.connect(_draw_light)
 	add_child(light)
+	var vnode := Node2D.new()
+	vnode.show_behind_parent = true
+	vnode.draw.connect(func():
+		if world != null and world.phase == "cards":
+			var o := clampf(world.card_out / 0.6, 0.0, 1.0) if world.card_out >= 0.0 else 0.0
+			vnode.draw_rect(Rect2(0, 0, 1920, 1080), Color(0.03, 0.035, 0.05, 0.62 * clampf(world.card_t / 0.4, 0.0, 1.0) * (1.0 - o))))
+	add_child(vnode)
+	veil_node = vnode
+	back = Node2D.new()
+	back.material = m
+	back.show_behind_parent = true
+	back.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	back.draw.connect(_draw_back)
+	add_child(back)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	for i in range(46):
 		motes.append([randf_range(120.0, 1800.0), randf_range(0.0, 1080.0), randf_range(14.0, 46.0), randf_range(5.0, 16.0), randf() * TAU])
@@ -47,6 +63,8 @@ func _process(_d: float) -> void:
 	if visible:
 		queue_redraw()
 		light.queue_redraw()
+		back.queue_redraw()
+		veil_node.queue_redraw()
 
 
 func card_x(i: int) -> float:
@@ -107,7 +125,6 @@ func _draw() -> void:
 	var t := world.card_t
 	var out := clampf(world.card_out / 0.6, 0.0, 1.0) if world.card_out >= 0.0 else 0.0
 	var veil := clampf(t / 0.4, 0.0, 1.0) * (1.0 - out)
-	draw_rect(Rect2(0, 0, 1920, 1080), Color(0.03, 0.035, 0.05, 0.62 * veil))
 	# 가운데를 가로지르는 옅은 안개 띠
 	var fog := Color(Cards.SILVER, 0.07 * veil)
 	var none := Color(Cards.SILVER, 0.0)
@@ -171,7 +188,30 @@ func _card(i: int, lt: float, out: float) -> void:
 		draw_colored_polygon(_shape(cx, top, CW, CH), Color(1, 1, 1, 0.9 * white * show))
 
 
-## 빛 층(더하기 섞기). 그림이 art/ui/cards/ 에 있으면 그것을(beam·glow·flare), 없으면 부드러운 둥근 빛으로 그린다
+## 카드 뒤의 달무리(더하기 섞기, 카드보다 먼저 그린다): 고른 카드는 크고 숨 쉬듯, 나머지는 옅게
+func _draw_back() -> void:
+	if world == null or world.phase != "cards":
+		return
+	var t := world.card_t
+	var out := clampf(world.card_out / 0.6, 0.0, 1.0) if world.card_out >= 0.0 else 0.0
+	var glow: Texture2D = _tex("glow") if _tex("glow") != null else soft
+	for i in range(world.cards.size()):
+		var lt := t - 0.3 - i * STAGGER
+		var show := clampf((lt - 0.22) / 0.35, 0.0, 1.0)
+		if show <= 0.0:
+			continue
+		var cx := card_x(i)
+		var on := i == world.card_sel and world.cards_ready()
+		var chosen := world.card_out >= 0.0 and i == world.card_sel
+		var lift := (-18.0 if on else 0.0) + (-30.0 * out if chosen else 40.0 * out)
+		var top := TOP + lift
+		var al := show * ((1.0 - out) if not chosen else 1.0 - maxf(0.0, out - 0.6) / 0.4)
+		var breath := 0.5 + 0.5 * sin(t * 2.4 + i * 1.3)
+		var halo := (0.5 + 0.22 * breath) if on or chosen else 0.13
+		back.draw_texture_rect(glow, Rect2(cx - CW * 1.15, top - 120.0, CW * 2.3, CH + 240.0), false, Color(Cards.SILVER, halo * al))
+
+
+## 빛 층(더하기 섞기, 카드 위). 그림이 art/ui/cards/ 에 있으면 그것을(beam·glow·flare·<키>_glow), 없으면 부드러운 둥근 빛으로 그린다
 func _draw_light() -> void:
 	if world == null or world.phase != "cards":
 		return
@@ -215,16 +255,11 @@ func _draw_light() -> void:
 		var top := TOP + lift
 		var al := show * ((1.0 - out) if not chosen else 1.0 - maxf(0.0, out - 0.6) / 0.4)
 		var breath := 0.5 + 0.5 * sin(t * 2.4 + i * 1.3)
-		# 카드 뒤의 달무리: 고른 카드는 크고 숨 쉬듯, 나머지는 옅게
-		var halo := (0.5 + 0.22 * breath) if on or chosen else 0.13
-		light.draw_texture_rect(glow, Rect2(cx - CW * 1.15, top - 120.0, CW * 2.3, CH + 240.0), false, Color(Cards.SILVER, halo * al))
 		# 문양이 스스로 빛난다: 같은 문양을 조금 키워 빛으로 한 겹 더
-		var icon := _tex(world.cards[i])
-		var ig := (0.34 + 0.3 * breath) if on or chosen else 0.1
-		light.draw_texture_rect(soft, Rect2(cx - 150.0, top + 30.0, 300.0, 300.0), false, Color(Cards.SILVER, ig * 0.7 * al))
-		if icon != null:
-			for grow in [6.0, 14.0]:
-				light.draw_texture_rect(icon, Rect2(cx - 110.0 - grow, top + 70.0 - grow, 220.0 + grow * 2.0, 220.0 + grow * 2.0), false, Color(Cards.SILVER, ig * 0.5 * al))
+		var ig2 := (0.3 + 0.3 * breath) if on or chosen else 0.08
+		var eg := _tex(world.cards[i] + "_glow")
+		if eg != null:
+			light.draw_texture_rect(eg, Rect2(cx - 140.0, top + 40.0, 280.0, 280.0), false, Color(Cards.SILVER, ig2 * al))
 		if on or chosen:  # 카드 위를 맴도는 반짝임
 			for k in range(7):
 				var ph := t * (0.5 + k * 0.07) + k * 1.7
