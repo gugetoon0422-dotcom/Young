@@ -33,9 +33,10 @@ ROSES = {   # 앞쪽 장미(흐리게): 화면에서의 폭, 그림 아래 왼�
 ROSE_BLUR = 7
 ROSE_FEATHER = 90                    # 장미 그림의 잘린 가장자리를 이만큼(px) 서서히 투명하게
 CHEST_X, CHEST_W, CHEST_TOP = 475, 245, 872     # 앤티크 서랍함(누르면 서랍이 열림): 왼쪽 x, 폭, 위 y (다리는 화면 밖으로)
-DRAWER_RECT = (0, 274, 490, 615)     # 서랍 속(열렸을 때): x, y, w, h — 배치도의 "서랍 내부"
-ITEM_BASE = 92                       # 서랍 속 물건 기본 크기(px). 자리마다 0.9~1.1배, 조금씩 기울임
+DRAWER_RECT = (0, 274, 460, 615)     # 서랍 속(열렸을 때): x, y, w, h — 배치도의 "서랍 내부" (그림 비율 0.69 를 0.75 로 조금만 늘림)
+ITEM_BASE = 84                       # 서랍 속 물건 기본 크기(px). 자리마다 0.9~1.1배, 조금씩 기울임
 SPOT_SEED = 7                        # 흐트러진 자리 만들기(같은 값이면 늘 같은 배치)
+FLOOR = (0.06, 0.07, 0.84, 0.94)     # 서랍 속 그림에서 바닥(벨벳)의 왼쪽·위·오른쪽·아래 (비율). 오른쪽 앞판은 뺀다
 ITEM = 256                           # 물건 그림 한 장(정사각, 투명)
 
 # 물건 묶음의 칸 순서 (왼쪽 위부터 줄 순서) — docs/story/characters.md "교류 화면" 표
@@ -95,24 +96,21 @@ def grid_cells(d, cols, rows):
 
 def scatter_spots(d):
     """서랍 바닥(붉은 벨벳)에 물건 17개를 흐트러지게 놓을 자리. 엇갈린 줄(4·4·4·5 식)에 흔들림과 기울기를 더한다"""
-    c = d[..., :3].astype(np.int32)
-    vel = (c[..., 0] > 40) & (c[..., 0] > c[..., 1] * 2.0) & (d[..., 3] > 200)
-    cols = np.where(vel.mean(axis=0) > 0.5)[0]
-    rows = np.where(vel.mean(axis=1) > 0.5)[0]
-    x0, x1, y0, y1 = cols.min(), cols.max(), rows.min(), rows.max()
+    h, w = d.shape[:2]                                 # 서랍 바닥(벨벳): 그림에서 눈으로 잰 비율 (나무 벽도 붉은 갈색이라 색으로는 못 가른다)
+    x0, y0, x1, y1 = FLOOR[0] * w, FLOOR[1] * h, FLOOR[2] * w, FLOOR[3] * h
     rng = np.random.default_rng(SPOT_SEED)
-    n_rows = 5
-    counts = [4, 3, 4, 3, 4]                           # 엇갈린 줄: 18자리, 앞에서부터 17개를 쓴다
-    m = ITEM_BASE * 0.55
+    rows_n, per_row = 6, 3                             # 6줄 × 3 = 18자리, 줄마다 옆으로 엇갈리게
+    m = ITEM_BASE * 0.55 + 4                           # 벽에서 띄우는 거리
     spots = []
-    for r, k in enumerate(counts):
-        cy = y0 + m + (y1 - y0 - 2 * m) * r / (n_rows - 1)
-        for i in range(k):
-            off = 0.5 if k == 3 else 0.0
-            cx = x0 + m + (x1 - x0 - 2 * m) * (i + off) / 3
-            jx, jy = rng.uniform(-14, 14), rng.uniform(-12, 12)
+    for r in range(rows_n):
+        cy = y0 + m + (y1 - y0 - 2 * m) * r / (rows_n - 1)
+        shift = 0.22 if r % 2 else -0.22
+        for i in range(per_row):
+            t = min(1.0, max(0.0, (i + 0.5 + shift) / per_row))
+            cx = x0 + m + (x1 - x0 - 2 * m) * t
+            jx, jy = rng.uniform(-12, 12), rng.uniform(-9, 9)
             size = ITEM_BASE * rng.uniform(0.9, 1.1)
-            ang = rng.uniform(-24, 24)
+            ang = rng.uniform(-26, 26)
             spots.append([int(round(cx + jx)), int(round(cy + jy)), int(round(size)), int(round(ang))])
     order = rng.permutation(len(spots))                  # 합류 순서와 자리를 섞어 정돈돼 보이지 않게
     return [spots[i] for i in order][:len(ORDER)]
@@ -204,6 +202,11 @@ def main():
                           'note': 'spots = 물건 자리 [가운데 x, 가운데 y, 크기, 기울기(도)] (서랍 그림 기준). '
                                   'order 의 n 번째 귀족이 n 번째 자리. 인연이 아직이면 그 자리는 비워 둔다(벨벳만)'}
     info['ask'] = [1300, 430, 540, 210]   # 물음 창 (오른쪽 액자 벽 위)
+    # 둘째 판(곁탁자·칸 서랍) 코드가 새 판으로 바뀌기 전까지 멈추지 않게 남기는 값. 바꾼 뒤 지운다
+    if 'chest' in info:
+        info['table'] = {'rect': info['chest']['rect'], 'note': '옛 이름 — chest 를 쓴다'}
+    if 'drawer' in info:
+        info['drawer']['cells'] = [[x - z // 2, y - z // 2, z, z] for x, y, z, _ in info['drawer']['spots']]
     # 옛 쟁반 판의 코드가 서랍으로 바뀌기 전까지 멈추지 않게 남겨 두는 값(화면 밖). 서랍으로 바꾼 뒤 지운다
     info['tray'] = {'rect': [20, 1300, 0, 0], 'surface': [108, 1300, 1705, 182], 'note': '쓰지 않음(옛 쟁반). 서랍으로 바꾼 뒤 지운다'}
 
