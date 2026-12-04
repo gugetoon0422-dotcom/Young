@@ -169,7 +169,10 @@ func draw(ci: CanvasItem, msg: String) -> void:
 		_light(ci, Vector2(cx, FRAME_Y + fh * 0.45), Vector2(520, 640), Color(1.0, 0.84, 0.6, 0.26 if on else 0.10))
 		ci.draw_texture(fr, Vector2(fx + 14, FRAME_Y + 18), Color(0, 0, 0, 0.4))  # 벽에 드리운 그림자
 		if lv >= 5:  # 둘도 없는 사이: 액자 둘레에 금빛이 번진다
-			_light(ci, Vector2(cx, FRAME_Y + fh * 0.5), Vector2(fw * 0.95, fh * 0.8), Color(1.0, 0.84, 0.55, 0.6))
+			if ResourceLoader.exists(DIR + "glow.png"):  # 금빛 그림: 액자 왼쪽 위에서 (-90, -90). 천천히 숨 쉬듯 밝아졌다 어두워진다
+				ci.draw_texture(_part("glow"), Vector2(fx - 90.0, FRAME_Y - 90.0), Color(1, 1, 1, (0.925 + 0.075 * sin(Time.get_ticks_msec() * 0.0015)) * (1.0 if on else DIM)))
+			else:
+				_light(ci, Vector2(cx, FRAME_Y + fh * 0.5), Vector2(fw * 0.95, fh * 0.8), Color(1.0, 0.84, 0.55, 0.6))
 		var hole := Rect2(fx + op[0], FRAME_Y + op[1], op[2], op[3])
 		if lv == 0:
 			ci.draw_rect(hole, Color("140e10"))
