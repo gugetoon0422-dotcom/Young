@@ -166,11 +166,21 @@ def screen(slots, cam, kit, out_path, walking=False, lord=None):
             d.polygon([(x, ply + pl.height / 2 - 9), (x + 9 * sx, ply + pl.height / 2), (x, ply + pl.height / 2 + 9)], fill=(240, 214, 150))
     if lord is not None:   # 영주: 발바닥이 화면 아래 끝 근처. 발밑에 옅은 그림자
         view, lx, face_left = lord
-        sp = Image.open(B / f'lord_{view}.png').convert('RGBA')
-        if view == 'side' and not face_left:   # 옆모습 그림은 왼쪽을 본다. 오른쪽으로 걸을 때 뒤집는다
-            sp = sp.transpose(Image.FLIP_LEFT_RIGHT)
-        sx = int(lx - cam + W / 2 - sp.width / 2)
-        sy = LORD_FOOT - sp.height
+        if view.startswith('walk'):   # 걷기 그림: 오른쪽을 봄, 기준점(머리 x · 발바닥 y)에 맞춰 그린다
+            lj = json.loads((B / 'lord.json').read_text(encoding='utf-8'))
+            sp = Image.open(B / lj['frames'][int(view[4:])]).convert('RGBA')
+            axx, ayy = lj['anchor']
+            if face_left:
+                sp = sp.transpose(Image.FLIP_LEFT_RIGHT)
+                axx = sp.width - axx
+            sx = int(lx - cam + W / 2 - axx)
+            sy = LORD_FOOT - ayy
+        else:
+            sp = Image.open(B / f'lord_{view}.png').convert('RGBA')
+            if view == 'side' and not face_left:   # 옆모습 그림은 왼쪽을 본다. 오른쪽으로 걸을 때 뒤집는다
+                sp = sp.transpose(Image.FLIP_LEFT_RIGHT)
+            sx = int(lx - cam + W / 2 - sp.width / 2)
+            sy = LORD_FOOT - sp.height
         sh = Image.new('L', (sp.width + 120, 40), 0)
         ImageDraw.Draw(sh).ellipse((0, 0, sp.width + 119, 39), fill=150)
         sh = sh.filter(ImageFilter.GaussianBlur(9))
@@ -204,7 +214,37 @@ def screen(slots, cam, kit, out_path, walking=False, lord=None):
     f = G(22)
     tw = d.textlength(hint, font=f)
     d.text((W - 60 - tw, H - 46), hint, font=f, fill=(236, 226, 210))
+    if out_path is None:
+        return img.convert('RGB')
     img.convert('RGB').save(out_path, quality=88)
+
+
+def walk_movie(slots, kit, out_path, fps=12):
+    """영주가 첫 초상화 왼쪽에서 걸어 와 두 번째 초상화 앞에 멈추고 뒤돌아 바라보는 움직이는 시안"""
+    hj = json.loads((B / 'hall.json').read_text(encoding='utf-8'))
+    lj = json.loads((B / 'lord.json').read_text(encoding='utf-8'))
+    x0 = slot_x(0, hj) - 560
+    x1 = slot_x(1, hj) - STOP_OFF
+    speed = lj['speed']
+    t_walk = (x1 - x0) / speed
+    frames = []
+    n_walk = int(t_walk * fps)
+    for k in range(n_walk + int(1.6 * fps)):
+        t = k / fps
+        if k < n_walk:
+            x = x0 + speed * t
+            cam = x
+            view = f"walk{int(t * lj['fps']) % 8}"
+        else:   # 멈춘 뒤: 뒤돌아 바라보고, 카메라는 영주와 초상화 사이로 천천히
+            x = x1
+            u = min(1.0, (t - t_walk) / 0.6)
+            u = u * u * (3 - 2 * u)
+            cam = x1 + STOP_OFF / 2 * u
+            view = 'back'
+        im = screen(slots, cam, kit, None, k < n_walk, (view, x, False))
+        frames.append(im.resize((960, 540), Image.LANCZOS))
+    frames[0].save(out_path, save_all=True, append_images=frames[1:], duration=int(1000 / fps), loop=0, quality=80, method=4)
+    return len(frames)
 
 
 def states(key, out_path):
@@ -240,4 +280,6 @@ if __name__ == '__main__':
     x = hj['repeat'] * 1.0 + 120
     screen(slots, x, kit, R / 'docs/img/bond_mockup_walk.jpg', True, ('side', x, True))
     states('adel', R / 'docs/img/bond_states.jpg')
+    if '--movie' in sys.argv:
+        print('frames', walk_movie(slots, kit, R / 'docs/img/bond_walk.webp'))
     print('docs/img/bond_mockup.jpg, bond_mockup_2.jpg, bond_mockup_walk.jpg, bond_states.jpg')

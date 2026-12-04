@@ -1,0 +1,29 @@
+{
+ "frames": [
+  "lord_walk_0.png",
+  "lord_walk_1.png",
+  "lord_walk_2.png",
+  "lord_walk_3.png",
+  "lord_walk_4.png",
+  "lord_walk_5.png",
+  "lord_walk_6.png",
+  "lord_walk_7.png"
+ ],
+ "size": [
+  321,
+  668
+ ],
+ "anchor": [
+  196,
+  666
+ ],
+ "fps": 10,
+ "faces": "right",
+ "speed": 486,
+ "stand": {
+  "side": "lord_side.png (왼쪽을 봄)",
+  "back": "lord_back.png",
+  "q34": "lord_q34.png"
+ },
+ "note": "anchor = 그림 안의 머리 가운데 x · 발바닥 y. 걷기 그림은 오른쪽을 보므로 왼쪽으로 걸을 때 좌우로 뒤집는다. speed = 발이 미끄러져 보이지 않는 걷는 빠르기(px/초)"
+}
