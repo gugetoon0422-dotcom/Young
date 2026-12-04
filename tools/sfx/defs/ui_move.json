@@ -1,1 +1,1 @@
-{"vary":0.6,"varyF":1,"varyG":1,"layers":[{"wave":"modal","freq":310,"modes":[1,2.32,4.25],"a":0.001,"d":0.07,"shape":-5,"lp":1800,"gain":0.9},{"wave":"pink","lp":1200,"a":0.001,"d":0.012,"shape":-6,"gain":0.5}],"limit":1}
+{"vary":0.5,"varyF":1,"varyG":1,"layers":[{"wave":"noise","bp":3200,"q":3,"a":0.001,"d":0.004,"shape":-6,"gain":0.5},{"wave":"sine","freq":2100,"to":1500,"a":0.001,"d":0.03,"shape":-5,"gain":0.5},{"wave":"modal","freq":2800,"modes":[1,2.3],"a":0.001,"d":0.04,"shape":-5,"gain":0.3}],"limit":1}
