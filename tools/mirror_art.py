@@ -207,8 +207,6 @@ def main():
         info['table'] = {'rect': info['chest']['rect'], 'note': '옛 이름 — chest 를 쓴다'}
     if 'drawer' in info:
         info['drawer']['cells'] = [[x - z // 2, y - z // 2, z, z] for x, y, z, _ in info['drawer']['spots']]
-    # 옛 쟁반 판의 코드가 서랍으로 바뀌기 전까지 멈추지 않게 남겨 두는 값(화면 밖). 서랍으로 바꾼 뒤 지운다
-    info['tray'] = {'rect': [20, 1300, 0, 0], 'surface': [108, 1300, 1705, 182], 'note': '쓰지 않음(옛 쟁반). 서랍으로 바꾼 뒤 지운다'}
 
     # 귀족별 물건
     items = []
