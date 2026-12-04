@@ -139,7 +139,7 @@ func key(code: int) -> void:
 			elif down:
 				mansion_sel = (mansion_sel + 1) % MANSION.size()
 			elif ok and MANSION[mansion_sel][2]:
-				open(["stages", "codex", "domain", "bond", "record", "title"][mansion_sel])
+				open(["stages", "cards", "domain", "bond", "record", "title"][mansion_sel])
 			elif back:
 				open("title")
 		"nobles":
@@ -162,6 +162,8 @@ func key(code: int) -> void:
 				open("equip")
 			elif back or code == KEY_TAB:
 				open("codex")
+		"cards":
+			CodexList.key(self, code)
 		"codex":
 			var ckeys: Array = Chars.keys()
 			var pics: Array = _codex_pics(ckeys[noble_i])
@@ -178,7 +180,7 @@ func key(code: int) -> void:
 				in_list = false
 				open("equip")
 			elif back:
-				open("mansion")
+				open("cards")
 		"equip":
 			var ekeys: Array = Chars.keys()
 			var ek: String = ekeys[noble_i]
@@ -383,7 +385,7 @@ func _corners() -> void:
 
 func _draw() -> void:
 	hot = []
-	if screen != "codex" and screen != "mansion" and screen != "bond":
+	if screen != "codex" and screen != "cards" and screen != "mansion" and screen != "bond":
 		_backdrop()
 	match screen:
 		"title":
@@ -396,6 +398,8 @@ func _draw() -> void:
 			_draw_mansion()
 		"nobles":
 			_draw_nobles()
+		"cards":
+			CodexList.draw(self)
 		"codex":
 			_draw_codex()
 		"equip":
