@@ -54,16 +54,16 @@ def framed(key, lv, parts, bj, dim=1.0):
     """액자 하나(초상화·가림천·장미 장식 포함)를 그린 그림과, 액자의 왼쪽 위 기준 위치"""
     fr = parts['frame']
     ox, oy, ow, oh = bj['frame']['opening']
-    pad_top = parts['garland'].height
-    canvas = Image.new('RGBA', (fr.width + 80, fr.height + pad_top + 40), (0, 0, 0, 0))
-    fx, fy = 40, pad_top
-    if lv >= 5:   # 둘도 없는 사이: 액자 둘레에 금빛이 번진다
-        glow = Image.new('L', canvas.size, 0)
-        ImageDraw.Draw(glow).rounded_rectangle((fx + 6, fy + 6, fx + fr.width - 6, fy + fr.height - 6), 30, fill=255)
-        glow = glow.filter(ImageFilter.GaussianBlur(26))
-        gl = Image.new('RGBA', canvas.size, (255, 214, 140, 0))
-        gl.putalpha(glow.point(lambda v: int(v * 0.75)))
-        canvas.alpha_composite(gl)
+    m = -bj['glow']['offset'][0]          # 금빛이 잘리지 않게 둘레를 넉넉히
+    pad_top = max(parts['garland'].height, m)
+    canvas = Image.new('RGBA', (fr.width + 2 * m, fr.height + pad_top + m), (0, 0, 0, 0))
+    fx, fy = m, pad_top
+    if lv >= 5:   # 둘도 없는 사이: 액자 둘레에 금빛이 번진다 (glow.png, 액자 뒤)
+        gl = Image.open(B / bj['glow']['file']).convert('RGBA')
+        gx, gy = bj['glow']['offset']
+        big = Image.new('RGBA', canvas.size, (0, 0, 0, 0))
+        big.alpha_composite(gl.crop((max(0, -(fx + gx)), max(0, -(fy + gy)), gl.width, gl.height)), (max(0, fx + gx), max(0, fy + gy)))
+        canvas.alpha_composite(big)
     if lv == 0:
         pic = Image.new('RGB', (ow, oh), (20, 14, 16))
     else:

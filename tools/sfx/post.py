@@ -6,12 +6,12 @@ import sys, wave
 import numpy as np
 
 ROOMS = {  # rt60, wet dB, low shelf dB, high shelf dB
-    "ui":         (0.6, -16, 0, -3),
-    "bell":       (1.4, -9,  0, -2),
-    "air":        (0.8, -15, 2, -4),
-    "air_big":    (1.3, -11, 3, -4),
-    "impact":     (0.9, -12, 3, -3),
-    "impact_big": (1.7, -9,  4, -3),
+    "ui":         (0.5, -18, 0, -2),
+    "bell":       (1.0, -12, 0, -1),
+    "air":        (0.7, -17, 0, -3),
+    "air_big":    (1.1, -13, 1, -3),
+    "impact":     (0.7, -16, 1, -2),
+    "impact_big": (1.3, -12, 2, -2),
 }
 SR = 48000
 

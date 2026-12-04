@@ -169,7 +169,22 @@ def parts():
     garland = _scale(garland, frame.width * 0.78 / garland.width)
     garland.save(OUT / 'garland.png', optimize=True)
 
+    # 둘도 없는 사이: 액자 둘레에 번지는 금빛. 액자 모양을 넓혀 흐리게 한 것(액자 뒤에 그린다)
+    G = 90
+    fa = np.zeros((frame.height + 2 * G, frame.width + 2 * G), np.float32)
+    fa[G:G + frame.height, G:G + frame.width] = (np.array(frame)[..., 3] > 40)
+    from scipy import ndimage as ndi
+    halo = ndi.gaussian_filter(ndi.binary_dilation(fa > 0, iterations=18).astype(np.float32), 26)
+    halo = np.clip(halo / max(halo.max(), 1e-3), 0, 1) ** 1.3
+    yy, xx = np.mgrid[0:fa.shape[0], 0:fa.shape[1]].astype(np.float32)   # 위쪽이 조금 더 밝게
+    halo *= 0.8 + 0.2 * (1 - yy / fa.shape[0])
+    glow = np.zeros(fa.shape + (4,), np.uint8)
+    glow[..., 0], glow[..., 1], glow[..., 2] = 255, 214, 140
+    glow[..., 3] = np.clip(halo * 235, 0, 255).astype(np.uint8)
+    Image.fromarray(glow, 'RGBA').save(OUT / 'glow.png', optimize=True)
     info = {
+        'glow': {'file': 'glow.png', 'size': [fa.shape[1], fa.shape[0]], 'offset': [-G, -G],
+                 'note': '둘도 없는 사이(5단계)에서 액자보다 먼저(뒤에) 그린다. offset = 액자 왼쪽 위 기준. 천천히 밝기를 85~100% 로 숨 쉬게 하면 좋다'},
         'frame': {'file': 'frame.png', 'size': list(frame.size), 'opening': opening},
         'portrait': {'size': [PW, PH], 'note': '구멍(opening)에 가득 차게(비율이 달라 위아래를 조금 잘라) 그린다'},
         'veil': {'file': 'veil.png', 'size': list(veil.size), 'note': '구멍 가로 가운데, 위쪽을 구멍 위 -6 에 맞춤'},

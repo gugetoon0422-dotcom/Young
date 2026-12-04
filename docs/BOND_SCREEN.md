@@ -53,7 +53,7 @@
 | 2 | 믿는 사이 | 색이 돌아오는 중: 채도 55%, 밝기 90% |
 | 3 | 가까운 사이 | 제 색 |
 | 4 | 깊은 사이 | 제 색 + 액자 위에 장미 장식(`garland.png`, 가운데, 액자 위 끝에서 장식 높이의 45% 위로) |
-| 5 | 둘도 없는 사이 | 위에 더해 액자 둘레에 금빛이 번진다(둥근 사각형, 흐림 26, `#FFD68C` 75%) |
+| 5 | 둘도 없는 사이 | 위에 더해 액자 둘레에 금빛이 번진다: `glow.png`(567×750)를 액자보다 먼저(뒤에), 액자 왼쪽 위에서 (−90, −90)에. 밝기를 천천히 85~100% 로 숨 쉬게 하면 좋다 |
 
 - 초상화 그림: `portrait_<키>.webp` (600×900). 대화 일러스트에서 머리~허리를 잘라 나라 색의 어두운 유화풍 바탕에 얹은 것.
 - **단계별 새 그림**: `portrait_<키>_<단계>.webp` 가 있으면 그 단계부터 그 그림을 쓴다(없으면 낮은 단계 그림, 그것도 없으면 위 효과).
@@ -61,7 +61,7 @@
 
 ## 자료
 
-- 그림: `game/art/ui/bond/` — `hall.webp`, `hall.json`, `frame.png`, `veil.png`, `plaque.png`, `garland.png`, `bond.json`, `portrait_<키>.webp`, `lord_*.png`, `lord.json`
+- 그림: `game/art/ui/bond/` — `hall.webp`, `hall.json`, `frame.png`, `veil.png`, `plaque.png`, `garland.png`, `glow.png`, `bond.json`, `portrait_<키>.webp`, `lord_*.png`, `lord.json`
 - Codex 원본: `assets/src/ui/bond/raw/` (게임에 들어가지 않음)
 - 다시 만들기: `python3 tools/bond_art.py` (복도 칸·초상화·액자 부품), 시안: `python3 tools/bond_mockup.py` (`--movie` 를 붙이면 걷는 움직이는 시안 `docs/img/bond_walk.webp` 도)
 - 새 귀족이 들어오면 `tools/bond_art.py` 를 다시 돌리면 그 귀족의 초상화가 생긴다(대화 일러스트와 `chars.gd` 의 `face` 를 씀).
