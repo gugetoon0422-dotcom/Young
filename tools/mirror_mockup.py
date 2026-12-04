@@ -100,6 +100,9 @@ def scene(table_glow=0.0, drawer=0.0, hover=None, pick=None, portrait=None, ask=
     if portrait is not None:
         im.alpha_composite(portrait, (fx, fy))
     im.alpha_composite(img('mirror_frame.png'), (fx, fy))
+    if 'vines' in J:
+        vx, vy, _, _ = J['vines']
+        im.alpha_composite(img('mirror_vines.png'), (vx, vy))
     lx, ly, _, _ = J['lord']
     im.alpha_composite(img('lord.png'), (lx, ly))
     for n, (x, y, _, _) in J['roses'].items():
