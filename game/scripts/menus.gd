@@ -389,7 +389,7 @@ func _corners() -> void:
 
 func _draw() -> void:
 	hot = []
-	if screen != "codex" and screen != "cards" and screen != "mansion" and screen != "bond":
+	if screen != "codex" and screen != "cards" and screen != "mansion" and screen != "bond" and screen != "title":
 		_backdrop()
 	match screen:
 		"title":
@@ -420,25 +420,41 @@ func _draw() -> void:
 			_draw_formation()
 
 
+var title_info := {}
+
+## 타이틀: 한 장짜리 그림 위에 로고와 메뉴. 자리 값은 art/ui/title/title.json
 func _draw_title() -> void:
-	var keys: Array = ["adel", "karin", "elli", "lia", "rosetta"].filter(func(k: String) -> bool: return illust.has(k))
-	for i in range(keys.size()):
-		var tex: Texture2D = illust[keys[i]]
-		var h := 900.0
-		var w := tex.get_width() * h / tex.get_height()
-		draw_texture_rect(tex, Rect2(180.0 + i * 420.0 - w * 0.5, 220.0, w, h), false, Color(1, 1, 1, 0.9))
-	Ui.shade(self, Rect2(0, 0, 1920, 460), 0.85, 0.0)
-	Ui.shade(self, Rect2(0, 480, 1920, 600), 0.0, 0.85)
-	_text(Vector2(0, 200), "Nobleguard", 130, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	Ui.load_fonts()
+	if title_info.is_empty():
+		title_info = JSON.parse_string(FileAccess.get_file_as_string("res://art/ui/title/title.json"))
+	var bg := Ui.picture("res://art/ui/title/title.webp")
+	if bg != null:
+		draw_texture_rect(bg, Rect2(0, 0, 1920, 1080), false)
+	var logo := Ui.picture("res://art/ui/logo/nobleguard.png")
+	var logo_sh := Ui.picture("res://art/ui/logo/nobleguard_shadow.png")
+	var ls: Array = title_info["logo_shadow"]
+	var lg: Array = title_info["logo"]
+	if logo_sh != null:
+		draw_texture_rect(logo_sh, Rect2(ls[0], ls[1], ls[2], ls[3]), false)
+	if logo != null:
+		draw_texture_rect(logo, Rect2(lg[0], lg[1], lg[2], lg[3]), false)
+	else:
+		_text(Vector2(0, 200), "Nobleguard", 130, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	var mn: Dictionary = title_info["menu"]
+	var mx: float = mn["x"]
+	var mw: float = mn["w"]
 	for i in range(TITLE.size()):
 		var on := i == title_i
-		var y := 600.0 + i * 88.0
-		var br := Rect2(700.0 - (14.0 if on else 0.0), y, 520.0 + (28.0 if on else 0.0), 67.0)
+		var y: float = float(mn["y"]) + i * float(mn["gap"])
+		var br := Rect2(mx - (12.0 if on else 0.0), y, mw + (24.0 if on else 0.0), mn["h"])
 		_hot(br, func() -> void: title_i = i)
 		if not Ui.frame(self, "button_hover" if on else "button", br):
 			_panel(br, Color.BLACK, Color.BLACK, on)
-		Ui.text(self, Ui.title_font, Vector2(br.position.x, y + 46), TITLE[i], 34, Ui.GOLD_HI if on else Ui.TEXT, HORIZONTAL_ALIGNMENT_CENTER, br.size.x)
-	_text(Vector2(0, 1040), "↑ ↓  선택      Enter  결정", 28, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+		Ui.text(self, Ui.title_font, Vector2(br.position.x, y + br.size.y * 0.5 + 12.0), TITLE[i], 32, Ui.GOLD_HI if on else Ui.TEXT, HORIZONTAL_ALIGNMENT_CENTER, br.size.x)
+	var hint := "↑ ↓  선택      Enter  결정"
+	var hp := Vector2(mx, float(title_info["hint_y"]))
+	draw_string_outline(Ui.bold_font, hp, hint, HORIZONTAL_ALIGNMENT_CENTER, mw, 26, 6, Color("14203c"))
+	draw_string(Ui.bold_font, hp, hint, HORIZONTAL_ALIGNMENT_CENTER, mw, 26, Color.WHITE)
 
 
 func _draw_settings() -> void:
