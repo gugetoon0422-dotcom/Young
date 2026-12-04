@@ -740,6 +740,14 @@ func say(world_pos: Vector2, text: String, color: Color, size: int) -> void:
 func _draw() -> void:
 	# 임시 배경. 캐릭터와 이펙트가 돋보이도록 채도와 대비를 낮춘 저녁 성벽.
 	# 작게(1/3 크기로) 그린 것을 3배로 키워 보여 준다. 실제 배경 그림이 들어오면 이 함수째로 바꾼다.
+	if args.has("bgtest"):  # 검증용: 채색 배경 위에 도트 인물이 어떻게 보이는지 (--bgtest=gate : game/bg/gate.png 를 화면에 고정해 깐다)
+		var bt := Ui.picture("res://bg/%s.png" % args["bgtest"])
+		if bt != null:
+			var bx0 := (cam.position.x if cam else 960.0) - 960.0
+			draw_texture_rect(bt, Rect2(bx0, 0, 1920, 1080), false, Color(0.80, 0.78, 0.82))
+			draw_rect(Rect2(bx0, GROUND_Y, 1920, 1080 - GROUND_Y), Color(0.10, 0.08, 0.12, 0.55))
+			draw_rect(Rect2(bx0, GROUND_Y, 1920, 3), Color(0.9, 0.85, 0.75, 0.5))
+			return
 	var k := 3.0
 	var ww := WORLD_W / k
 	var gy := GROUND_Y / k
