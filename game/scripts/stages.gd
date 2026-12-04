@@ -13,6 +13,7 @@ const LIST := {
 		"name": "새벽의 선봉",
 		"desc": "성문으로 향하는 첫 무리. 수는 적지만 성문에 닿게 두어서는 안 된다.",
 		"gate_hp": 300,
+		"map": "gate_dawn",      # 채색 맵(res://maps/<이름>/map.json). 없으면 임시 배경
 		"intro": "s1_1_intro",   # 전투 전·후 대화 장면(res://story/<이름>.txt). 없으면 적지 않는다
 		"outro": "s1_1_outro",
 		"waves": [
