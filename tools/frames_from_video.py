@@ -56,6 +56,13 @@ def read_frames(path, want):
                 big = np.isin(lab, 1 + np.nonzero(sizes >= 600)[0])
                 near[big] = 2
             al = cv2.morphologyEx((near != 2).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(bool)
+            # 가장자리 2화소는 배경색이 섞여 있다(흰 배경이면 하얀 테두리가 된다). 그 색은 안쪽의 가장 가까운 색으로 바꾼다
+            core = ndimage.binary_erosion(al, iterations=2)
+            if core.any():
+                fringe = al & ~core
+                idx = ndimage.distance_transform_edt(~core, return_distances=False, return_indices=True)
+                rgb = rgb.copy()
+                rgb[fringe] = rgb[idx[0][fringe], idx[1][fringe]]
             out[i] = (rgb, al)
         i += 1
     return out
@@ -86,6 +93,7 @@ def main():
     ap.add_argument('--pivot-x', type=float, required=True)
     ap.add_argument('--ground', required=True, help='지면의 화소 높이. bottom 이면 장마다 그림의 맨 아래를 지면으로(공중 자세용)')
     ap.add_argument('--upscale', type=int, default=1, help='시트 칸을 이 배수로 키운 뒤 찍는다(인물이 작은 시트용)')
+    ap.add_argument('--dark-edge', action='store_true', help='바깥 테두리에 밝게 남은 칸을 외곽선 색으로(흰 배경 영상용)')
     ap.add_argument('--drop-specks', type=int, default=0, help='이 칸 수보다 작은 떨어진 조각을 지운다')
     ap.add_argument('--halo-frames', default='', help='섬광 둘레 회색 번짐을 지울 영상 장 번호들')
     ap.add_argument('--halo-x', type=float, default=70, help='그 장에서 지면 기준점보다 이만큼(도트) 앞쪽만 지운다')
@@ -120,6 +128,15 @@ def main():
                 for k, sz in enumerate(sizes, 1):
                     if sz < a.drop_specks:
                         d[lab == k] = 0
+    if a.dark_edge:   # 바깥 테두리 칸이 밝게 남은 곳(배경색이 섞인 곳)을 그림의 외곽선 색으로
+        for f, (d, piv) in dots.items():
+            al = d[..., 3] > 0
+            edge = al & ~ndimage.binary_erosion(al)
+            rgb = d[..., :3].astype(int)
+            lum = rgb @ np.array([0.299, 0.587, 0.114])
+            sat = rgb.max(2) - rgb.min(2)
+            dark = np.median(rgb[edge & (lum < np.percentile(lum[edge], 20))], axis=0).astype(np.uint8)
+            d[edge & (lum > 150) & (sat < 60), :3] = dark
     # 모든 장을 한 번에 같은 색으로
     order = sorted(dots)
     hmax, wsum = max(dots[f][0].shape[0] for f in order), sum(dots[f][0].shape[1] for f in order)

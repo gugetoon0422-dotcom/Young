@@ -3,7 +3,7 @@
 - 두 번째 그림(게임 화면 예시): 인물의 크기를 보여 줍니다. 인물 키는 화면 높이의 약 22% 입니다. (인물은 도트지만 무대는 도트로 그리지 않습니다.)
 
 무대는 층으로 나눠 따로 받습니다. 게임이 층마다 다른 빠르기로 움직여 깊이감을 냅니다.
-한 번에 한 층씩, 같은 대화에서 A → B → C → D → E → F → G 순서로 요청합니다.
+한 번에 한 층씩, 같은 대화에서 A → B → C → D → E → F → G → H 순서로 요청합니다.
 
 [모든 층에 공통]
 
@@ -27,6 +27,7 @@
 [C. 중경] 가까운 언덕, 나무, 성벽, 건물. 그림 위에서 65% 아래에만. 지면 선(80.6%)까지 내려와 닿습니다.
 [D. 지면] 지면 선(80.6%) 아래만 채웁니다. 윗줄은 완전히 수평. 바닥은 어둡고 단순하게(그 위에 게임 안내 글자가 얹힙니다). 자잘한 돌·무늬를 줄입니다.
 [E. 전경] 화면 맨 아래 10% 에만 있는 풀·돌·덤불. 인물보다 앞에 놓입니다. 인물의 몸을 가리지 않게 낮게.
+[H. 프레임 맨 앞] (E 다음에 받아도 됩니다) 카메라 바로 앞에 있어 초점이 나간 것처럼 흐릿한 꽃·풀·잎 뭉치. 사진의 아웃포커스처럼 부드럽게 흐리고, 다른 층보다 조금 어둡게. 그림 맨 아래 17% 안에만 두고 그 위는 비웁니다. 뭉치는 띄엄띄엄 서너 개만, 사이는 넓게 비웁니다. 띠처럼 이어지지 않게. 위에서 늘어지는 나뭇가지는 그리지 않습니다. 이 층은 단색 배경 대신 투명 배경(PNG)으로 받습니다. (English: extreme foreground layer, out-of-focus blurred clumps of flowers and leaves very close to the camera, slightly darker, only within the bottom 17% of the frame, three or four separate clumps with wide empty gaps, nothing hanging from the top, transparent background.)
 [F. 성문] (성문이 있는 장면만) 옆에서 본 성문과 성벽 한 채. 세로로 긴 그림(가로:세로 = 약 1:2). 오른쪽 면이 적이 때리는 정면이고 수직입니다. 성벽 높이는 인물 키의 약 2.5배, 문 높이는 인물 키와 비슷하게. 바닥은 수평. 단색 배경 #FF00FF.
 [G. 발판 부품]
 - 옆에서 본 돌(또는 그 장면에 맞는 나무·바위) 발판 하나. 가로로 긴 판 모양, 가로:세로 = 약 15:1.
@@ -47,4 +48,4 @@ Layer for a side-scrolling action game battle stage, hand-painted 2D game backgr
 - pass   : 안개 낀 고갯길. 바위 절벽 사이의 길, 옅은 안개, 차가운 색. (A foggy mountain pass between rocky cliffs, pale mist, cold colours.)
 - rift   : 균열의 문턱. 갈라진 황무지, 하늘에 보랏빛 균열, 불길한 빛. (A cracked wasteland before a violet rift in the sky, ominous light.)
 
-받은 그림의 이름: <장면>_sky.png, <장면>_far.png, <장면>_mid.png, <장면>_ground.png, <장면>_fore.png, <장면>_gate.png, <장면>_platform.png
+받은 그림의 이름: <장면>_sky.png, <장면>_far.png, <장면>_mid.png, <장면>_ground.png, <장면>_fore.png, <장면>_close.png, <장면>_gate.png, <장면>_platform.png
