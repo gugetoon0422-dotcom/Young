@@ -48,6 +48,12 @@ var rewards := {}             # 이겼을 때 받은 보상 (결과 화면에 �
 # 전투 명단: 조종 3명(교대) + 버프 1명 + 오토 1명
 var roster: Dictionary = Chars.DEFAULT_ROSTER
 var buff := {}               # 버프 캐릭터가 팀에 주는 효과
+var boon := {}               # 가호 카드로 얻은 효과(이 스테이지 동안만)
+var picked: Array = []       # 고른 가호 카드들
+var cards: Array = []        # 지금 내놓은 세 장(고르는 중일 때만)
+var card_sel := 1
+var card_t := 0.0            # 카드가 나타난 뒤 흐른 시간
+var card_out := -1.0         # 고른 뒤 사라지는 시간(0 이상이면 사라지는 중)
 var party: Array = []        # 조종 가능한 1~3명
 var active_i := 0
 var auto: Player             # 필드에서 자동으로 싸우는 1명. 오토 자리가 비었으면 null
@@ -135,6 +141,8 @@ func setup() -> void:
 	add_child(cam)
 	cam.make_current()
 	_start_wave(0)
+	if args.has("cards"):  # 검증용: 바로 가호 카드 고르기
+		_offer_cards()
 
 
 func _start_wave(i: int) -> void:
@@ -157,6 +165,44 @@ func _start_wave(i: int) -> void:
 	Sfx.play("wave_start")
 
 
+## 웨이브를 막으면 가호 카드 세 장을 내놓는다. 고를 때까지 전투는 멈춘다
+func _offer_cards() -> void:
+	cards = Cards.draw3(self)
+	if cards.is_empty():
+		_start_wave(wave_i + 1)
+		return
+	card_sel = mini(1, cards.size() - 1)
+	card_t = 0.0
+	card_out = -1.0
+	phase = "cards"
+	Sfx.play("ult", 0.5, 1.3)
+
+
+func _tick_cards(delta: float) -> void:
+	card_t += delta
+	if card_out >= 0.0:
+		card_out += delta
+		if card_out >= 0.7:
+			cards = []
+			_start_wave(wave_i + 1)
+	elif args.has("auto") and card_t > 1.6:
+		pick_card(card_sel)
+
+
+## 카드가 다 나타난 뒤에만 고를 수 있다
+func cards_ready() -> bool:
+	return phase == "cards" and card_out < 0.0 and card_t >= 0.35 * cards.size() + 0.5
+
+
+func pick_card(i: int) -> void:
+	if not cards_ready() or i < 0 or i >= cards.size():
+		return
+	card_sel = i
+	Cards.apply(self, cards[i])
+	card_out = 0.0
+	Sfx.play("ui_ok", 1.0, 0.8)
+
+
 func _banner(text: String, time: float) -> void:
 	banner = text
 	banner_t = time
@@ -170,6 +216,9 @@ func _process(delta: float) -> void:
 	if args.has("sheet"):
 		return
 	if paused:
+		return
+	if phase == "cards":  # 가호 카드를 고르는 동안 전투는 멈춘다
+		_tick_cards(delta)
 		return
 	t += delta
 	if args.has("auto"):
@@ -219,7 +268,7 @@ func _process(delta: float) -> void:
 			shake(6.0, 0.8)
 		elif enemies.is_empty() and spawn_q.is_empty():
 			if wave_i + 1 < wave_count:
-				_start_wave(wave_i + 1)
+				_offer_cards()
 			else:
 				phase = "win"
 				rewards = main.on_win()
@@ -305,7 +354,7 @@ func _apply_hit(e: Enemy, h: Dictionary, dir: float, from: Player) -> void:
 		shake(h["shake"], 0.22)
 	# 오의 게이지: 오의 중에는 차지 않는다. 오토는 오의를 쓰지 않는다
 	if from.mode != "auto" and not (from.state == "atk" and from.move.has("ult")):
-		from.ult = minf(100.0, from.ult + dmg * 0.45 * from.g["ult"])
+		from.ult = minf(100.0, from.ult + dmg * 0.45 * from.g["ult"] * (1.0 + boon.get("ult", 0.0)))
 	if not from.ground:
 		from.hover = minf(0.9, from.hover + 0.2)
 		if from.vel.y > 0.0 and not from.move.has("rise"):
@@ -541,11 +590,11 @@ func on_hurt(p: Player, dmg: float) -> void:
 
 ## 공격력 배율: 캐릭터 고유 × 버프 캐릭터 × 연계 교대
 func atk_mult(from: Player) -> float:
-	return from.cdef["atk"] * from.g["atk"] * (1.0 + buff.get("atk", 0.0)) * (1.0 + buff.get("vuln", 0.0)) * (1.0 + Domain.BANNER_PER_LV * Domain.lv("banner")) * (1.25 if chain_t > 0.0 else 1.0)
+	return from.cdef["atk"] * from.g["atk"] * (1.0 + buff.get("atk", 0.0)) * (1.0 + buff.get("vuln", 0.0)) * (1.0 + Domain.BANNER_PER_LV * Domain.lv("banner")) * (1.25 if chain_t > 0.0 else 1.0) * (1.0 + boon.get("atk", 0.0))
 
 
 func skill_cd_mult() -> float:
-	return 1.0 - buff.get("cd", 0.0)
+	return (1.0 - buff.get("cd", 0.0)) * (1.0 - minf(0.5, boon.get("cd", 0.0)))
 
 
 ## 적이 노릴 수 있는 가장 가까운 아군 (조종 중인 귀족과 오토)
@@ -578,10 +627,11 @@ func _update_roster(dt: float) -> void:
 				say(player.position + Vector2(0, -300), m.cdef["name"] + " 복귀", Color(m.cdef["main"]).lightened(0.4), 34)
 		else:
 			m.hp = minf(m.max_hp, m.hp + m.max_hp * 0.025 * m.g["regen"] * dt)
-	if buff.get("regen", 0.0) > 0.0 and phase == "fight":  # 버프: 전투 중 아군 체력을 서서히 회복
+	var regen: float = buff.get("regen", 0.0) + boon.get("regen", 0.0)
+	if regen > 0.0 and phase == "fight":  # 버프·가호: 전투 중 아군 체력을 서서히 회복
 		for c in fielders():
 			if c.alive():
-				c.hp = minf(c.max_hp, c.hp + c.max_hp * buff["regen"] * dt)
+				c.hp = minf(c.max_hp, c.hp + c.max_hp * regen * dt)
 	if phase != "fight" and phase != "intro":
 		return
 	var want := -1
@@ -641,7 +691,7 @@ func _tag(i: int, emergency: bool) -> void:
 	q.visible = true
 	player = q
 	active_i = i
-	tag_max = 6.0 * (1.0 - buff.get("tag", 0.0)) * (0.7 if chain else 1.0)
+	tag_max = 6.0 * (1.0 - buff.get("tag", 0.0)) * (1.0 - minf(0.5, boon.get("tag", 0.0))) * (0.7 if chain else 1.0)
 	tag_cd = tag_max
 	fx.use(q.cdef)
 	fx.beam(q.position + Vector2(0, 12), 1.0, 1080.0, 27.0, 0.3, true)

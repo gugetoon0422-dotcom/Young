@@ -76,7 +76,7 @@ func alive() -> bool:
 func hurt(dmg: float, dir: float) -> void:
 	if inv > 0.0 or state == "down" or state == "dash" or mode == "bench" or mode == "assist":
 		return
-	hp -= dmg
+	hp -= dmg * (1.0 - minf(0.6, world.boon.get("guard", 0.0)))
 	inv = 0.7
 	state = "hurt"
 	st = 0.3
@@ -141,7 +141,7 @@ func tick(delta: float) -> void:
 	world.fx.use(cdef)
 	var auto := mode == "auto"
 	var assist := mode == "assist"
-	var speed: float = cdef["speed"]
+	var speed: float = cdef["speed"] * (1.0 + world.boon.get("speed", 0.0))
 	var reach: float = cdef["reach"]
 	var dir := 0.0 if assist else (1.0 if inp.down("right") else 0.0) - (1.0 if inp.down("left") else 0.0)
 	var chest := position + Vector2(facing * 18.0, -132.0)
