@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cji0lcisx4afv"
-path="res://.godot/imported/side_table.png-b40b60984e9b61959013b2fc675c13e5.ctex"
+uid="uid://c0x1l8ge66p3k"
+path="res://.godot/imported/drawer_open.png-60c5b14930fef174947be041e2038f7b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/mirror/side_table.png"
-dest_files=["res://.godot/imported/side_table.png-b40b60984e9b61959013b2fc675c13e5.ctex"]
+source_file="res://art/ui/mirror/drawer_open.png"
+dest_files=["res://.godot/imported/drawer_open.png-60c5b14930fef174947be041e2038f7b.ctex"]
 
 [params]
 

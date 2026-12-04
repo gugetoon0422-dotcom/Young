@@ -1,39 +1,47 @@
 class_name MirrorRoom
 extends RefCounted
 ## 교류 화면 「거울과 액자의 방」. 규격은 docs/MIRROR_ROOM.md, 자리 값은 art/ui/mirror/mirror.json.
-## 테이블 위 물건을 고르면 거울이 일렁이며 그 귀족이 비치고, 교류할지 묻는다.
-## Menus 가 방과 거울 면을 그리고, 그 위에 초상화(셰이더)와 앞쪽 층(틀·영주·쟁반·물건·글자)을 자식 그림판으로 얹는다.
+## 서랍함을 누르면 왼쪽에서 서랍이 열리고, 서랍 속 물건을 고르면 거울이 일렁이며 그 귀족이 비치고, 교류할지 묻는다.
+## Menus 가 방과 거울 면을 그리고, 그 위에 초상화(셰이더)와 앞쪽 층(틀·영주·탁자·장미·서랍·물건·글자)을 자식 그림판으로 얹는다.
 
 const DIR := "res://art/ui/mirror/"
-const ORDER := ["adel", "bruno", "karin", "lia", "rosetta", "cassian", "ersia", "selena", "bella", "luna", "maribel", "tia", "elli", "irene", "neiris", "hilda", "arcia"]  # 합류 순서(자리 고정)
-const PER_PAGE := 9
 const RISE_WAIT := 0.1
 const RISE_TIME := 0.9
 const RIPPLE_TIME := 1.4
 const FADE_TIME := 0.4
+const SWAP_TIME := 0.25       # 다른 물건을 골랐을 때 지금 초상이 사라지는 시간
+const SLIDE_TIME := 0.35      # 서랍이 열리고 닫히는 시간
 const IVORY := Color("f4ead6")
 const EDGE := Color(0.05, 0.02, 0.03, 0.9)
 
 var info := {}
 var tex := {}
-var sel := 0          # 고른 자리(ORDER 의 번호)
-var page := 0
+var order: Array = []  # 서랍 칸 순서(합류 순서)
+var cells: Array = []  # 서랍 그림 안의 물건 자리 [가운데 x, 가운데 y, 크기, 기울기(도)]
+var sel := 0          # 고른 칸
+var is_open := false  # 서랍이 열려 있는지(목표)
+var slide := 0.0      # 서랍이 나온 정도 0~1
 var pick := ""        # 거울에 비친 귀족. 없으면 ""
+var next_pick := ""   # 지금 초상이 사라진 뒤 비칠 귀족
 var pick_t := 0.0     # 고른 뒤 흐른 시간
-var fade := -1.0      # 사라지는 중이면 0~FADE_TIME
+var fade := -1.0      # 사라지는 중이면 0~
+var fade_len := FADE_TIME
 var ask_i := 0        # 물음 창: 0 예, 1 아니오
 var t := 0.0
+var table_glow := 0.0 # 탁자 윤곽의 금빛 0~1
 var glass_node: ColorRect
 var front: Node2D
 var mat: ShaderMaterial
 var menus: Menus
 var msg := ""
 var shadow: GradientTexture2D
-var gold := {}        # 물건 키 → 금빛 윤곽 그림
+var gold := {}        # 그림 이름 → 금빛 윤곽 그림
 
 
 func _init() -> void:
 	info = JSON.parse_string(FileAccess.get_file_as_string(DIR + "mirror.json"))
+	order = info["drawer"]["order"]
+	cells = info["drawer"]["spots"]
 
 
 func _tex(name: String) -> Texture2D:
@@ -43,25 +51,29 @@ func _tex(name: String) -> Texture2D:
 	return tex[name]
 
 
-## 그 자리의 귀족과 인연이 닿았는지(명단에 있고 함께하고 있는지)
+## 그 칸의 귀족과 인연이 닿았는지(명단에 있고 함께하고 있는지)
 func open_slot(i: int) -> bool:
-	var k: String = ORDER[i]
+	if i < 0 or i >= order.size():
+		return false
+	var k: String = order[i]
 	return Chars.LIST.has(k) and Chars.joined(k)
 
 
 func key_at(i: int) -> String:
-	return ORDER[i]
+	return order[clampi(i, 0, order.size() - 1)]
 
 
 ## 화면에 들어올 때. want = 먼저 고를 귀족 키
 func enter(m: Menus, want: String) -> void:
 	menus = m
 	pick = ""
+	next_pick = ""
 	fade = -1.0
 	msg = ""
-	var i := ORDER.find(want)
+	is_open = false
+	slide = 0.0
+	var i := order.find(want)
 	sel = i if i >= 0 and open_slot(i) else 0
-	page = sel / PER_PAGE
 	if glass_node == null:
 		var f: Array = info["mirror"]["frame"]
 		mat = ShaderMaterial.new()
@@ -95,15 +107,26 @@ func asking() -> bool:
 	return pick != "" and fade < 0.0 and pick_t >= RISE_WAIT + RISE_TIME
 
 
+func drawer_x() -> float:
+	var d: Dictionary = info["drawer"]
+	var e := 1.0 - pow(1.0 - slide, 3.0)
+	return lerpf(float(d["closed_x"]), float(d["open_x"]), e)
+
+
 func update(delta: float) -> void:
 	t += delta
+	slide = move_toward(slide, 1.0 if is_open else 0.0, delta / SLIDE_TIME)
+	var over_table := not is_open and menus != null and table_hit(menus.mouse_pos)
+	table_glow = move_toward(table_glow, 1.0 if over_table else 0.0, delta / 0.25)
 	if pick != "":
 		pick_t += delta
 		if fade >= 0.0:
 			fade += delta
-			if fade >= FADE_TIME:
+			if fade >= fade_len:
 				pick = ""
 				fade = -1.0
+				if next_pick != "":
+					_show(next_pick)
 	var amount := 0.0
 	var ripple := 0.0
 	var rise := 0.0
@@ -114,7 +137,7 @@ func update(delta: float) -> void:
 		rise = 40.0 * (1.0 - e)
 		ripple = clampf(1.0 - pick_t / RIPPLE_TIME, 0.0, 1.0)
 		if fade >= 0.0:
-			amount *= 1.0 - fade / FADE_TIME
+			amount *= 1.0 - fade / fade_len
 	if mat != null:
 		mat.set_shader_parameter("amount", amount)
 		mat.set_shader_parameter("ripple", ripple)
@@ -123,48 +146,87 @@ func update(delta: float) -> void:
 		front.queue_redraw()
 
 
-func choose() -> void:
-	if not open_slot(sel) or (pick != "" and fade < 0.0):
-		return
-	pick = ORDER[sel]
+func _show(k: String) -> void:
+	pick = k
+	next_pick = ""
 	pick_t = 0.0
 	fade = -1.0
 	ask_i = 0
 	msg = ""
-	var p := _tex("res://art/ui/bond/portrait_%s.webp" % pick)
+	var p := _tex("res://art/ui/bond/portrait_%s.webp" % k)
 	mat.set_shader_parameter("portrait", p)
 	if p != null:
 		mat.set_shader_parameter("aspect", float(p.get_width()) / p.get_height())
+
+
+## 고른 칸의 물건을 거울에 비춘다. 이미 다른 초상이 떠 있으면 그것부터 빠르게 지운다
+func choose() -> void:
+	if not open_slot(sel) or order[sel] == pick and fade < 0.0:
+		return
 	Sfx.play("ui_ok", 0.8)
+	if pick != "":
+		next_pick = order[sel]
+		if fade < 0.0:
+			fade = 0.0
+			fade_len = SWAP_TIME
+	else:
+		_show(order[sel])
 
 
+## 물음 창을 닫고 초상을 지운다(서랍은 그대로)
 func cancel() -> void:
+	next_pick = ""
 	if pick != "" and fade < 0.0:
 		fade = 0.0
+		fade_len = FADE_TIME
 
 
-func _move(d: int) -> void:
-	var i := sel + d
-	while i >= 0 and i < ORDER.size():
-		if open_slot(i):
-			sel = i
-			page = sel / PER_PAGE
-			return
-		i += d
+func open_drawer() -> void:
+	is_open = true
+	if not open_slot(sel):
+		for i in range(order.size()):
+			if open_slot(i):
+				sel = i
+				break
+	Sfx.play("ui_ok", 0.7)
 
 
-## 키 입력. 돌려주는 값: "" 아무 일 없음, "back" 저택으로, "talk" 고른 귀족과 교류
+func close_drawer() -> void:
+	is_open = false
+	cancel()
+
+
+## 그 방향으로 가장 가까운 (인연이 닿은) 물건으로 옮긴다
+func _move(dx: int, dy: int) -> void:
+	var dir := Vector2(dx, dy)
+	var from := Vector2(cells[sel][0], cells[sel][1])
+	var best := -1
+	var best_d := 1e9
+	for i in range(mini(cells.size(), order.size())):
+		if i == sel or not open_slot(i):
+			continue
+		var v := Vector2(cells[i][0], cells[i][1]) - from
+		var along := v.dot(dir)
+		if along < 12.0:
+			continue
+		var d: float = along + absf(v.dot(Vector2(-dir.y, dir.x))) * 2.0  # 옆으로 벗어난 것은 멀게 친다
+		if d < best_d:
+			best_d = d
+			best = i
+	if best >= 0:
+		sel = best
+
+
+## 키 입력. 돌려주는 값: "" 아무 일 없음, "back" 저택으로, "talk" 비친 귀족과 교류
 func key(code: int) -> String:
 	var left := code == KEY_A or code == KEY_LEFT
 	var right := code == KEY_D or code == KEY_RIGHT
+	var up := code == KEY_W or code == KEY_UP
+	var down := code == KEY_S or code == KEY_DOWN
 	var ok := code == KEY_ENTER or code == KEY_KP_ENTER or code == KEY_J or code == KEY_SPACE
-	if pick != "":
-		if fade >= 0.0:
-			return ""
+	if asking():
 		if code == KEY_ESCAPE:
 			cancel()
-		elif not asking():
-			return ""
 		elif left or right:
 			ask_i = 1 - ask_i
 		elif ok:
@@ -172,54 +234,92 @@ func key(code: int) -> String:
 				return "talk"
 			cancel()
 		return ""
+	if not is_open:
+		if code == KEY_ESCAPE:
+			return "back"
+		if ok:
+			open_drawer()
+		return ""
 	if code == KEY_ESCAPE:
-		return "back"
-	if left:
-		_move(-1)
+		close_drawer()
+	elif left:
+		_move(-1, 0)
 	elif right:
-		_move(1)
+		_move(1, 0)
+	elif up:
+		_move(0, -1)
+	elif down:
+		_move(0, 1)
 	elif ok:
 		choose()
 	return ""
 
 
+## 탁자 그림의 불투명한 곳인지
+func table_hit(pos: Vector2) -> bool:
+	var r: Array = info["chest"]["rect"]
+	var rect := Rect2(r[0], r[1], r[2], r[3])
+	var tt := _tex("chest.png")
+	if tt == null or not rect.has_point(pos):
+		return false
+	if not tex.has("table_img"):
+		tex["table_img"] = tt.get_image()
+	var img: Image = tex["table_img"]
+	var px := Vector2i(int((pos.x - rect.position.x) / rect.size.x * img.get_width()), int((pos.y - rect.position.y) / rect.size.y * img.get_height()))
+	return px.x >= 0 and px.y >= 0 and px.x < img.get_width() and px.y < img.get_height() and img.get_pixel(px.x, px.y).a > 0.3
+
+
+## 그 물건이 놓이는 자리(화면 기준, 돌리기 전의 네모)
 func slot_rect(i: int) -> Rect2:
-	var s: Array = info["tray"]["surface"]
-	var w: float = s[2] / PER_PAGE
-	var size: float = minf(w, s[3]) * 0.86
-	var c := Vector2(s[0] + w * (i % PER_PAGE + 0.5), s[1] + s[3] * 0.5 + 4.0)
-	return Rect2(c - Vector2(size, size) * 0.5, Vector2(size, size))
+	var c: Array = cells[i]
+	var size: float = c[2]
+	var mid := Vector2(drawer_x() + c[0], float(info["drawer"]["y"]) + c[1])
+	return Rect2(mid - Vector2(size, size) * 0.5, Vector2(size, size))
+
+
+func cell_rect(i: int) -> Rect2:
+	return slot_rect(i)
+
+
+func drawer_rect() -> Rect2:
+	var d: Dictionary = info["drawer"]
+	return Rect2(drawer_x(), d["y"], d["size"][0], d["size"][1])
 
 
 func ask_rect() -> Rect2:
-	return Rect2(1296, 560, 560, 210)
+	var a: Array = info.get("ask", [1300, 430, 540, 210])
+	return Rect2(a[0], a[1], a[2], a[3])
 
 
 func ask_button(i: int) -> Rect2:
-	return Rect2(1296 + 50 + i * 250, 560 + 122, 210, 64)
+	var q := ask_rect()
+	return Rect2(q.position.x + q.size.x * 0.5 - 236.0 + i * 248.0, q.position.y + 122.0, 224, 64)
 
 
-func arrow_rect(d: int) -> Rect2:
-	return Rect2((1850 if d > 0 else 70) - 33, 958 - 18, 66, 36)
-
-
-## 누를 수 있는 자리를 Menus 에 알린다
+## 누를 수 있는 자리를 Menus 에 알린다(뒤에 적은 것이 먼저 잡힌다)
 func hots(m: Menus) -> void:
-	if pick != "":
-		if asking():
-			m._hot(ask_button(0), func() -> void: ask_i = 0, func() -> void: m._bond_talk())
-			m._hot(ask_button(1), func() -> void: ask_i = 1, func() -> void: cancel())
+	if not is_open:
+		var r: Array = info["chest"]["rect"]
+		m._hot(Rect2(r[0], r[1], r[2], r[3]), func() -> void: pass, func() -> void:
+			if table_hit(m.mouse_pos):
+				open_drawer())
 		return
-	for i in range(page * PER_PAGE, mini(ORDER.size(), (page + 1) * PER_PAGE)):
-		if open_slot(i):
-			m._hot(slot_rect(i), func() -> void: sel = i, func() -> void:
-				sel = i
-				choose())
-	var pages := int(ceil(ORDER.size() / float(PER_PAGE)))
-	if page > 0:
-		m._hot(arrow_rect(-1), func() -> void: pass, func() -> void: page -= 1)
-	if page < pages - 1:
-		m._hot(arrow_rect(1), func() -> void: pass, func() -> void: page += 1)
+	m._hot(Rect2(0, 0, 1920, 1080), func() -> void: pass, func() -> void:  # 서랍 밖을 누르면 닫는다(물음 창이 있으면 그것부터)
+		if asking():
+			cancel()
+		else:
+			close_drawer())
+	m._hot(drawer_rect(), func() -> void: pass, func() -> void: pass)
+	if not asking():
+		for i in range(mini(cells.size(), order.size())):
+			if open_slot(i):
+				m._hot(cell_rect(i), func() -> void: sel = i, func() -> void:
+					sel = i
+					choose())
+	else:
+		m._hot(ask_rect(), func() -> void: pass, func() -> void: pass)
+		m._hot(ask_button(0), func() -> void: ask_i = 0, func() -> void: m._bond_talk())
+		m._hot(ask_button(1), func() -> void: ask_i = 1, func() -> void: cancel())
 
 
 ## 뒤쪽 층: 방과 거울 면 (Menus 의 그림판에 그린다)
@@ -237,18 +337,32 @@ func _out(f: Font, pos: Vector2, s: String, size: int, col: Color, ew := 2, alig
 	front.draw_string(f, pos, s, align, width, size, col)
 
 
-func _gold(k: String) -> Texture2D:
-	if not gold.has(k):
-		var src := _tex("items/%s.png" % k)
-		gold[k] = null
+## 그림의 윤곽을 밝은 금색으로 칠한 그림(테두리와 금빛에 쓴다)
+func _gold(name: String) -> Texture2D:
+	if not gold.has(name):
+		var src := _tex(name)
+		gold[name] = null
 		if src != null:
 			var img := src.get_image()
 			img.convert(Image.FORMAT_RGBA8)
 			for y in range(img.get_height()):
 				for x in range(img.get_width()):
 					img.set_pixel(x, y, Color(0.965, 0.886, 0.651, img.get_pixel(x, y).a))
-			gold[k] = ImageTexture.create_from_image(img)
-	return gold[k]
+			gold[name] = ImageTexture.create_from_image(img)
+	return gold[name]
+
+
+## 윤곽 금 테두리(width px)와 바깥으로 번지는 금빛
+func _outline(name: String, r: Rect2, width: float, alpha: float) -> void:
+	var gt := _gold(name)
+	if gt == null or alpha <= 0.0:
+		return
+	for j in range(12):
+		var a := TAU * j / 12.0
+		front.draw_texture_rect(gt, Rect2(r.position + Vector2(cos(a), sin(a)) * (width + 5.0), r.size), false, Color(1, 1, 1, 0.09 * alpha))
+	for j in range(16):
+		var a2 := TAU * j / 16.0
+		front.draw_texture_rect(gt, Rect2(r.position + Vector2(cos(a2), sin(a2)) * width, r.size), false, Color(1, 1, 1, alpha))
 
 
 static func josa(name: String) -> String:
@@ -256,7 +370,7 @@ static func josa(name: String) -> String:
 	return "과" if c >= 0xAC00 and c <= 0xD7A3 and (c - 0xAC00) % 28 != 0 else "와"
 
 
-## 앞쪽 층: 거울 틀, 영주, 쟁반, 물건, 글자
+## 앞쪽 층: 거울 틀, 영주, 곁탁자, 장미, 서랍, 물건, 글자
 func _draw_front() -> void:
 	Ui.load_fonts()
 	var ci := front
@@ -266,80 +380,88 @@ func _draw_front() -> void:
 	var l: Array = info["lord"]
 	if _tex("lord.png") != null:
 		ci.draw_texture_rect(_tex("lord.png"), Rect2(l[0], l[1], l[2], l[3]), false)
-	var tr: Array = info["tray"]["rect"]
-	if _tex("tray.png") != null:
-		ci.draw_texture_rect(_tex("tray.png"), Rect2(tr[0], tr[1], tr[2], tr[3]), false)
-	if shadow == null:
-		var g := Gradient.new()
-		g.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
-		g.colors = PackedColorArray([Color(0.1, 0.03, 0.04, 0.47), Color(0.1, 0.03, 0.04, 0.3), Color(0.1, 0.03, 0.04, 0.0)])
-		shadow = GradientTexture2D.new()
-		shadow.gradient = g
-		shadow.fill = GradientTexture2D.FILL_RADIAL
-		shadow.fill_from = Vector2(0.5, 0.5)
-		shadow.fill_to = Vector2(1.0, 0.5)
-	var picking := pick != ""
-	for i in range(page * PER_PAGE, mini(ORDER.size(), (page + 1) * PER_PAGE)):
-		var r := slot_rect(i)
-		if not open_slot(i):
-			if _tex("slot_empty.png") != null:
-				ci.draw_texture_rect(_tex("slot_empty.png"), Rect2(r.get_center() - r.size * 0.41, r.size * 0.82), false)
-			continue
-		var k: String = ORDER[i]
-		var on := i == sel
-		var item := _tex("items/%s.png" % k)
-		ci.draw_texture_rect(shadow, Rect2(r.position.x + r.size.x * 0.1, r.end.y - r.size.y * 0.2, r.size.x * 0.8, r.size.y * 0.24), false)
-		if item == null:
-			continue
-		if on:
-			r.position.y -= 12.0
-			var gt := _gold(k)
-			if gt != null:
-				for j in range(12):  # 바깥으로 번지는 금빛
-					var a := TAU * j / 12.0
-					ci.draw_texture_rect(gt, Rect2(r.position + Vector2(cos(a), sin(a)) * 10.0, r.size), false, Color(1, 1, 1, 0.09))
-				for j in range(16):  # 윤곽을 따라 밝은 금 테두리
-					var a2 := TAU * j / 16.0
-					ci.draw_texture_rect(gt, Rect2(r.position + Vector2(cos(a2), sin(a2)) * 5.0, r.size), false)
-		ci.draw_texture_rect(item, r, false, Color.WHITE if on or not picking else Color(0.8, 0.8, 0.8))
-		if on:  # 이름표
-			var nm: String = Chars.LIST[k]["full"]
-			var nw := Ui.title_font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x + 120.0
-			var nx := clampf(r.get_center().x - nw * 0.5, 30.0, 1890.0 - nw)
-			ci.draw_set_transform(Vector2(nx, r.position.y - 58.0), 0.0, Vector2(0.82, 0.82))
-			Ui.frame(ci, "btn_dark", Rect2(0, 0, nw / 0.82, 64))
-			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-			ci.draw_string(Ui.title_font, Vector2(nx, r.position.y - 58.0 + 37.0), nm, HORIZONTAL_ALIGNMENT_CENTER, nw, 30, IVORY)
-			if not picking:  # 유대 단계
-				var lv := Bond.lv(k)
-				_out(Ui.bold_font, Vector2(nx + nw + 14.0, r.position.y - 58.0 + 34.0), Bond.LV_NAMES[lv], 20, Ui.GOLD_HI)
-	var arrow := Ui.kit("arrow_right")
-	var pages := int(ceil(ORDER.size() / float(PER_PAGE)))
-	if arrow != null and not picking:
-		for d in [-1, 1]:
-			if (d < 0 and page > 0) or (d > 0 and page < pages - 1):
-				var ar := arrow_rect(d)
-				ci.draw_set_transform(ar.get_center(), 0.0, Vector2(0.6 * d, 0.6))
-				ci.draw_texture_rect(arrow, Rect2(-55, -30, 110, 59), false)
-				ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# 제목과 안내
+	for rn in info["roses"].keys():
+		var rr: Array = info["roses"][rn]
+		if _tex(rn + ".png") != null:
+			ci.draw_texture_rect(_tex(rn + ".png"), Rect2(rr[0], rr[1], rr[2], rr[3]), false)
+	# 제목(서랍이 열리면 서랍 밑으로 가려진다)
+	var tb: Array = info["chest"]["rect"]
+	var tr := Rect2(tb[0], tb[1], tb[2], tb[3])
+	if _tex("chest.png") != null:
+		_outline("chest.png", tr, 3.0, table_glow)
+		ci.draw_texture_rect(_tex("chest.png"), tr, false)
+	var ta := 1.0  # 서랍이 제목을 가리지 않는다
 	if Ui.kit("emblem_compass") != null:
-		ci.draw_texture_rect(Ui.kit("emblem_compass"), Rect2(34, 24, 150 * 0.8, 83 * 0.8), false)
-	_out(Ui.title_font, Vector2(164, 66), "교류", 44, IVORY, 3)
+		ci.draw_texture_rect(Ui.kit("emblem_compass"), Rect2(34, 24, 150 * 0.8, 83 * 0.8), false, Color(1, 1, 1, ta))
+	if ta > 0.5:
+		_out(Ui.title_font, Vector2(164, 66), "교류", 44, IVORY, 3)
 	if CodexList.serif == null:
 		CodexList.serif = load("res://fonts/NanumMyeongjoBold.ttf")
 	var sx := 168.0
 	for ch in "BONDS":
-		ci.draw_string(CodexList.serif, Vector2(sx, 92), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("d8c08c"))
+		ci.draw_string(CodexList.serif, Vector2(sx, 92), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(Color("d8c08c"), ta))
 		sx += CodexList.serif.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 4.0
-	var help := "Enter  예      Esc  아니오" if picking else "← →  물건 고르기      Enter  고르기      Esc  돌아가기"
+	# 서랍과 물건
+	if slide > 0.0:
+		var dr := drawer_rect()
+		if _tex("drawer_open.png") != null:
+			for i in range(10, 0, -1):  # 서랍 오른쪽 밖의 그림자: 서랍 모양대로, 서랍 쪽이 짙고 바깥으로 옅어진다
+				ci.draw_texture_rect(_tex("drawer_open.png"), Rect2(dr.position + Vector2(i * 6.0, 0), dr.size), false, Color(0, 0, 0, 0.085))
+			ci.draw_texture_rect(_tex("drawer_open.png"), dr, false)
+		if false and shadow == null:
+			var g := Gradient.new()
+			g.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
+			g.colors = PackedColorArray([Color(0.1, 0.03, 0.04, 0.47), Color(0.1, 0.03, 0.04, 0.3), Color(0.1, 0.03, 0.04, 0.0)])
+			shadow = GradientTexture2D.new()
+			shadow.gradient = g
+			shadow.fill = GradientTexture2D.FILL_RADIAL
+			shadow.fill_from = Vector2(0.5, 0.5)
+			shadow.fill_to = Vector2(1.0, 0.5)
+		for i in range(mini(cells.size(), order.size())):
+			if not open_slot(i):
+				continue
+			var k2: String = order[i]
+			var name := "items/%s.png" % k2
+			var item := _tex(name)
+			if item == null:
+				continue
+			var r := slot_rect(i)
+			var on := i == sel and is_open
+			var mid := r.get_center() - (Vector2(0, 8) if on else Vector2.ZERO)
+			var lr := Rect2(-r.size * 0.5, r.size)
+			var sil := _gold(name)
+			if sil != null:  # 물건 모양의 옅은 그림자
+				ci.draw_set_transform(r.get_center() + Vector2(3, 5), deg_to_rad(cells[i][3]))
+				for o in [Vector2.ZERO, Vector2(2, 0), Vector2(-2, 0), Vector2(0, 2), Vector2(0, -2)]:
+					ci.draw_texture_rect(sil, Rect2(lr.position + o, lr.size), false, Color(0, 0, 0, 0.11))
+			ci.draw_set_transform(mid, deg_to_rad(cells[i][3]))
+			if on:
+				_outline(name, lr, 4.0, 1.0)
+			ci.draw_texture_rect(item, lr, false, Color.WHITE if on or pick == "" or pick == k2 else Color(0.82, 0.82, 0.82))
+			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			if on:  # 이름표: 서랍 오른쪽 밖, 그 물건과 같은 높이
+				var nm: String = Chars.LIST[k2]["full"]
+				var lvn: String = Bond.LV_NAMES[Bond.lv(k2)]
+				var nw := Ui.title_font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 110.0
+				var np := Vector2(dr.end.x + 6.0, r.get_center().y - 25.0)
+				ci.draw_set_transform(np, 0.0, Vector2(0.78, 0.78))
+				Ui.frame(ci, "btn_dark", Rect2(0, 0, nw / 0.78, 64))
+				ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				ci.draw_string(Ui.title_font, Vector2(np.x, np.y + 35.0), nm, HORIZONTAL_ALIGNMENT_CENTER, nw, 28, IVORY)
+				_out(Ui.bold_font, Vector2(np.x + 30.0, np.y + 72.0), lvn, 17, Ui.GOLD_HI)
+	# 안내
+	var help := "서랍함을 눌러 서랍 열기 (Enter)      Esc  돌아가기"
+	if asking():
+		help = "Enter  예      Esc  아니오"
+	elif is_open:
+		help = "방향키  물건 고르기      Enter  고르기      Esc  서랍 닫기"
 	_out(Ui.bold_font, Vector2(1080, 60), help, 21, IVORY, 2, HORIZONTAL_ALIGNMENT_RIGHT, 800)
 	_out(Ui.bold_font, Vector2(1080, 94), "교류 기회  %d / %d" % [Bond.talks(), Bond.TALKS_MAX], 20, Ui.GOLD_HI, 2, HORIZONTAL_ALIGNMENT_RIGHT, 800)
 	# 물음 창
 	if asking():
 		var q := ask_rect()
 		var box := StyleBoxFlat.new()
-		box.bg_color = Color(0.23, 0.04, 0.07, 0.9)
+		box.bg_color = Color(0.23, 0.04, 0.07, 0.88)
 		box.border_color = Color("d8c08c")
 		box.set_border_width_all(2)
 		box.set_corner_radius_all(14)
@@ -363,5 +485,5 @@ func _draw_front() -> void:
 		_out(Ui.bold_font, Vector2(q.position.x, q.end.y + 30.0), note, 19, IVORY, 2, HORIZONTAL_ALIGNMENT_CENTER, q.size.x)
 	if msg != "":  # 교류 결과 알림
 		var mw := Ui.bold_font.get_string_size(msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 140.0
-		Ui.frame(ci, "btn_dark", Rect2(960.0 - mw * 0.5, 760, mw, 64))
-		ci.draw_string(Ui.bold_font, Vector2(960.0 - mw * 0.5, 801), msg, HORIZONTAL_ALIGNMENT_CENTER, mw, 24, IVORY)
+		Ui.frame(ci, "btn_dark", Rect2(1280.0 - mw * 0.5, 430, mw, 64))
+		ci.draw_string(Ui.bold_font, Vector2(1280.0 - mw * 0.5, 471), msg, HORIZONTAL_ALIGNMENT_CENTER, mw, 24, IVORY)
