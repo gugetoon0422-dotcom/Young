@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dndvqwdide614"
-path="res://.godot/imported/frame_g4_19.png-9262f8d4583aeac0e38eaaf15a3ac3fa.ctex"
+uid="uid://c5loj007hpimm"
+path="res://.godot/imported/woods.png-7d97d676ffc142ba0dbcdd03fa9e746e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/adel/1080/frame_g4_19.png"
-dest_files=["res://.godot/imported/frame_g4_19.png-9262f8d4583aeac0e38eaaf15a3ac3fa.ctex"]
+source_file="res://maps/gate_dawn/woods.png"
+dest_files=["res://.godot/imported/woods.png-7d97d676ffc142ba0dbcdd03fa9e746e.ctex"]
 
 [params]
 

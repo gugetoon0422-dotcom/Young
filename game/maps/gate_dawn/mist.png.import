@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dxs8kg5qif00g"
-path="res://.godot/imported/frame_g4_18.png-8439abdd1903d0f2820b7492a3233543.ctex"
+uid="uid://dooq53r6ra5vw"
+path="res://.godot/imported/mist.png-8c9d8ab47ea8f0be5072db5b282a79ae.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/adel/1080/frame_g4_18.png"
-dest_files=["res://.godot/imported/frame_g4_18.png-8439abdd1903d0f2820b7492a3233543.ctex"]
+source_file="res://maps/gate_dawn/mist.png"
+dest_files=["res://.godot/imported/mist.png-8c9d8ab47ea8f0be5072db5b282a79ae.ctex"]
 
 [params]
 
