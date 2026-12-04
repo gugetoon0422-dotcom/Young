@@ -23,6 +23,7 @@ TRAIL_DELAY = 0.40     # 맞고 나서 잔상이 움직이기 시작할 때까�
 TRAIL_TIME = 0.45      # 잔상이 새 체력까지 내려오는 시간(초), 처음 빠르고 끝에 느리게
 HEAL_TIME = 0.35       # 회복할 때 체력이 차오르는 시간(초)
 FLASH = 0.12           # 맞은 순간 줄어든 부분이 하얗게 번쩍이는 시간(초)
+FLOW_SPEED = 70        # 무늬가 흐르는 빠르기(px/초, 차오른 끝 쪽으로)
 
 HP_TOP, HP_BOT = (236, 84, 102), (150, 18, 34)       # 체력(진홍→장미)
 TRAIL = (246, 226, 166)                               # 잔상(밝은 금빛 상아)
@@ -87,7 +88,19 @@ class Bar:
             self.trail = self.shown
 
 
-def draw_bar(w, bar, label=None):
+_TEX = {}
+
+
+def flow_tex(name, ih):
+    """흐르는 무늬(가로로 이어지는 띠)를 게이지 안쪽 높이에 맞춘 배열"""
+    key = (name, ih)
+    if key not in _TEX:
+        p = K / f'{name}.png'
+        _TEX[key] = np.array(Image.open(p).convert('RGB').resize((1024, ih), Image.LANCZOS)).astype(np.float32) if p.exists() else None
+    return _TEX[key]
+
+
+def draw_bar(w, bar, label=None, t=0.0, flow='flow_crimson', speed=FLOW_SPEED):
     fr = nine_x('gauge_frame', w)
     i0, i1 = KIT['gauge_frame']['inner']
     ml = KIT['gauge_frame']['margin'][0]
@@ -98,36 +111,51 @@ def draw_bar(w, bar, label=None):
     a[..., :3] = EMPTY
     a[..., 3] = 190
     seg_w = (iw - GAP * (SEGMENTS - 1)) / SEGMENTS
-    t = np.linspace(0, 1, ih)[:, None]
-    hp_col = (np.array(HP_TOP) * (1 - t) + np.array(HP_BOT) * t)
+    tt = np.linspace(0, 1, ih)[:, None]
+    hp_col = (np.array(HP_TOP) * (1 - tt) + np.array(HP_BOT) * tt)
+    tex = flow_tex(flow, ih) if flow else None
+    shade = (1.15 - 0.35 * tt)            # 위는 밝게 아래는 어둡게(유리관 느낌)
+    head_x = None
     for s in range(SEGMENTS):
         sx0 = int(round(s * (seg_w + GAP)))
         sx1 = int(round(sx0 + seg_w))
         for x in range(sx0, sx1):
             k = (s + (x - sx0) / seg_w) / SEGMENTS    # 이 세로줄의 비율 위치
             if k < bar.shown:
-                a[:, x, :3] = hp_col
+                if tex is not None:   # 무늬가 왼쪽에서 오른쪽(차오른 끝 쪽)으로 흐른다
+                    col = tex[:, int(x - t * speed) % tex.shape[1]] * shade
+                    a[:, x, :3] = np.clip(col, 0, 255)
+                else:
+                    a[:, x, :3] = hp_col
                 a[:, x, 3] = 255
+                head_x = x
             elif k < bar.trail:
                 a[:, x, :3] = TRAIL
                 a[:, x, 3] = 255
             if bar.flash > 0 and bar.shown <= k < bar.flash_from:   # 막 잃은 부분이 하얗게 번쩍
                 a[:, x, :3] = 255
                 a[:, x, 3] = 255
-        a[: max(1, ih // 4), sx0:sx1, :3] = np.minimum(255, a[: max(1, ih // 4), sx0:sx1, :3].astype(int) + 36)   # 칸 윗부분 윤기
+        a[: max(1, ih // 4), sx0:sx1, :3] = np.minimum(255, a[: max(1, ih // 4), sx0:sx1, :3].astype(int) + 30)   # 칸 윗부분 윤기
     img.alpha_composite(Image.fromarray(a), (x0, i0 - 1))
+    hp = K / 'bar_head.png'
+    if head_x is not None and hp.exists() and flow:   # 차오른 끝의 빛(천천히 숨 쉼)
+        hs = int(ih * 3.4)
+        hd = Image.open(hp).convert('RGBA').resize((hs, hs), Image.LANCZOS)
+        ha = np.array(hd).astype(np.float32)
+        ha[..., 3] *= 0.75 + 0.2 * np.sin(t * 5.0)
+        img.alpha_composite(Image.fromarray(ha.astype(np.uint8)), (int(x0 + head_x - hs / 2), int(i0 - 1 + ih / 2 - hs / 2)))
     img.alpha_composite(fr)
     return img
 
 
-def scene(bar, w=520, caption=''):
+def scene(bar, w=520, caption='', t=0.0):
     W, H = 760, 170
     bg = np.zeros((H, W, 3), np.float32)
     bg[:] = np.linspace(np.array([58, 56, 92]), np.array([120, 92, 128]), W)[None, :, :]
     img = Image.fromarray(bg.astype(np.uint8)).convert('RGBA')
     d = ImageDraw.Draw(img)
     d.text((40, 36), '아델린', font=DNF(30), fill=(244, 234, 214), stroke_width=3, stroke_fill=(30, 6, 10))
-    img.alpha_composite(draw_bar(w, bar), (34, 70))
+    img.alpha_composite(draw_bar(w, bar, t=t), (34, 70))
     if caption:
         d.text((40, 140), caption, font=GOTB(19), fill=(246, 226, 166), stroke_width=2, stroke_fill=(20, 6, 8))
     return img
@@ -153,7 +181,7 @@ def main():
             cap = c
             ei += 1
         bar.step(1 / fps)
-        im = scene(bar, caption=cap)
+        im = scene(bar, caption=cap, t=tt)
         frames.append(im.convert('RGB'))
         if f in (int(0.5 * fps), int(0.85 * fps), int(1.25 * fps), int(1.7 * fps), int(3.0 * fps), int(3.6 * fps)):
             steps.append(im.convert('RGB'))
