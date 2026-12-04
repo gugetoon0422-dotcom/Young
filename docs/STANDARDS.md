@@ -171,8 +171,10 @@
 | 일러스트 | 일러스트 생성·검수·교체, 전투 캐릭터 부위 그림 | `assets/` (글꼴 제외), `src/illust.js`, `game/art/` |
 | 배경 (Codex 등 외부 도구) | 대화 화면의 배경 그림 | `game/bg/`. 지시서는 `docs/BG_BRIEF.md`, 저장소 안내는 `AGENTS.md` |
 | 효과음 | 효과음 고르기·만들기·넣기 (재료: plinkfx, CC0) | `game/sfx/`, `tools/sfx/`, `docs/SFX.md`. 코드의 사건 이름은 `game/scripts/sfx.gd` 와 호출부(개발 스레드) |
+| 맵 | 전투 맵 그림(배경·바닥·발판 부품)의 요청 글, 받은 그림의 검수·도트 정리·크기 맞춤, 맵별 발판 배치안 | `game/maps/`, `handoff/map/`, `tools/map/`, `docs/MAPS.md`. 높이 규칙 `docs/MAP_RULES.md` 의 수치는 바꾸지 않는다 |
 | 스토리 | 세계관, 인물, 시나리오, 대본 | `docs/story/`, `game/story/` (대본 파일) |
 
 스토리 스레드가 확정한 인물·대본을 게임에 넣는 일은 개발 스레드가 한다.
 동작 스레드가 판정 시점·이동 속도처럼 전투 규칙에 닿는 값(`anims.gd` 의 `MOVES` 수치, `player.gd`)을 바꿔야 하면 개발 스레드에 알린다. `game/rigs/karin.tscn` 은 디렉터가 직접 리깅하는 파일이라 어느 스레드도 다시 만들지 않는다.
+맵 스레드가 정리한 맵 그림을 전투 화면에 불러오는 코드(`world.gd`)와 스테이지의 발판 배치(`stages.gd` 의 `platforms`)는 개발 스레드가 넣는다. 맵 스레드는 배치안을 `docs/MAPS.md` 에 적어 알린다.
 기준 자체를 바꿔야 하면 디렉터가 개발 스레드에서 정하고 이 문서에 반영한다.
