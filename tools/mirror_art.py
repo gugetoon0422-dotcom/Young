@@ -7,7 +7,8 @@ Codex 원본 assets/src/ui/mirror/ → game/art/ui/mirror/ 화면 크기(1920×1
 구도는 디렉터가 잡아 준 배치도(2000×1125 → 화면 0.96배, 남의 그림이 들어 있어 저장소에는 두지 않음)를 그대로 따른다.
 참고 그림(세로 1199×1458)을 화면 높이에 맞춰 가운데(x 516~1404)에 두고, 영주는 디렉터가 준 그림을 배치도 자리·크기 그대로,
 왼쪽 아래에 앤티크 서랍함, 그 서랍을 누르면 왼쪽 가운데에 서랍 속이 열린다. 남는 양옆은 액자가 걸린 벽.
-층(뒤 → 앞): room → mirror_glass → [거울 속 초상화] → mirror_frame → lord → roses_left/right(흐림) → chest → drawer(열릴 때) → 물건 → 창
+층(뒤 → 앞): room → mirror_glass → [거울 속 초상화] → mirror_frame → mirror_vines → lord → roses_left/right(흐림) → chest → drawer(열릴 때) → 물건 → 창
+거울 틀은 참고 그림의 거울과 같은 모양으로 코드에서 그린다(디렉터: "레퍼런스와 100% 똑같은 모양").
 """
 import json
 from pathlib import Path
@@ -22,7 +23,11 @@ OUT = R / 'game/art/ui/mirror'
 W, H = 1920, 1080
 
 ROOM_CROP_Y = 150                    # 방 그림(1920×1280 으로 키운 것)에서 위를 이만큼 잘라 1080 을 남긴다
-MIRROR_X, MIRROR_Y, MIRROR_H = 672, 31, 936     # 거울 틀 (참고 그림의 거울 자리)
+REF_S, REF_X = 1080 / 1458, 516     # 참고 그림 → 화면 (배율, 왼쪽 여백)
+# 참고 그림에서 잰 거울 틀(참고 그림 좌표): 위는 반원, 아래는 네모. 바깥과 안쪽(거울 면) 선
+MIRROR_OUT = dict(x0=200, x1=1038, top=40, bottom=1335)
+MIRROR_IN = dict(x0=232, x1=1000, top=78, bottom=1302)
+VINES_PAD = (0.07, 0.035, 0.045)     # 넝쿨 그림을 틀보다 이만큼(비율) 넓게: 옆, 위, 아래
 # 앉은 영주(디렉터가 준 그림 lord_director.webp, 1024×1536 투명): 배치도에서 잰 배율과 자리.
 # 그림 안 머리카락 꼭대기 (661, 22) 가 화면 (971, 682) 에 오게, 배율 0.401
 LORD_SCALE, LORD_ANCHOR_SRC, LORD_ANCHOR_SCREEN = 0.401, (661, 22), (971, 682)
@@ -32,11 +37,11 @@ ROSES = {   # 앞쪽 장미(흐리게): 화면에서의 폭, 그림 아래 왼�
 }
 ROSE_BLUR = 7
 ROSE_FEATHER = 90                    # 장미 그림의 잘린 가장자리를 이만큼(px) 서서히 투명하게
-CHEST_X, CHEST_W, CHEST_TOP = 475, 245, 872     # 앤티크 서랍함(누르면 서랍이 열림): 왼쪽 x, 폭, 위 y (다리는 화면 밖으로)
-DRAWER_RECT = (0, 274, 460, 615)     # 서랍 속(열렸을 때): x, y, w, h — 배치도의 "서랍 내부" (그림 비율 0.69 를 0.75 로 조금만 늘림)
-ITEM_BASE = 84                       # 서랍 속 물건 기본 크기(px). 자리마다 0.9~1.1배, 조금씩 기울임
-SPOT_SEED = 7                        # 흐트러진 자리 만들기(같은 값이면 늘 같은 배치)
-FLOOR = (0.06, 0.07, 0.84, 0.94)     # 서랍 속 그림에서 바닥(벨벳)의 왼쪽·위·오른쪽·아래 (비율). 오른쪽 앞판은 뺀다
+CHEST_X, CHEST_W, CHEST_TOP = 475, 245, 872     # 앤티크 서랍함(옆모습, 서랍이 영주 쪽): 왼쪽 x, 폭, 위 y (다리는 화면 밖으로)
+DRAWER_RECT = (0, 274, 640, 615)     # 서랍 속(열렸을 때): x, y, w, h — 배치도 자리에서 더 길게(디렉터). 손잡이는 앞판 세로 가운데
+ITEM_BASE = 100                      # 서랍 속 물건 기본 크기(px). 자리마다 0.9~1.1배, 조금씩 기울임
+SPOT_SEED = 3                        # 흐트러진 자리 만들기(같은 값이면 늘 같은 배치)
+FLOOR = (0.045, 0.075, 0.915, 0.925)  # 서랍 속 그림에서 바닥(벨벳)의 왼쪽·위·오른쪽·아래 (비율). 오른쪽 앞판은 뺀다
 ITEM = 256                           # 물건 그림 한 장(정사각, 투명)
 
 # 물건 묶음의 칸 순서 (왼쪽 위부터 줄 순서) — docs/story/characters.md "교류 화면" 표
@@ -94,12 +99,51 @@ def grid_cells(d, cols, rows):
     return [[int(x0), int(y0), int(x1 - x0), int(y1 - y0)] for (y0, y1) in ys for (x0, x1) in xs]
 
 
+def arch_sd(xx, yy, x0, x1, top, bottom):
+    """아치 모양(위는 반원, 아래는 네모)까지의 부호 거리: 안쪽이 음수"""
+    cx, r = (x0 + x1) / 2, (x1 - x0) / 2
+    cy = top + r
+    side = np.maximum(x0 - xx, xx - x1)
+    arch = np.hypot(xx - cx, yy - cy) - r
+    return np.maximum(np.where(yy < cy, arch, side), yy - bottom)
+
+
+def mirror_frame(scale=2):
+    """참고 그림의 거울 틀과 같은 모양의 틀(얇은 금빛 나무 몰딩, 오른쪽 위에서 빛). (그림, 화면 x, y, 거울 면 모양(화면 크기 L))"""
+    sx = lambda v: REF_X + v * REF_S
+    sy = lambda v: v * REF_S
+    O = [sx(MIRROR_OUT['x0']), sx(MIRROR_OUT['x1']), sy(MIRROR_OUT['top']), sy(MIRROR_OUT['bottom'])]
+    I = [sx(MIRROR_IN['x0']), sx(MIRROR_IN['x1']), sy(MIRROR_IN['top']), sy(MIRROR_IN['bottom'])]
+    X0, T = int(O[0]) - 4, int(O[2]) - 4
+    X1, B = int(np.ceil(O[1])) + 4, int(np.ceil(O[3])) + 4
+    w, h = (X1 - X0) * scale, (B - T) * scale
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    gx, gy = X0 + xx / scale, T + yy / scale
+    do, di = arch_sd(gx, gy, *O), arch_sd(gx, gy, *I)
+    t = np.clip(-do / np.maximum(-do + di, 1e-3), 0, 1)          # 단면: 0 바깥 → 1 안쪽
+    prof = np.interp(t, [0, 0.06, 0.2, 0.3, 0.45, 0.75, 0.88, 0.95, 1.0], [0.5, 0.8, 1.0, 1.18, 0.95, 0.9, 1.05, 0.7, 0.45])
+    cx, cy = (O[0] + O[1]) / 2, O[2] + (O[1] - O[0]) / 2
+    light = 0.88 + 0.22 * np.cos(np.arctan2(-(gy - cy), gx - cx) - np.pi / 4)
+    rng = np.random.default_rng(3)
+    noise = 1 + ndi.gaussian_filter(rng.normal(0, 1, (h, w)), (9 * scale, 2 * scale)) * 0.10 \
+              + ndi.gaussian_filter(rng.normal(0, 1, (h, w)), 1.2 * scale) * 0.05
+    col = np.array([150, 112, 62], np.float32) * (prof * light * noise)[..., None]
+    col += np.exp(-((t - 0.3) / 0.05) ** 2)[..., None] * np.array([40, 32, 16]) * (np.clip(light - 0.8, 0, 1) * 1.6)[..., None]
+    a = np.clip(np.minimum(-do, di) * scale + 0.5, 0, 1)
+    rgba = np.dstack([np.clip(col, 0, 255), a * 255]).astype(np.uint8)
+    frame = Image.fromarray(rgba).resize((X1 - X0, B - T), Image.LANCZOS)
+    # 거울 면 모양(화면 크기): 안쪽 선보다 2px 넓게(틀 밑으로)
+    yy, xx = np.mgrid[0:B - T, 0:X1 - X0].astype(np.float32)
+    glass = np.clip(2.5 - arch_sd(X0 + xx, T + yy, *I), 0, 1)
+    return frame, X0, T, glass
+
+
 def scatter_spots(d):
     """서랍 바닥(붉은 벨벳)에 물건 17개를 흐트러지게 놓을 자리. 엇갈린 줄(4·4·4·5 식)에 흔들림과 기울기를 더한다"""
     h, w = d.shape[:2]                                 # 서랍 바닥(벨벳): 그림에서 눈으로 잰 비율 (나무 벽도 붉은 갈색이라 색으로는 못 가른다)
     x0, y0, x1, y1 = FLOOR[0] * w, FLOOR[1] * h, FLOOR[2] * w, FLOOR[3] * h
     rng = np.random.default_rng(SPOT_SEED)
-    rows_n, per_row = 6, 3                             # 6줄 × 3 = 18자리, 줄마다 옆으로 엇갈리게
+    rows_n, per_row = 5, 4                             # 5줄 × 4 = 20자리(앞 17개를 씀), 줄마다 옆으로 엇갈리게
     m = ITEM_BASE * 0.55 + 4                           # 벽에서 띄우는 거리
     spots = []
     for r in range(rows_n):
@@ -122,25 +166,31 @@ def main():
         (OUT / old).unlink(missing_ok=True)
     info = {'_note': '교류 화면 「거울과 액자의 방」. 좌표는 1920×1080 화면 기준. 층 순서와 움직임은 docs/MIRROR_ROOM.md'}
 
-    # 방 (배경)
-    room = Image.open(SRC / 'room.png').convert('RGB').resize((W, round(1024 * W / 1536)), Image.LANCZOS)
+    # 방 (배경): 정원 분위기 — 양옆 창문과 흰 장미 넝쿨, 가운데 붉은 벽
+    room = Image.open(SRC / 'room_garden.png').convert('RGB').resize((W, round(1024 * W / 1536)), Image.LANCZOS)
     room.crop((0, ROOM_CROP_Y, W, ROOM_CROP_Y + H)).save(OUT / 'room.webp', quality=90, method=6)
 
-    # 거울 틀 + 거울 면
-    fr = trim(rgba('mirror_frame'))
-    fr, fw, fh = scale_to(fr, h=MIRROR_H)
-    fx, fy = MIRROR_X, MIRROR_Y
-    save(fr, 'mirror_frame.png')
-    lab, _ = ndi.label(fr[..., 3] < 128)
-    glass = ndi.binary_dilation(lab == lab[fh // 2, fw // 2], iterations=5)   # 가운데에서 이어진 빈 곳 = 거울 면
-    gy, gx = np.where(glass)
+    # 거울 틀(참고 그림과 같은 모양) + 거울 면
+    frame, fx, fy, glass = mirror_frame()
+    fw, fh = frame.size
+    frame.save(OUT / 'mirror_frame.png', optimize=True)
+    gy, gx = np.where(glass > 0.5)
     gbox = [int(gx.min()), int(gy.min()), int(gx.max() - gx.min() + 1), int(gy.max() - gy.min() + 1)]
     tex = np.array(Image.open(SRC / 'mirror_glass.png').convert('RGB').resize((fw, fh), Image.LANCZOS))
-    m = np.array(Image.fromarray((glass * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2)))
+    m = (glass * 255).astype(np.uint8)
     save(np.dstack([tex, m]), 'mirror_glass.png')
     Image.fromarray(m).save(OUT / 'mirror_mask.png', optimize=True)
     info['mirror'] = {'frame': [fx, fy, fw, fh], 'glass': [fx + gbox[0], fy + gbox[1], gbox[2], gbox[3]],
                       'files': 'mirror_glass.png 와 mirror_frame.png 는 같은 자리(frame)에. mirror_mask.png = 거울 면 모양(흰색)'}
+
+    # 거울을 감싼 흰 장미 넝쿨 (틀 위에)
+    if (SRC / 'mirror_vines.png').exists():
+        v = trim(rgba('mirror_vines'))
+        px, pt, pb = VINES_PAD
+        vw, vh = round(fw * (1 + 2 * px)), round(fh * (1 + pt + pb))
+        v = np.array(Image.fromarray(v).resize((vw, vh), Image.LANCZOS))
+        save(v, 'mirror_vines.png')
+        info['vines'] = [fx - round(fw * px), fy - round(fh * pt), vw, vh]
 
     # 앉은 영주 (디렉터 그림, 배치도 자리·크기 그대로)
     src = np.array(Image.open(SRC / 'lord_director.webp').convert('RGBA'))
@@ -159,8 +209,8 @@ def main():
     # 앤티크 서랍함 (누르면 서랍 속이 열린다)
     for old in ('side_table.png', 'side_table.png.import'):
         (OUT / old).unlink(missing_ok=True)
-    if (SRC / 'chest.png').exists():
-        ch = trim(rgba('chest'))
+    if (SRC / 'chest_side.png').exists():
+        ch = trim(rgba('chest_side'))
         ch, cw, chh = scale_to(ch, w=CHEST_W)
         ch = ch[:max(1, H - CHEST_TOP)]
         save(ch, 'chest.png')
@@ -192,8 +242,8 @@ def main():
     # 서랍 속 (칸 없이 물건이 흐트러져 놓임)
     for old in ('drawer.png', 'drawer.png.import'):
         (OUT / old).unlink(missing_ok=True)
-    if (SRC / 'drawer_open.png').exists():
-        d = trim(rgba('drawer_open'))
+    if (SRC / 'drawer_long.png').exists():
+        d = trim(rgba('drawer_long'))
         dx, dy, dw, dh = DRAWER_RECT
         d = np.array(Image.fromarray(d).resize((dw, dh), Image.LANCZOS))
         save(d, 'drawer_open.png')
