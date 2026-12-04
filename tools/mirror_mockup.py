@@ -28,6 +28,8 @@ LIFT = 8                   # 고른 물건이 떠오르는 높이(px)
 PORTRAIT_ALPHA = 0.88      # 거울 속 초상화의 진하기
 DRAWER_TIME = 0.35         # 서랍이 열리는/닫히는 시간(초), 처음 빠르고 끝에 느리게
 ASK = J.get('ask', [1300, 430, 540, 210])   # 물음 창
+# 위쪽 구석 그림자: (가운데 x, 가운데 y, 가로 반지름, 세로 반지름, 가운데 진하기). 제목(왼쪽)·안내(오른쪽) 뒤
+CORNER_SHADE = [(150, 40, 470, 170, 0.72), (1720, 30, 560, 140, 0.62)]
 _img = {}
 
 
@@ -166,13 +168,20 @@ def scene(table_glow=0.0, drawer=0.0, hover=None, pick=None, portrait=None, ask=
             bx, by = x + 34 + i * 248, y + 126
             im.alpha_composite(b, (bx, by))
             d.text((bx + 112, by + b.height // 2), label, font=DNF(26), fill=col, anchor='mm')
-    # 제목·안내
+    # 제목·안내: 밝은 창문 위라 위쪽 두 구석에 부드러운 어둠을 깔아 글자가 읽히게
+    for (cx, cy, rx, ry, a) in CORNER_SHADE:
+        yy, xx = np.mgrid[0:240, 0:1920].astype(np.float32)
+        k = np.clip(1 - np.hypot((xx - cx) / rx, (yy - cy) / ry), 0, 1)
+        sh = np.zeros((240, 1920, 4), np.uint8)
+        sh[..., :3] = (14, 10, 12)
+        sh[..., 3] = (k ** 1.4 * a * 255).astype(np.uint8)
+        im.alpha_composite(Image.fromarray(sh), (0, 0))
     if True:
         emb = Image.open(K / 'emblem_compass.png').convert('RGBA')
         emb = emb.resize((round(emb.width * 0.8), round(emb.height * 0.8)), Image.LANCZOS)
         im.alpha_composite(emb, (34, 24))
         d.text((164, 66), '교류', font=DNF(44), fill=IVORY, anchor='ls', stroke_width=3, stroke_fill=INK)
-        d.text((166, 92), 'B O N D S', font=MYUNG(15), fill=GOLD, anchor='ls')
+        d.text((166, 92), 'B O N D S', font=MYUNG(15), fill=GOLD_HI, anchor='ls', stroke_width=2, stroke_fill=INK)
     hint = ('Enter 예     Esc 아니오' if ask else
             '방향키 물건 고르기     Enter 고르기     Esc 서랍 닫기' if drawer > 0.5 else
             '서랍함을 눌러 서랍 열기     Esc 돌아가기')
