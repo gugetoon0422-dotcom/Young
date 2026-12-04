@@ -259,7 +259,7 @@ func draw(ci: CanvasItem, msg: String) -> void:
 		var r := 8.0 if i == sel else 5.0
 		ci.draw_colored_polygon(PackedVector2Array([Vector2(dx, 1022 - r), Vector2(dx + r, 1022), Vector2(dx, 1022 + r), Vector2(dx - r, 1022)]), Color("f0d696") if i == sel else Color("96846e"))
 	var story := Bond.pending_scene(keys[sel]) != ""
-	Ui.text(ci, Ui.body_font, Vector2(1060, 1052), "← →  걷기      Enter  %s      Esc  돌아가기" % ("이야기 보기" if story else "이야기 나누기 (기회 1)"), 22, Color("ece2d2"), HORIZONTAL_ALIGNMENT_RIGHT, 800.0)
+	Ui.text(ci, Ui.body_font, Vector2(1060, 1052), "← →  걷기      Enter  %s      Esc  돌아가기" % ("이야기 보기" if story else ("유대 최대" if Bond.lv(keys[sel]) >= Bond.MAX_LV else "이야기 나누기 (기회 1)")), 22, Color("ece2d2"), HORIZONTAL_ALIGNMENT_RIGHT, 800.0)
 	if msg != "":
 		ci.draw_rect(Rect2(0, 900, W, 80), Color(0.06, 0.03, 0.05, 0.88))
 		ci.draw_rect(Rect2(0, 900, W, 2), Ui.GOLD)
