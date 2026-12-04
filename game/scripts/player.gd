@@ -36,6 +36,7 @@ var land_t := 0.0
 var ghost_t := 0.0
 var t := 0.0
 var hover := 0.8
+var drop_t := 0.0             # 발판을 뚫고 내려가는 중인 시간
 var ground_y := 870.0
 var pose_acc := 0.0
 var target: Dictionary = Anims.pose("idle")
@@ -259,7 +260,10 @@ func tick(delta: float) -> void:
 		if dir != 0.0:
 			facing = dir
 		vel.x = dir * speed
-		if not auto and inp.hit("jump") and (ground or jumps > 0):
+		if not auto and ground and position.y < ground_y - 1.0 and inp.down("down") and inp.hit("jump"):
+			drop_t = 0.25   # 발판 위에서 아래 + 점프: 발판 아래로 내려간다
+			ground = false
+		elif not auto and inp.hit("jump") and (ground or jumps > 0):
 			if not ground:
 				jumps -= 1
 			vel.y = -JUMP
@@ -309,13 +313,19 @@ func tick(delta: float) -> void:
 	# 물리
 	if state != "dash" and not (state == "atk" and move.has("pierce")):
 		vel.y += GRAV * delta
+	var prev_y := position.y
 	position += vel * delta
-	if position.y >= ground_y:
+	drop_t -= delta
+	# 딛고 설 바닥: 지면, 또는 발 아래에 있는 발판(아래에서는 뚫고 올라가고 위에서만 선다)
+	var floor_y := ground_y
+	if vel.y >= 0.0 and drop_t <= 0.0:
+		floor_y = world.floor_under(position.x, prev_y)
+	if position.y >= floor_y:
 		if not ground and vel.y > 600.0:
 			land_t = 0.1
 			pose_acc = POSE_STEP
 			world.fx.ring(position, 66.0, true)
-		position.y = ground_y
+		position.y = floor_y
 		vel.y = 0.0
 		ground = true
 		jumps = 1
