@@ -80,4 +80,10 @@
   - **Lumen Vitae** — 이야기 속 고대 마법서(생명의 빛). 라틴어라 신비롭고 고풍스러움.
   - **Rose & Rampart** — 장미(관계)와 성벽(디펜스).
   - **Oath of Roses** — 장미의 맹세. 노블레스 오블리주와 연애를 함께.
+- **디렉터 추가(2026-12-04)**: 외우기 쉬웠으면 좋겠다.
+- **외우기 쉬운 쪽 후보 (아이디어 스레드)** — 짧고, 한국 사람이 읽기 쉬운 낱말로
+  - **Rosewall** (로즈월) — 장미 + 성벽, 한 낱말. 다만 「Merchants of Rosewall」(가게 운영 게임)이 이미 도시 이름으로 씀.
+  - **Rose & Rampart** (로즈 앤 램파트) — 같은 이름은 못 찾음. 두 R 이 맞물려 입에 붙음.
+  - **Riftward** (리프트워드) — 균열을 막는 자. 같은 이름은 못 찾음(비슷한 RiftGuard 가 있음).
+  - (긴 후보 Liege of the Rift 는 뜻은 좋으나 외우기 쉬운 쪽은 아님)
 - **같은 이름 확인 (2026-12-04, 웹 검색으로 대강)**: Liege of the Rift · Gilded Rampart · Lumen Vitae 와 똑같은 이름의 스팀 게임은 찾지 못했다. 비슷한 이름은 Liege, Liege of the Labyrinth, Gilded, Lumen 이 있다. 확정 전에 상표 확인은 따로 필요.
