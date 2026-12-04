@@ -377,6 +377,9 @@ func _draw_front() -> void:
 	var f: Array = info["mirror"]["frame"]
 	if _tex("mirror_frame.png") != null:
 		ci.draw_texture_rect(_tex("mirror_frame.png"), Rect2(f[0], f[1], f[2], f[3]), false)
+	if info.has("vines") and _tex("mirror_vines.png") != null:  # 거울 틀을 감은 넝쿨(영주보다 뒤)
+		var v: Array = info["vines"]
+		ci.draw_texture_rect(_tex("mirror_vines.png"), Rect2(v[0], v[1], v[2], v[3]), false)
 	var l: Array = info["lord"]
 	if _tex("lord.png") != null:
 		ci.draw_texture_rect(_tex("lord.png"), Rect2(l[0], l[1], l[2], l[3]), false)
@@ -390,6 +393,24 @@ func _draw_front() -> void:
 	if _tex("chest.png") != null:
 		_outline("chest.png", tr, 3.0, table_glow)
 		ci.draw_texture_rect(_tex("chest.png"), tr, false)
+	# 위쪽 두 구석의 부드러운 그림자(밝은 창문 위에서도 제목과 안내가 읽히게)
+	if shadow == null:
+		var g := Gradient.new()
+		var offs := PackedFloat32Array()
+		var cols := PackedColorArray()
+		for i in range(9):
+			var d := i / 8.0
+			offs.append(d)
+			cols.append(Color(0.055, 0.039, 0.047, pow(1.0 - d, 1.4)))
+		g.offsets = offs
+		g.colors = cols
+		shadow = GradientTexture2D.new()
+		shadow.gradient = g
+		shadow.fill = GradientTexture2D.FILL_RADIAL
+		shadow.fill_from = Vector2(0.5, 0.5)
+		shadow.fill_to = Vector2(1.0, 0.5)
+	ci.draw_texture_rect(shadow, Rect2(150 - 470, 40 - 170, 940, 340), false, Color(1, 1, 1, 0.72))
+	ci.draw_texture_rect(shadow, Rect2(1720 - 560, 30 - 140, 1120, 280), false, Color(1, 1, 1, 0.62))
 	var ta := 1.0  # 서랍이 제목을 가리지 않는다
 	if Ui.kit("emblem_compass") != null:
 		ci.draw_texture_rect(Ui.kit("emblem_compass"), Rect2(34, 24, 150 * 0.8, 83 * 0.8), false, Color(1, 1, 1, ta))
@@ -399,7 +420,8 @@ func _draw_front() -> void:
 		CodexList.serif = load("res://fonts/NanumMyeongjoBold.ttf")
 	var sx := 168.0
 	for ch in "BONDS":
-		ci.draw_string(CodexList.serif, Vector2(sx, 92), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(Color("d8c08c"), ta))
+		ci.draw_string_outline(CodexList.serif, Vector2(sx, 92), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, EDGE)
+		ci.draw_string(CodexList.serif, Vector2(sx, 92), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("f6e2a6"))
 		sx += CodexList.serif.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 4.0
 	# 서랍과 물건
 	if slide > 0.0:
@@ -408,15 +430,6 @@ func _draw_front() -> void:
 			for i in range(10, 0, -1):  # 서랍 오른쪽 밖의 그림자: 서랍 모양대로, 서랍 쪽이 짙고 바깥으로 옅어진다
 				ci.draw_texture_rect(_tex("drawer_open.png"), Rect2(dr.position + Vector2(i * 6.0, 0), dr.size), false, Color(0, 0, 0, 0.085))
 			ci.draw_texture_rect(_tex("drawer_open.png"), dr, false)
-		if false and shadow == null:
-			var g := Gradient.new()
-			g.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
-			g.colors = PackedColorArray([Color(0.1, 0.03, 0.04, 0.47), Color(0.1, 0.03, 0.04, 0.3), Color(0.1, 0.03, 0.04, 0.0)])
-			shadow = GradientTexture2D.new()
-			shadow.gradient = g
-			shadow.fill = GradientTexture2D.FILL_RADIAL
-			shadow.fill_from = Vector2(0.5, 0.5)
-			shadow.fill_to = Vector2(1.0, 0.5)
 		for i in range(mini(cells.size(), order.size())):
 			if not open_slot(i):
 				continue
