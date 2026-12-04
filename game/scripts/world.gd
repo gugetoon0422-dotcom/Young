@@ -61,6 +61,7 @@ var tip_wait := 0.0          # 다음 도움말까지 두는 틈
 var guest_used := false      # 손님(후드의 인물)이 이미 다녀갔는지. 한 전투에 한 번만 온다
 var guest_t := 0.0           # 손님이 머무는 남은 시간
 var save_used := false       # 버프의 "한 번 버팀"을 이미 썼는지
+var darts: Array = []        # 날아가는 아군의 화살 {pos, dir, h, from, pierce, life, hit(이미 맞힌 적들)}
 var shots: Array = []        # 날아가는 적의 화살 {pos, dir, dmg, gate, life}
 var chain_t := 0.0           # 연계 교대 버프 남은 시간
 var cutin := {}              # 오의 컷인: {t, dur, p}
@@ -77,7 +78,7 @@ func setup() -> void:
 		stage["waves"] = [one]
 	wave_count = stage["waves"].size()
 	if args.has("lead") and Chars.LIST.has(args["lead"]):  # 검증용: 선두 캐릭터를 바꿔서 시작 (--lead=karin)
-		var keys: Array = ["adel", "karin", "lia", "elli", "rosetta", "bella"]
+		var keys: Array = ["adel", "karin", "lia", "elli", "rosetta", "bella", "ersia"]
 		keys.erase(args["lead"])
 		roster = {"party": [args["lead"], keys[0], keys[1]], "buff": keys[2], "auto": keys[3]}
 	if args.has("solo"):  # 검증용: 조종 한 명만, 버프와 오토 없이 (--solo)
@@ -232,6 +233,8 @@ func _process(delta: float) -> void:
 			enemies[i].queue_free()
 			enemies.remove_at(i)
 	fx.bolts = shots
+	fx.darts = darts
+	_tick_darts(dt)
 	fx.tick(delta if dt > 0.0 else delta * 0.08)
 	for i in range(ghosts.size() - 1, -1, -1):
 		var g: Dictionary = ghosts[i]
@@ -430,6 +433,36 @@ func _tips(delta: float) -> void:
 		tip = text
 		tip_t = 7.0
 		tip_wait = 10.0
+
+
+## 아군의 화살. 닿은 적을 맞히고, pierce 만큼 더 꿰뚫은 뒤 사라진다
+func fire(from_pos: Vector2, dir: float, h: Dictionary, from: Player, pierce: int) -> void:
+	Sfx.play("bow", 0.7)
+	darts.append({"pos": from_pos, "dir": dir, "h": h, "from": from, "pierce": pierce, "life": 0.9, "hit": [], "col": Color(from.cdef["main"])})
+
+
+func _tick_darts(dt: float) -> void:
+	for i in range(darts.size() - 1, -1, -1):
+		var d: Dictionary = darts[i]
+		var step: float = d["dir"] * 2600.0 * dt
+		d["life"] -= dt
+		var gone: bool = d["life"] <= 0.0
+		for e in enemies:
+			if gone or e.dead or d["hit"].has(e):
+				continue
+			var ex: float = e.position.x
+			var lo: float = minf(d["pos"].x, d["pos"].x + step) - e.def["w"] * 0.5
+			var hi: float = maxf(d["pos"].x, d["pos"].x + step) + e.def["w"] * 0.5
+			if ex >= lo and ex <= hi and d["pos"].y > e.position.y - e.def["h"] - 40.0 and d["pos"].y < e.position.y + 10.0:
+				d["hit"].append(e)
+				fx.use(d["from"].cdef)
+				_apply_hit(e, d["h"], d["dir"], d["from"])
+				d["pierce"] -= 1
+				if d["pierce"] < 0:
+					gone = true
+		d["pos"].x += step
+		if gone or d["pos"].x < -100.0 or d["pos"].x > WORLD_W + 300.0:
+			darts.remove_at(i)
 
 
 ## 적의 화살. 귀족에게 맞거나 성문에 닿으면 사라진다

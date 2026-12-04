@@ -42,6 +42,7 @@ npx plinkfx export out/ --variants          # 전부, 네 벌씩 (OGG 는 --form
 | `enemy_die` | 적이 쓰러질 때 | 흩어지는 소리 |
 | `explode` | 폭탄 도깨비가 터질 때 | 폭발 |
 | `enemy_shot` / `shockwave` | 적의 화살 / 보스의 충격파 | 시위 소리 / 땅 울림 |
+| `bow` | 아군 궁수(에르시아)가 활을 쏠 때 | 시위를 놓는 소리 |
 | `arrow` | 영지 궁수대의 화살 | 가는 화살 소리 |
 | `gate_hit` | 성문이 맞을 때 | 나무와 쇠가 울림 |
 | `wave_start` | 웨이브 시작 | 뿔나팔이나 북 |

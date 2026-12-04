@@ -33,6 +33,7 @@ CHARS = {
     'bella': dict(hair='#2a2030', eye='#b06cff', top='#5a2a7a', skirt='#4a2068', band='#c9a040', sleeve='#5a2a7a', leg='#e8c8b8', shoe='#c9a040', ribbon='#7a4ad0', weapon='sword'),
     'lia': dict(hair='#e0c070', eye='#ff8a9a', top='#5a3a7a', skirt='#3a2a44', band='#d0a850', sleeve='#f2ecf0', leg='#4a3a40', shoe='#5a3a7a', ribbon='#2a2030', weapon='staff'),
     'arcia': dict(hair='#c0304a', eye='#ffc04a', top='#8a1a2a', skirt='#a02030', band='#d0a040', sleeve='#8a1a2a', leg='#e8c8b8', shoe='#2a1a1a', ribbon='#d0a040', weapon='rapier'),
+    'ersia': dict(hair='#c8c4c0', eye='#9fd060', top='#4a7a3a', skirt='#5a8a44', band='#d0a850', sleeve='#b8bcc8', leg='#4a3a30', shoe='#d0a850', ribbon='#3a6a34', weapon='staff'),
     'rosetta': dict(hair='#b0b0b8', eye='#ffb040', top='#4a3a30', skirt='#3a3030', band='#8a8a94', sleeve='#9a9aa6', leg='#8a8a94', shoe='#5a5a64', ribbon='#b0b0b8', weapon='sword'),
 }
 

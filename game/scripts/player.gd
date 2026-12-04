@@ -187,12 +187,15 @@ func tick(delta: float) -> void:
 		elif ground:
 			var hit_t: float = move["hits"][0]["t"]
 			vel.x = facing * move["lunge"] * (1.0 if mt >= hit_t - 0.02 and mt < hit_t + 0.1 else 0.0)
+			if cdef.get("ranged", false):
+				vel.x = 0.0  # 원거리 캐릭터는 제자리에서 쏜다
 		else:
 			vel.x = dir * speed * 0.55
 			if hover > 0.0 and vel.y > 90.0 and not move.has("rise"):
 				vel.y = 90.0
 				hover -= delta
-		for i in range(move.get("arcs", []).size()):
+		var melee: bool = not cdef.get("ranged", false)  # 참격 궤적·찌르기 섬광·뒤늦은 직선은 근접 캐릭터만
+		for i in range(move.get("arcs", []).size() if melee else 0):
 			var a: Dictionary = move["arcs"][i]
 			if prev <= a["t"] and mt > a["t"] and not done.has("a%d" % i):
 				done["a%d" % i] = true
@@ -200,7 +203,7 @@ func tick(delta: float) -> void:
 				Sfx.play("swing_big" if a.get("big", false) else "swing", 0.55)
 				if a.get("big", false):
 					world.ghost(self)
-		for i in range(move.get("thrusts", []).size()):
+		for i in range(move.get("thrusts", []).size() if melee else 0):
 			var tt: float = move["thrusts"][i]
 			if prev <= tt and mt > tt and not done.has("t%d" % i):
 				done["t%d" % i] = true
@@ -208,7 +211,7 @@ func tick(delta: float) -> void:
 		if move.has("beam") and prev <= move["beam"] and mt > move["beam"]:
 			world.fx.beam(chest + Vector2(-facing * 120.0, -6.0), facing, 1860.0, 15.0, 0.34)
 			world.shake(4.0, 0.2)
-		for i in range(move.get("lines", []).size()):
+		for i in range(move.get("lines", []).size() if melee else 0):
 			var l: Array = move["lines"][i]
 			if prev <= l[0] and mt > l[0] and not done.has("l%d" % i):
 				done["l%d" % i] = true
@@ -219,7 +222,10 @@ func tick(delta: float) -> void:
 			var h: Dictionary = move["hits"][i]
 			if prev <= h["t"] and mt > h["t"] and not done.has("h%d" % i):
 				done["h%d" % i] = true
-				world.hit_box(position + Vector2(facing * h["x"] * reach, h["y"]), Vector2(h["w"] * reach, h["h"]), h, facing, self)
+				if cdef.get("ranged", false):  # 원거리 캐릭터: 판정 대신 화살을 쏜다. 강한 일격은 여러 적을 꿰뚫는다
+					world.fire(position + Vector2(facing * 60.0, -150.0 + (i % 3 - 1) * 14.0), facing, h, self, 4 if h.get("heavy", false) else 1)
+				else:
+					world.hit_box(position + Vector2(facing * h["x"] * reach, h["y"]), Vector2(h["w"] * reach, h["h"]), h, facing, self)
 		for i in range(events.size()):
 			var ev: Dictionary = events[i]
 			if prev <= ev["t"] and mt > ev["t"] and not done.has("e%d" % i):
