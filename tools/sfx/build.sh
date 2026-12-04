@@ -11,7 +11,7 @@ out="$here/../../game/sfx"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 PLINK="npx --yes plinkfx@0.3.0"
 mkdir -p "$out"
-peak() { ffmpeg -hide_banner -nostats -i "$1" -af volumedetect -f null - 2>&1 | sed -n 's/.*max_volume: \(.*\) dB/\1/p'; }
+peak() { ffmpeg -nostdin -hide_banner -nostats -i "$1" -af volumedetect -f null - 2>&1 | sed -n 's/.*max_volume: \(.*\) dB/\1/p'; }
 list=()
 while IFS=$'\t' read -r ev target room _ <&3; do
   [[ -z "$ev" || "$ev" == \#* ]] && continue
@@ -24,7 +24,11 @@ while IFS=$'\t' read -r ev target room _ <&3; do
   done
   gain=$(awk -v t="$target" -v m="$max" 'BEGIN{printf "%.2f", t-m}')
   for n in 0 1 2 3; do
-    ffmpeg -hide_banner -loglevel error -y -i "$tmp/${ev}_$n.wav" -af "volume=${gain}dB" -ac 1 -ar 48000 -c:a libvorbis -q:a 6 "$out/${ev}_$n.ogg"
+    enc() { ffmpeg -nostdin -hide_banner -loglevel error -y -i "$tmp/${ev}_$n.wav" -af "volume=${1}dB" -ac 1 -ar 48000 -c:a libvorbis -q:a 6 "$out/${ev}_$n.ogg"; }
+    enc "$gain"
+    # OGG 로 줄이면 피크가 조금 튈 수 있다. 목표를 넘으면 그만큼 내려 다시 굽는다.
+    over=$(awk -v p="$(peak "$out/${ev}_$n.ogg")" -v t="$target" 'BEGIN{printf "%.2f", p-t}')
+    if awk -v o="$over" 'BEGIN{exit !(o>0.2)}'; then enc "$(awk -v g="$gain" -v o="$over" 'BEGIN{printf "%.2f", g-o}')"; fi
     list+=("$out/${ev}_$n.ogg")
   done
   echo "$ev: 목표 ${target} dB, 보정 ${gain} dB"
