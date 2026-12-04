@@ -50,26 +50,32 @@ npx plinkfx export out/ --variants          # 전부, 네 벌씩 (OGG 는 --form
 
 분위기는 게임의 방향(귀족, 중세 판타지, 고풍스러움)에 맞춘다. 전자음 느낌이 강한 소리는 피하거나 낮게 다듬는다.
 
-## 지금 들어 있는 소리 (첫 묶음)
+## 지금 들어 있는 소리 (첫 묶음, 2판)
 
-사건마다 네 벌(`_0`~`_3`), 48 kHz 모노 OGG. 정의는 `tools/sfx/defs/<사건>.json`, 목표 음량은 `tools/sfx/events.tsv`.
-다시 만들기: `bash tools/sfx/build.sh` (전부) 또는 `bash tools/sfx/build.sh hit jump` (고른 것만). `PREVIEW=파일.mp3` 를 앞에 붙이면 이어 붙인 미리듣기도 나온다.
+1판은 "싸구려, 플래시 게임 같다"는 평을 받아 전부 다시 만들었다. 2판의 원칙:
 
-| 사건 | 바탕 (plinkfx) | 어떻게 고쳤나 | 길이 | 피크 |
+- **마른 소리를 그대로 쓰지 않는다.** plinkfx 로 만든 소리에 `tools/sfx/post.py` 가 돌로 지은 방의 울림(잔향)을 입히고, 낮은 음을 보강하고 높은 음을 깎는다.
+- **삐 소리·튕기는 소리·맨 잡음을 피한다.** 가락은 낮은 종소리로, 바람 소리는 낮은 대역 위주로, 타격은 "날 소리 + 몸통 + 낮은 울림 + 쇠 여운" 여러 겹으로.
+- UI 는 작고 낮게. 눈에 띄는 것보다 방해하지 않는 쪽.
+
+사건마다 네 벌(`_0`~`_3`), 48 kHz 모노 OGG. 정의는 `tools/sfx/defs/<사건>.json`, 목표 음량과 방 종류는 `tools/sfx/events.tsv`.
+다시 만들기: `bash tools/sfx/build.sh` (전부) 또는 `bash tools/sfx/build.sh hit jump` (고른 것만). `PREVIEW=파일.mp3` 를 앞에 붙이면 이어 붙인 미리듣기도 나온다. node, ffmpeg, python3 + numpy 가 필요하다.
+
+| 사건 | 바탕 (plinkfx) | 2판의 소리 | 길이 | 피크 |
 | --- | --- | --- | --- | --- |
-| `ui_move` | `click-soft` | 음을 낮추고 나무를 두드리는 울림(modal)을 넣음 | 0.05초 | -16 dB |
-| `ui_ok` | `confirm`, `harp` | 전자음 아르페지오 대신 현을 뜯는 두 음(도→솔) | 0.8초 | -12 dB |
-| `ui_back` | `cancel` | 네모파를 빼고 낮은 현 한 음(솔) | 0.6초 | -13 dB |
-| `text_next` | `page-turn` | 절반 길이로 줄인 종이 넘김 | 0.09초 | -18 dB |
-| `swing` | `swing` | 거의 그대로, 낮은 바람 한 겹 추가 | 0.3초 | -9 dB |
-| `swing_big` | `whoosh` | 더 낮고 길게, 끝에 칼날 울림 살짝 | 0.85초 | -6 dB |
-| `hit` | `hit` | 거의 그대로, 쇠 울림 살짝 추가 | 0.7초 | -5 dB |
-| `hit_heavy` | `hit-heavy` | 8비트 잡음(crunch)을 빼고 더 낮고 길게 | 1.1초 | -3 dB |
-| `hurt` | `thud` | 원래 `hurt` 는 전자음이라 쓰지 않음. 둔한 충격 한 번으로 | 0.7초 | -4 dB |
-| `jump` | `toss` | 원래 `jump` 류는 전부 삐융 소리라 쓰지 않음. 옷자락·바람 소리로 짧게 | 0.17초 | -12 dB |
-| `dash` | `dash` | 올라가는 전자음을 빼고 낮은 바람으로 바꿈 | 0.2초 | -9 dB |
+| `ui_move` | `click-soft` | 낮은 나무 "톡", 방 울림 살짝 | 0.5초 | -17 dB |
+| `ui_ok` | `confirm` | 인장을 찍는 둔한 소리 + 낮은 종 두 음(솔·레)이 함께 울림 | 1.7초 | -15 dB |
+| `ui_back` | `cancel` | 두꺼운 책을 덮는 소리 + 낮은 종 한 음 | 1.4초 | -17 dB |
+| `text_next` | `page-turn` | 낮게 깎은 양피지 넘김 | 0.5초 | -19 dB |
+| `swing` | `swing` | 낮은 바람 + 칼날의 가는 떨림 | 0.6초 | -9 dB |
+| `swing_big` | `whoosh` | 깊게 끌어모았다 내려치는 바람, 큰 방 울림 | 1.3초 | -6 dB |
+| `hit` | `hit`, `sword-hit` | 베는 날 소리 + 몸통 + 낮은 울림 + 쇠 여운 | 0.85초 | -5 dB |
+| `hit_heavy` | `hit-heavy`, `sword-hit` | 위를 더 낮고 길게, 두 번 갈라지는 충격, 긴 여운 | 1.7초 | -3 dB |
+| `hurt` | `thud`, `block` | 갑옷 위로 받는 둔한 충격 | 0.9초 | -4 dB |
+| `jump` | `toss` | 발 구르는 낮은 소리 + 옷자락 | 0.7초 | -12 dB |
+| `dash` | `dash` | 낮고 빠른 바람 | 0.7초 | -8 dB |
 
-음량 원칙: 가장 큰 소리(`hit_heavy`)의 피크가 -3 dBFS, UI 는 전투보다 7 dB 이상 작게.
+길이는 울림 꼬리까지 포함한 값이다(본 소리는 훨씬 짧다).
 
 ## 남은 사건의 후보 (아직 넣지 않음)
 
