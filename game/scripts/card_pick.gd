@@ -207,7 +207,7 @@ func _draw_back() -> void:
 		var top := TOP + lift
 		var al := show * ((1.0 - out) if not chosen else 1.0 - maxf(0.0, out - 0.6) / 0.4)
 		var breath := 0.5 + 0.5 * sin(t * 2.4 + i * 1.3)
-		var halo := (0.5 + 0.22 * breath) if on or chosen else 0.13
+		var halo := (0.4 + 0.16 * breath) if on or chosen else 0.1
 		back.draw_texture_rect(glow, Rect2(cx - CW * 1.15, top - 120.0, CW * 2.3, CH + 240.0), false, Color(Cards.SILVER, halo * al))
 
 
@@ -242,12 +242,12 @@ func _draw_light() -> void:
 			var flick := 0.88 + 0.12 * sin(lt * 46.0 + i * 2.0)
 			var bh := (TOP + CH + 260.0) * fall
 			if beam_tex != null:
-				light.draw_texture_rect(beam_tex, Rect2(cx - CW * 0.75, -40.0, CW * 1.5, bh), false, Color(1, 1, 1, beam * flick))
+				light.draw_texture_rect(beam_tex, Rect2(cx - CW * 0.75, -40.0, CW * 1.5, bh), false, Color(1, 1, 1, 0.6 * beam * flick))
 			else:
 				for k in range(3):  # 넓고 옅은 빛 + 좁고 밝은 심
 					var bw: float = CW * [1.5, 0.8, 0.34][k]
 					light.draw_texture_rect(soft, Rect2(cx - bw * 0.5, -bh * 0.35, bw, bh * 1.6), false, Color(Cards.SILVER, [0.28, 0.45, 0.8][k] * beam * flick))
-			light.draw_texture_rect(glow, Rect2(cx - 300.0, TOP + CH - 380.0 * fall, 600.0, 420.0), false, Color(Cards.SILVER, 0.6 * beam * fall))  # 바닥에 닿은 빛
+			light.draw_texture_rect(glow, Rect2(cx - 300.0, TOP + CH - 380.0 * fall, 600.0, 420.0), false, Color(Cards.SILVER, 0.4 * beam * fall))  # 바닥에 닿은 빛
 		var show := clampf((lt - 0.22) / 0.35, 0.0, 1.0)
 		if show <= 0.0:
 			continue
@@ -256,8 +256,15 @@ func _draw_light() -> void:
 		var al := show * ((1.0 - out) if not chosen else 1.0 - maxf(0.0, out - 0.6) / 0.4)
 		var breath := 0.5 + 0.5 * sin(t * 2.4 + i * 1.3)
 		# 문양이 스스로 빛난다: 같은 문양을 조금 키워 빛으로 한 겹 더
-		var ig2 := (0.3 + 0.3 * breath) if on or chosen else 0.08
+		var ig2 := (0.21 + 0.14 * breath) if on or chosen else 0.06
 		var eg := _tex(world.cards[i] + "_glow")
+		if eg != null:  # 문양 선을 따라 아래에서 위로 천천히 올라오는 빛 (2.8초마다), 가로 띠 28개로 나눠 그린다
+			var yc := 1.15 - 1.3 * fposmod(t / 2.8 + i * 0.31, 1.0)
+			for k in range(28):
+				var v := (k + 0.5) / 28.0
+				var band := 0.45 + 0.9 * exp(-pow((v - yc) / 0.16, 2.0))
+				light.draw_texture_rect_region(eg, Rect2(cx - 140.0, top + 40.0 + k * 10.0, 280.0, 10.0), Rect2(0.0, k * 20.0, 560.0, 20.0), Color(Cards.SILVER, ig2 * band * al))
+			eg = null
 		if eg != null:
 			light.draw_texture_rect(eg, Rect2(cx - 140.0, top + 40.0, 280.0, 280.0), false, Color(Cards.SILVER, ig2 * al))
 		if on or chosen:  # 카드 위를 맴도는 반짝임
