@@ -83,6 +83,12 @@ func key(code: int) -> void:
 	var down := code == KEY_S or code == KEY_DOWN
 	var ok := code == KEY_ENTER or code == KEY_KP_ENTER or code == KEY_J or code == KEY_SPACE
 	var back := code == KEY_ESCAPE
+	if up or down or left or right:
+		Sfx.play("ui_move", 0.6)
+	elif ok:
+		Sfx.play("ui_ok", 0.8)
+	elif back:
+		Sfx.play("ui_back", 0.7)
 	match screen:
 		"title":
 			if up:
@@ -433,7 +439,7 @@ func _draw_settings() -> void:
 	for i in range(Opt.ITEMS.size()):
 		var it: Dictionary = Opt.ITEMS[i]
 		var on := i == opt_i
-		var y := 190.0 + i * 130.0
+		var y := 170.0 + i * 122.0
 		_hot(Rect2(80, y, 1760, 112), func() -> void: opt_i = i)
 		_panel(Rect2(80, y, 1760, 112), Color(0.5, 0.16, 0.3, 0.96) if on else Color(0.14, 0.08, 0.3, 0.94), Color("ffd766") if on else Color("8a7ab8"), on)
 		_text(Vector2(116, y + 54), it["name"], 40, Color.WHITE)
@@ -446,7 +452,6 @@ func _draw_settings() -> void:
 	opt_msg_t -= get_process_delta_time()
 	if opt_msg_t > 0.0:
 		_text(Vector2(0, 900), "도움말이 처음부터 다시 나옵니다.", 34, Color("9be37a"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
-	_text(Vector2(80, 960), "소리는 아직 게임에 없어 음량 설정은 넣지 않았습니다.", 24, Color(0.7, 0.7, 0.8))
 	_text(Vector2(80, 1050), "↑ ↓  항목      ← →  바꾸기      Esc  돌아가기", 28, Color.WHITE)
 
 
@@ -649,7 +654,9 @@ func _draw_codex() -> void:
 	# 6. 오른쪽 밝은 면: 큰 이름, 한 줄 소개, 정보
 	var x0 := 1150.0
 	draw_string(Ui.bold_font, Vector2(x0, 150), "NOBLE  ◆  %s" % (nat["en"] if has_nat else "—"), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, ink_sub)
-	var name_size := 124 if c["full"].length() <= 5 else 98
+	var name_size := 124  # 긴 이름은 오른쪽 면 안에 들어오도록 줄인다
+	while name_size > 60 and Ui.title_font.get_string_size(c["full"], HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > 700.0:
+		name_size -= 4
 	draw_string(Ui.title_font, Vector2(x0 - 4.0, 280), c["full"], HORIZONTAL_ALIGNMENT_LEFT, -1, name_size, n_top)
 	var tag := StyleBoxFlat.new()
 	tag.bg_color = ink

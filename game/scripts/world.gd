@@ -61,8 +61,10 @@ var tip_wait := 0.0          # 다음 도움말까지 두는 틈
 var guest_used := false      # 손님(후드의 인물)이 이미 다녀갔는지. 한 전투에 한 번만 온다
 var guest_t := 0.0           # 손님이 머무는 남은 시간
 var save_used := false       # 버프의 "한 번 버팀"을 이미 썼는지
+var darts: Array = []        # 날아가는 아군의 화살 {pos, dir, h, from, pierce, life, hit(이미 맞힌 적들)}
 var shots: Array = []        # 날아가는 적의 화살 {pos, dir, dmg, gate, life}
 var chain_t := 0.0           # 연계 교대 버프 남은 시간
+var platforms: Array = []    # 올라설 수 있는 발판들 (Rect2: 윗면이 position.y). 스테이지의 platforms 에서 만든다
 var cutin := {}              # 오의 컷인: {t, dur, p}
 
 
@@ -77,7 +79,7 @@ func setup() -> void:
 		stage["waves"] = [one]
 	wave_count = stage["waves"].size()
 	if args.has("lead") and Chars.LIST.has(args["lead"]):  # 검증용: 선두 캐릭터를 바꿔서 시작 (--lead=karin)
-		var keys: Array = ["adel", "karin", "lia", "elli", "rosetta", "bella"]
+		var keys: Array = ["adel", "karin", "lia", "elli", "rosetta", "bella", "ersia"]
 		keys.erase(args["lead"])
 		roster = {"party": [args["lead"], keys[0], keys[1]], "buff": keys[2], "auto": keys[3]}
 	if args.has("solo"):  # 검증용: 조종 한 명만, 버프와 오토 없이 (--solo)
@@ -89,6 +91,7 @@ func setup() -> void:
 			buff[k] = Chars.LIST[roster["buff"]]["buff"][k] * sup
 	gate_max = roundf(stage["gate_hp"] * (1.0 + buff.get("gate", 0.0)) * (1.0 + Domain.GATE_PER_LV * Domain.lv("gate")))
 	gate_hp = gate_max
+	_build_platforms()
 	if args.has("sheet"):
 		_build_sheet()
 		return
@@ -144,6 +147,7 @@ func _start_wave(i: int) -> void:
 	phase = "intro"
 	phase_t = 1.6
 	_banner("%s  제 %d 파" % [stage_id, i + 1], 1.6)
+	Sfx.play("wave_start")
 
 
 func _banner(text: String, time: float) -> void:
@@ -202,6 +206,7 @@ func _process(delta: float) -> void:
 		if gate_hp <= 0.0:
 			phase = "lose"
 			_banner("성문 함락……", 99.0)
+			Sfx.play("lose")
 			if args.has("auto"):
 				print("RESULT lose %s wave %d gate 0" % [stage_id, wave_i + 1])
 			shake(6.0, 0.8)
@@ -212,6 +217,7 @@ func _process(delta: float) -> void:
 				phase = "win"
 				rewards = main.on_win()
 				_banner("%s 방어 성공" % stage_id, 99.0)
+				Sfx.play("win")
 				if args.has("auto"):
 					print("RESULT win %s gate %d/%d" % [stage_id, int(gate_hp), int(gate_max)])
 
@@ -229,6 +235,8 @@ func _process(delta: float) -> void:
 			enemies[i].queue_free()
 			enemies.remove_at(i)
 	fx.bolts = shots
+	fx.darts = darts
+	_tick_darts(dt)
 	fx.tick(delta if dt > 0.0 else delta * 0.08)
 	for i in range(ghosts.size() - 1, -1, -1):
 		var g: Dictionary = ghosts[i]
@@ -272,10 +280,12 @@ func hit_all(x: float, radius: float, h: Dictionary, from: Player) -> void:
 func _apply_hit(e: Enemy, h: Dictionary, dir: float, from: Player) -> void:
 	var c: Vector2 = e.position + Vector2(0, -e.def["h"] * 0.5)
 	var heavy: bool = h.get("heavy", false)
+	Sfx.play("hit_heavy" if heavy else "hit", 1.0 if heavy else 0.8)
 	var full := roundf(h["dmg"] * atk_mult(from))
 	var dmg: float = e.hurt(full, dir, h["kb"], h["lift"], heavy)
 	if dmg < full:  # 방패에 막혔다
 		say(c + Vector2(0, -150), "막음", Color("b8b0d8"), 34)
+		Sfx.play("block")
 	fx.burst(c, 16 if heavy else 7, 900.0 if heavy else 570.0)
 	fx.ring(c, 132.0 if heavy else 72.0, false)
 	say(c + Vector2(randf_range(-30, 30), -90), str(int(dmg)), Color.WHITE, 66 if heavy else 44)
@@ -303,6 +313,7 @@ func random_enemy_near(x: float, radius: float) -> Enemy:
 
 func start_cutin(p: Player) -> void:
 	cutin = {"t": 0.0, "dur": 0.95, "p": p}
+	Sfx.play("ult")
 	if args.has("auto"):
 		print("CUTIN %.2f %s" % [t, p.key])
 
@@ -318,6 +329,7 @@ func heal_team(gate: float, hp_ratio: float) -> void:
 
 
 func enemy_died(e: Enemy) -> void:
+	Sfx.play("explode" if e.def.has("bomb") else "enemy_die", 0.9)
 	kills += 1
 	var c: Vector2 = e.position + Vector2(0, -e.def["h"] * 0.5)
 	fx.burst(c, 22, 780.0)
@@ -355,6 +367,7 @@ func _archers(dt: float) -> void:
 	var to: Vector2 = best.position + Vector2(0, -best.def["h"] * 0.5)
 	fx.sub_col = Color("ffe9a8")
 	fx.shot(from, to)
+	Sfx.play("arrow", 0.6)
 	say(to + Vector2(0, -60), str(int(Domain.ARCHER_DMG[l])), Color("ffe9a8"), 34)
 	best.hurt(Domain.ARCHER_DMG[l], -1.0, 40.0, 0.0)
 
@@ -424,9 +437,40 @@ func _tips(delta: float) -> void:
 		tip_wait = 10.0
 
 
+## 아군의 화살. 닿은 적을 맞히고, pierce 만큼 더 꿰뚫은 뒤 사라진다
+func fire(from_pos: Vector2, dir: float, h: Dictionary, from: Player, pierce: int) -> void:
+	Sfx.play("bow", 0.7)
+	darts.append({"pos": from_pos, "dir": dir, "h": h, "from": from, "pierce": pierce, "life": 0.9, "hit": [], "col": Color(from.cdef["main"])})
+
+
+func _tick_darts(dt: float) -> void:
+	for i in range(darts.size() - 1, -1, -1):
+		var d: Dictionary = darts[i]
+		var step: float = d["dir"] * 2600.0 * dt
+		d["life"] -= dt
+		var gone: bool = d["life"] <= 0.0
+		for e in enemies:
+			if gone or e.dead or d["hit"].has(e):
+				continue
+			var ex: float = e.position.x
+			var lo: float = minf(d["pos"].x, d["pos"].x + step) - e.def["w"] * 0.5
+			var hi: float = maxf(d["pos"].x, d["pos"].x + step) + e.def["w"] * 0.5
+			if ex >= lo and ex <= hi and d["pos"].y > e.position.y - e.def["h"] - 40.0 and d["pos"].y < e.position.y + 10.0:
+				d["hit"].append(e)
+				fx.use(d["from"].cdef)
+				_apply_hit(e, d["h"], d["dir"], d["from"])
+				d["pierce"] -= 1
+				if d["pierce"] < 0:
+					gone = true
+		d["pos"].x += step
+		if gone or d["pos"].x < -100.0 or d["pos"].x > WORLD_W + 300.0:
+			darts.remove_at(i)
+
+
 ## 적의 화살. 귀족에게 맞거나 성문에 닿으면 사라진다
 ## wave 가 true 면 땅을 타고 가는 충격파다: 땅에 서 있는 귀족만 맞는다(점프로 피한다)
 func shoot(from: Vector2, dir: float, dmg: float, gate_dmg: float, wave := false) -> void:
+	Sfx.play("shockwave" if wave else "enemy_shot", 0.8)
 	shots.append({"pos": from, "dir": dir, "dmg": dmg, "gate": gate_dmg, "life": 3.0, "wave": wave})
 
 
@@ -470,6 +514,7 @@ func hurt_gate(dmg: float) -> void:
 	if phase != "fight":
 		return
 	gate_hp = maxf(0.0, gate_hp - dmg)
+	Sfx.play("gate_hit")
 	gate_flash = 0.2
 	shake(2.0, 0.12)
 	fx.burst(Vector2(GATE_X + 18.0, GROUND_Y - 120.0), 6, 420.0)
@@ -594,6 +639,7 @@ func _tag(i: int, emergency: bool) -> void:
 	fx.ring(q.position + Vector2(0, -120), 210.0, false)
 	fx.burst(q.position + Vector2(0, -120), 18, 780.0)
 	stop_t = maxf(stop_t, 0.07)
+	Sfx.play("tag")
 	var label := "긴급 교대 — " if emergency else ("연계 교대 — " if chain else "교대 — ")
 	say(q.position + Vector2(0, -312), label + q.cdef["name"], Color(q.cdef["main"]).lightened(0.5), 48 if chain else 40)
 	q.start_move("tag", 0)
@@ -671,6 +717,22 @@ func ghost(p: Player) -> void:
 	ghosts.append({"node": r, "life": 0.24, "max": 0.24, "m": Color(p.cdef["main"]), "s": Color(p.cdef["sub"])})
 
 
+## 발 높이 feet_y 에서 아래로 가장 먼저 닿는 바닥의 y (발판이 없으면 지면)
+func floor_under(x: float, feet_y: float) -> float:
+	var best := GROUND_Y
+	for pl in platforms:
+		var r: Rect2 = pl
+		if x >= r.position.x and x <= r.end.x and r.position.y >= feet_y - 0.5 and r.position.y < best:
+			best = r.position.y
+	return best
+
+
+func _build_platforms() -> void:
+	platforms.clear()
+	for d in stage.get("platforms", []):
+		platforms.append(Rect2(float(d[0]), GROUND_Y - Scale.tier(int(d[1])), float(d[2]), Scale.PLAT_THICK))
+
+
 func say(world_pos: Vector2, text: String, color: Color, size: int) -> void:
 	main.say(get_viewport().get_canvas_transform() * to_global(world_pos), text, color, size)
 
@@ -703,9 +765,20 @@ func _draw() -> void:
 	draw_rect(Rect2(x0, gy, w, 2.0), Color("6a5f98"))
 	for i in range(int(w / 64.0)):
 		draw_rect(Rect2(x0 + i * 64.0 + 10.0, gy + 18.0 + (i % 3) * 14.0, 40.0, 1.0), Color("3b3660"))
-	# 성문 (지켜야 할 것)
 	var stone := Color("c9bcd6")
 	var stone_d := Color("9c8fb4")
+	# 발판 (임시 그림: 돌판과 받침)
+	for pl in platforms:
+		var r: Rect2 = pl
+		var px := r.position.x / k
+		var py := r.position.y / k
+		var pw := r.size.x / k
+		draw_rect(Rect2(px + 6.0, py + 8.0, 6.0, gy - py - 8.0), Color("3f3862"))
+		draw_rect(Rect2(px + pw - 12.0, py + 8.0, 6.0, gy - py - 8.0), Color("3f3862"))
+		draw_rect(Rect2(px, py, pw, 8.0), stone_d)
+		draw_rect(Rect2(px, py, pw, 2.0), stone)
+		draw_rect(Rect2(px, py + 7.0, pw, 1.0), Color("5c4f86"))
+	# 성문 (지켜야 할 것)
 	draw_rect(Rect2(x0, 120.0, gx - x0 - 30.0, gy - 120.0), stone_d)
 	draw_rect(Rect2(gx - 44.0, 96.0, 56.0, gy - 96.0), stone)
 	draw_rect(Rect2(gx - 44.0, 96.0, 8.0, gy - 96.0), stone_d)
@@ -718,6 +791,29 @@ func _draw() -> void:
 	draw_rect(Rect2(gx - 13.0, gy - 70.0, 2.0, 70.0), Color("3a2418"))
 	if gate_flash > 0.0:
 		draw_rect(Rect2(gx - 44.0, 96.0, 56.0, gy - 96.0), Color(1.0, 0.25, 0.35, minf(0.6, gate_flash * 3.0)))
+	if args.get("sheet", "") == "scale":
+		_draw_scale()
+
+
+# 크기 기준표의 눈금: 60도트 격자, 발판 단(금색), 점프 꼭대기(하늘색), 인물별 목표 키(금색 짧은 선)
+func _draw_scale() -> void:
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_rect(Rect2(300.0, 0.0, 1620.0, GROUND_Y), Color(0.05, 0.03, 0.06, 0.55))
+	var n := 1
+	while GROUND_Y - n * Scale.UNIT > 0.0:
+		draw_rect(Rect2(300.0, GROUND_Y - n * Scale.UNIT, 1620.0, 1.0), Color(1, 1, 1, 0.10))
+		n += 1
+	for i in range(1, Scale.MAX_TIER + 1):
+		draw_rect(Rect2(300.0, GROUND_Y - Scale.tier(i), 1620.0, 3.0), Color("d9b25f"))
+	for h in [241.0, 482.0]:
+		for i in range(27):
+			draw_rect(Rect2(300.0 + i * 60.0, GROUND_Y - h, 36.0, 2.0), Color("8fd8ff"))
+	draw_rect(Rect2(300.0, 120.0, 1620.0, 2.0), Color("ff6a6a"))
+	var order: Array = Chars.LIST.keys()
+	order.sort_custom(func(a, b): return Chars.LIST[a]["height"] < Chars.LIST[b]["height"])
+	for i in range(order.size()):
+		var top: float = GROUND_Y - Scale.dots(Chars.LIST[order[i]]["height"])
+		draw_rect(Rect2(400.0 + i * 118.0 - 44.0, top - 2.0, 88.0, 2.0), Color("f6e2a6"))
 
 
 # ── 자세 모음 ──
@@ -736,6 +832,33 @@ func _build_sheet() -> void:
 				e.state = "wind"
 			main.label_at(Vector2(x - 70.0, GROUND_Y + 40.0 + (i % 2) * 44.0), Enemy.TYPES[kinds[i]]["name"])
 			x += w * 0.5 + 110.0
+		return
+	if args.get("sheet", "") == "scale":  # --sheet=scale : 크기 기준표. 인물(키 순), 적, 발판 단과 점프 높이를 한 화면에
+		platforms.clear()
+		var order: Array = Chars.LIST.keys()
+		order.sort_custom(func(a, b): return Chars.LIST[a]["height"] < Chars.LIST[b]["height"])
+		for i in range(order.size()):
+			var c: Dictionary = Chars.LIST[order[i]]
+			var r := NobleRig.new()
+			r.key = order[i]
+			r.position = Vector2(400.0 + i * 118.0, GROUND_Y)
+			add_child(r)
+			r.pose = Anims.pose("idle")
+			r.apply()
+			main.label_at(Vector2(r.position.x - 50.0, GROUND_Y + 14.0 + (i % 2) * 62.0), "%s\n%dcm · %d" % [c["name"], c["height"], Scale.dots(c["height"])], 22)
+		var ex := [["grunt", 1400.0], ["brute", 1560.0], ["boss", 1780.0]]
+		for i in range(ex.size()):
+			var e := Enemy.new()
+			e.setup(self, ex[i][0], ex[i][1])
+			add_child(e)
+			var d: Dictionary = Enemy.TYPES[ex[i][0]]
+			main.label_at(Vector2(ex[i][1] - 60.0, GROUND_Y + 14.0 + (i % 2) * 62.0), "%s\n%d" % [d["name"], int(d["h"])], 22)
+		for n in range(1, Scale.MAX_TIER + 1):
+			main.label_at(Vector2(306.0, GROUND_Y - Scale.tier(n) - 34.0), "발판 %d단  %d" % [n, int(Scale.tier(n))], 24, Color("f6e2a6"))
+		main.label_at(Vector2(1210.0, GROUND_Y - 241.0 - 30.0), "점프 꼭대기 241", 20, Color("8fd8ff"))
+		main.label_at(Vector2(1210.0, GROUND_Y - 482.0 - 30.0), "2단 점프 꼭대기 482", 20, Color("8fd8ff"))
+		main.label_at(Vector2(306.0, 124.0), "이 위는 HUD 자리 (지면 위 750)", 20, Color("ff9a9a"))
+		main.label_at(Vector2(700.0, 60.0), "크기 기준표  —  눈금 1칸 = 60도트, 170cm = 236도트", 30, Color("f6e2a6"))
 		return
 	if args.get("sheet", "1").contains(","):  # --sheet=hsw,hsm,hsh : 적은 자세만
 		names = Array(args["sheet"].split(","))

@@ -1,0 +1,1 @@
+{"vary":0.6,"varyF":2,"varyG":1.5,"layers":[{"wave":"brown","lp":300,"a":0.01,"d":0.2,"gain":0.7},{"wave":"pink","bp":300,"bpTo":1800,"q":2,"a":0.015,"d":0.2,"shape":2},{"wave":"noise","bp":2500,"bpTo":6000,"q":1.2,"a":0.02,"d":0.12,"gain":0.15},{"wave":"sine","freq":80,"to":50,"a":0.005,"d":0.12,"gain":0.4}],"limit":1}

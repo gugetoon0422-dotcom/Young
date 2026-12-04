@@ -9,6 +9,8 @@ const ITEMS := [
 		"desc": "강한 일격과 피격 때 화면이 흔들리는 정도입니다."},
 	{"id": "text", "name": "대사 속도", "choices": [[0.6, "느리게"], [1.0, "보통"], [1.8, "빠르게"], [99.0, "한 번에"]], "base": 1,
 		"desc": "대화 화면에서 글자가 나오는 빠르기입니다."},
+	{"id": "sfx", "name": "효과음", "choices": [[0.0, "끔"], [0.35, "작게"], [0.7, "보통"], [1.0, "크게"]], "base": 2,
+		"desc": "효과음의 크기입니다."},
 	{"id": "tips", "name": "전투 도움말", "choices": [[true, "켬"], [false, "끔"]], "base": 0,
 		"desc": "새 조작이나 새 적이 나올 때 화면 아래에 짧은 안내를 띄웁니다."},
 	{"id": "reset_tips", "name": "도움말 다시 보기", "choices": [], "base": 0,
@@ -19,6 +21,7 @@ const ITEMS := [
 const KEYS := [
 	["이동", "A / D  또는  ← / →"],
 	["점프 (공중에서 한 번 더)", "Space"],
+	["발판에서 내려가기", "S + Space  또는  ↓ + Space"],
 	["기본 공격 (연달아 4타)", "J  또는  Z"],
 	["띄우기", "W + J"],
 	["공중 공격", "점프 중 J"],
@@ -45,6 +48,13 @@ const TIPS := {
 	"boss": "균열의 기사: 망치를 들어 올리면 충격파가 옵니다. 점프로 넘으십시오.",
 	"guest": "위기에 처하면 후드를 쓴 누군가가 잠시 함께 싸워 줍니다.",
 }
+
+
+static func has(id: String) -> bool:
+	for it in ITEMS:
+		if it["id"] == id:
+			return true
+	return false
 
 
 static func index(id: String) -> int:

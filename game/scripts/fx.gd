@@ -11,6 +11,7 @@ var lines: Array = []
 var beams: Array = []
 var sparks: Array = []
 var rings: Array = []
+var darts: Array = []        # 날아가는 아군의 화살(전투 화면이 매 프레임 넘겨준다)
 var bolts: Array = []        # 날아가는 적의 화살(전투 화면이 매 프레임 넘겨준다)
 var cur_flat := 1.0   # 지금 그리는 참격 궤적의 납작한 정도
 
@@ -142,6 +143,13 @@ func _draw() -> void:
 			draw_rect(Rect2(x, p.y - th, length, th * 2.0), col)
 			if k > 0.45:
 				draw_rect(Rect2(x, p.y - th * 0.4, length, maxf(3.0, th * 0.8)), Color.WHITE)
+	for da in darts:  # 아군의 화살: 길고 밝은 심에 캐릭터 색의 꼬리
+		var dp: Vector2 = da["pos"].floor()
+		var dd: float = da["dir"]
+		draw_rect(Rect2(minf(dp.x, dp.x - dd * 150.0), dp.y - 3.0, 150.0, 6.0), Color(da["col"], 0.55))
+		draw_rect(Rect2(minf(dp.x, dp.x - dd * 66.0), dp.y - 6.0, 66.0, 12.0), Color("2a1838"))
+		draw_rect(Rect2(minf(dp.x, dp.x - dd * 60.0), dp.y - 3.0, 60.0, 6.0), Color.WHITE)
+		draw_rect(Rect2(minf(dp.x + dd * 6.0, dp.x - dd * 6.0), dp.y - 6.0, 12.0, 12.0), da["col"])
 	for bo in bolts:  # 화살: 어두운 외곽선 + 밝은 심 (이펙트와 구분되게 단색)
 		var bp: Vector2 = bo["pos"].floor()
 		if bo.get("wave", false):  # 충격파: 땅을 타고 가는 세로 물결

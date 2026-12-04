@@ -7,7 +7,7 @@ extends Node2D
 ##   --solo 조종 한 명만(버프·오토 없이)   --auto 자동 플레이   --fullult 오의 게이지를 채우고 시작   --lead=<키> 선두 캐릭터 지정
 ##   --flow 타이틀부터 1-1 클리어까지 자동으로 진행해 본다 (--auto 와 함께)
 ##   --scene=<대본 이름> 그 대화 장면부터 시작 (예: --scene=prologue)   --press=60:enter,120:down 그 프레임에 키 입력   --click=60:300:420 그 프레임에 그 자리를 클릭
-##   --sheet=enemies 적 종류 모음   --spawn=archer,shield 그 적들만 내보냄
+##   --sheet=scale 크기 기준표(인물 키·적·발판 단)   --sheet=enemies 적 종류 모음   --spawn=archer,shield 그 적들만 내보냄
 ##   --sheet 자세 모음   --shot=<파일> --shot-frame=<n> 화면 저장 후 종료
 
 var vp: SubViewport
@@ -36,6 +36,7 @@ func _ready() -> void:
 			illust[k] = load(path)
 	Save.load_file()
 	Opt.apply()
+	Sfx.setup(self)
 
 	var box := SubViewportContainer.new()
 	box.size = Vector2(1920, 1080)
@@ -153,10 +154,12 @@ func _process(delta: float) -> void:
 	if args.has("press"):  # 검증용: --press=60:enter,120:down  그 프레임에 그 키를 누른다
 		for item in args["press"].split(","):
 			var fk: PackedStringArray = item.split(":")
-			if int(fk[0]) == frames:  # 실제 키 입력과 같은 길로 보낸다
+			if int(fk[0]) == frames:  # 실제 키 입력과 같은 길로 보낸다. 키 이름 앞에 - 를 붙이면 뗀다 (예: 100:right,160:-right)
+				var up := fk[1].begins_with("-")
+				fk[1] = fk[1].trim_prefix("-")
 				var kev := InputEventKey.new()
-				kev.physical_keycode = {"enter": KEY_ENTER, "up": KEY_UP, "down": KEY_DOWN, "left": KEY_LEFT, "right": KEY_RIGHT, "esc": KEY_ESCAPE, "b": KEY_B, "r": KEY_R, "e": KEY_E, "tab": KEY_TAB, "c": KEY_C, "o": KEY_O, "back": KEY_BACKSPACE}.get(fk[1], KEY_ENTER)
-				kev.pressed = true
+				kev.physical_keycode = {"space": KEY_SPACE, "enter": KEY_ENTER, "up": KEY_UP, "down": KEY_DOWN, "left": KEY_LEFT, "right": KEY_RIGHT, "esc": KEY_ESCAPE, "b": KEY_B, "r": KEY_R, "e": KEY_E, "tab": KEY_TAB, "c": KEY_C, "o": KEY_O, "back": KEY_BACKSPACE}.get(fk[1], KEY_ENTER)
+				kev.pressed = not up
 				Input.parse_input_event(kev)
 	if args.has("click"):  # 검증용: --click=60:300:420,90:500:600  그 프레임에 그 자리를 마우스 왼쪽으로 누른다
 		for item in args["click"].split(","):
@@ -250,8 +253,8 @@ func handle_key(code: int) -> void:
 		world.paused = true
 
 
-func label_at(pos: Vector2, text: String) -> void:
-	var l := _label(text, 28, Color.WHITE)
+func label_at(pos: Vector2, text: String, size := 28, color := Color.WHITE) -> void:
+	var l := _label(text, size, color)
 	l.position = pos
 	hud_layer.add_child(l)
 
