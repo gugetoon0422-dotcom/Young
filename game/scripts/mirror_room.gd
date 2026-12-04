@@ -1,11 +1,10 @@
 class_name MirrorRoom
 extends RefCounted
 ## 교류 화면 「거울과 액자의 방」. 규격은 docs/MIRROR_ROOM.md, 자리 값은 art/ui/mirror/mirror.json.
-## 곁탁자를 누르면 왼쪽에서 서랍이 열리고, 서랍 속 물건을 고르면 거울이 일렁이며 그 귀족이 비치고, 교류할지 묻는다.
+## 서랍함을 누르면 왼쪽에서 서랍이 열리고, 서랍 속 물건을 고르면 거울이 일렁이며 그 귀족이 비치고, 교류할지 묻는다.
 ## Menus 가 방과 거울 면을 그리고, 그 위에 초상화(셰이더)와 앞쪽 층(틀·영주·탁자·장미·서랍·물건·글자)을 자식 그림판으로 얹는다.
 
 const DIR := "res://art/ui/mirror/"
-const COLS := 3
 const RISE_WAIT := 0.1
 const RISE_TIME := 0.9
 const RIPPLE_TIME := 1.4
@@ -18,7 +17,7 @@ const EDGE := Color(0.05, 0.02, 0.03, 0.9)
 var info := {}
 var tex := {}
 var order: Array = []  # 서랍 칸 순서(합류 순서)
-var cells: Array = []  # 서랍 그림 안의 칸 자리
+var cells: Array = []  # 서랍 그림 안의 물건 자리 [가운데 x, 가운데 y, 크기, 기울기(도)]
 var sel := 0          # 고른 칸
 var is_open := false  # 서랍이 열려 있는지(목표)
 var slide := 0.0      # 서랍이 나온 정도 0~1
@@ -42,7 +41,7 @@ var gold := {}        # 그림 이름 → 금빛 윤곽 그림
 func _init() -> void:
 	info = JSON.parse_string(FileAccess.get_file_as_string(DIR + "mirror.json"))
 	order = info["drawer"]["order"]
-	cells = info["drawer"]["cells"]
+	cells = info["drawer"]["spots"]
 
 
 func _tex(name: String) -> Texture2D:
@@ -197,28 +196,25 @@ func close_drawer() -> void:
 	cancel()
 
 
-## 3×6 칸을 오간다. 빈 칸은 건너뛴다
+## 그 방향으로 가장 가까운 (인연이 닿은) 물건으로 옮긴다
 func _move(dx: int, dy: int) -> void:
-	var col := sel % COLS
-	var row := sel / COLS
-	var rows := int(ceil(cells.size() / float(COLS)))
-	for step in range(1, maxi(COLS, rows)):
-		var c := col + dx * step
-		var r := row + dy * step
-		if c < 0 or c >= COLS or r < 0 or r >= rows:
-			break
-		if open_slot(r * COLS + c):
-			sel = r * COLS + c
-			return
-	if dy != 0:  # 같은 열에 없으면 그 줄들에서 가장 가까운 물건으로
-		for step in range(1, rows):
-			var r2 := row + dy * step
-			if r2 < 0 or r2 >= rows:
-				break
-			for c2 in [col - 1, col + 1, col - 2, col + 2]:
-				if c2 >= 0 and c2 < COLS and open_slot(r2 * COLS + c2):
-					sel = r2 * COLS + c2
-					return
+	var dir := Vector2(dx, dy)
+	var from := Vector2(cells[sel][0], cells[sel][1])
+	var best := -1
+	var best_d := 1e9
+	for i in range(mini(cells.size(), order.size())):
+		if i == sel or not open_slot(i):
+			continue
+		var v := Vector2(cells[i][0], cells[i][1]) - from
+		var along := v.dot(dir)
+		if along < 12.0:
+			continue
+		var d: float = along + absf(v.dot(Vector2(-dir.y, dir.x))) * 2.0  # 옆으로 벗어난 것은 멀게 친다
+		if d < best_d:
+			best_d = d
+			best = i
+	if best >= 0:
+		sel = best
 
 
 ## 키 입력. 돌려주는 값: "" 아무 일 없음, "back" 저택으로, "talk" 비친 귀족과 교류
@@ -261,9 +257,9 @@ func key(code: int) -> String:
 
 ## 탁자 그림의 불투명한 곳인지
 func table_hit(pos: Vector2) -> bool:
-	var r: Array = info["table"]["rect"]
+	var r: Array = info["chest"]["rect"]
 	var rect := Rect2(r[0], r[1], r[2], r[3])
-	var tt := _tex("side_table.png")
+	var tt := _tex("chest.png")
 	if tt == null or not rect.has_point(pos):
 		return false
 	if not tex.has("table_img"):
@@ -273,17 +269,16 @@ func table_hit(pos: Vector2) -> bool:
 	return px.x >= 0 and px.y >= 0 and px.x < img.get_width() and px.y < img.get_height() and img.get_pixel(px.x, px.y).a > 0.3
 
 
-## 그 칸의 물건이 놓이는 자리(화면 기준)
+## 그 물건이 놓이는 자리(화면 기준, 돌리기 전의 네모)
 func slot_rect(i: int) -> Rect2:
 	var c: Array = cells[i]
-	var size: float = minf(c[2], c[3]) * 0.82
-	var mid := Vector2(drawer_x() + c[0] + c[2] * 0.5, float(info["drawer"]["y"]) + c[1] + c[3] * 0.5)
+	var size: float = c[2]
+	var mid := Vector2(drawer_x() + c[0], float(info["drawer"]["y"]) + c[1])
 	return Rect2(mid - Vector2(size, size) * 0.5, Vector2(size, size))
 
 
 func cell_rect(i: int) -> Rect2:
-	var c: Array = cells[i]
-	return Rect2(drawer_x() + c[0], float(info["drawer"]["y"]) + c[1], c[2], c[3])
+	return slot_rect(i)
 
 
 func drawer_rect() -> Rect2:
@@ -304,7 +299,7 @@ func ask_button(i: int) -> Rect2:
 ## 누를 수 있는 자리를 Menus 에 알린다(뒤에 적은 것이 먼저 잡힌다)
 func hots(m: Menus) -> void:
 	if not is_open:
-		var r: Array = info["table"]["rect"]
+		var r: Array = info["chest"]["rect"]
 		m._hot(Rect2(r[0], r[1], r[2], r[3]), func() -> void: pass, func() -> void:
 			if table_hit(m.mouse_pos):
 				open_drawer())
@@ -316,7 +311,7 @@ func hots(m: Menus) -> void:
 			close_drawer())
 	m._hot(drawer_rect(), func() -> void: pass, func() -> void: pass)
 	if not asking():
-		for i in range(cells.size()):
+		for i in range(mini(cells.size(), order.size())):
 			if open_slot(i):
 				m._hot(cell_rect(i), func() -> void: sel = i, func() -> void:
 					sel = i
@@ -385,17 +380,17 @@ func _draw_front() -> void:
 	var l: Array = info["lord"]
 	if _tex("lord.png") != null:
 		ci.draw_texture_rect(_tex("lord.png"), Rect2(l[0], l[1], l[2], l[3]), false)
-	var tb: Array = info["table"]["rect"]
-	var tr := Rect2(tb[0], tb[1], tb[2], tb[3])
-	if _tex("side_table.png") != null:
-		_outline("side_table.png", tr, 3.0, table_glow)
-		ci.draw_texture_rect(_tex("side_table.png"), tr, false)
 	for rn in info["roses"].keys():
 		var rr: Array = info["roses"][rn]
 		if _tex(rn + ".png") != null:
 			ci.draw_texture_rect(_tex(rn + ".png"), Rect2(rr[0], rr[1], rr[2], rr[3]), false)
 	# 제목(서랍이 열리면 서랍 밑으로 가려진다)
-	var ta := clampf(1.0 - slide * 2.5, 0.0, 1.0)
+	var tb: Array = info["chest"]["rect"]
+	var tr := Rect2(tb[0], tb[1], tb[2], tb[3])
+	if _tex("chest.png") != null:
+		_outline("chest.png", tr, 3.0, table_glow)
+		ci.draw_texture_rect(_tex("chest.png"), tr, false)
+	var ta := 1.0  # 서랍이 제목을 가리지 않는다
 	if Ui.kit("emblem_compass") != null:
 		ci.draw_texture_rect(Ui.kit("emblem_compass"), Rect2(34, 24, 150 * 0.8, 83 * 0.8), false, Color(1, 1, 1, ta))
 	if ta > 0.5:
@@ -409,11 +404,11 @@ func _draw_front() -> void:
 	# 서랍과 물건
 	if slide > 0.0:
 		var dr := drawer_rect()
-		if _tex("drawer.png") != null:
+		if _tex("drawer_open.png") != null:
 			for i in range(10, 0, -1):  # 서랍 오른쪽 밖의 그림자: 서랍 모양대로, 서랍 쪽이 짙고 바깥으로 옅어진다
-				ci.draw_texture_rect(_tex("drawer.png"), Rect2(dr.position + Vector2(i * 6.0, 0), dr.size), false, Color(0, 0, 0, 0.085))
-			ci.draw_texture_rect(_tex("drawer.png"), dr, false)
-		if shadow == null:
+				ci.draw_texture_rect(_tex("drawer_open.png"), Rect2(dr.position + Vector2(i * 6.0, 0), dr.size), false, Color(0, 0, 0, 0.085))
+			ci.draw_texture_rect(_tex("drawer_open.png"), dr, false)
+		if false and shadow == null:
 			var g := Gradient.new()
 			g.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
 			g.colors = PackedColorArray([Color(0.1, 0.03, 0.04, 0.47), Color(0.1, 0.03, 0.04, 0.3), Color(0.1, 0.03, 0.04, 0.0)])
@@ -432,11 +427,18 @@ func _draw_front() -> void:
 				continue
 			var r := slot_rect(i)
 			var on := i == sel and is_open
-			ci.draw_texture_rect(shadow, Rect2(r.position.x + r.size.x * 0.1, r.end.y - r.size.y * 0.16, r.size.x * 0.8, r.size.y * 0.22), false)
+			var mid := r.get_center() - (Vector2(0, 8) if on else Vector2.ZERO)
+			var lr := Rect2(-r.size * 0.5, r.size)
+			var sil := _gold(name)
+			if sil != null:  # 물건 모양의 옅은 그림자
+				ci.draw_set_transform(r.get_center() + Vector2(3, 5), deg_to_rad(cells[i][3]))
+				for o in [Vector2.ZERO, Vector2(2, 0), Vector2(-2, 0), Vector2(0, 2), Vector2(0, -2)]:
+					ci.draw_texture_rect(sil, Rect2(lr.position + o, lr.size), false, Color(0, 0, 0, 0.11))
+			ci.draw_set_transform(mid, deg_to_rad(cells[i][3]))
 			if on:
-				r.position.y -= 8.0
-				_outline(name, r, 4.0, 1.0)
-			ci.draw_texture_rect(item, r, false, Color.WHITE if on or pick == "" or pick == k2 else Color(0.82, 0.82, 0.82))
+				_outline(name, lr, 4.0, 1.0)
+			ci.draw_texture_rect(item, lr, false, Color.WHITE if on or pick == "" or pick == k2 else Color(0.82, 0.82, 0.82))
+			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			if on:  # 이름표: 서랍 오른쪽 밖, 그 물건과 같은 높이
 				var nm: String = Chars.LIST[k2]["full"]
 				var lvn: String = Bond.LV_NAMES[Bond.lv(k2)]
@@ -448,7 +450,7 @@ func _draw_front() -> void:
 				ci.draw_string(Ui.title_font, Vector2(np.x, np.y + 35.0), nm, HORIZONTAL_ALIGNMENT_CENTER, nw, 28, IVORY)
 				_out(Ui.bold_font, Vector2(np.x + 30.0, np.y + 72.0), lvn, 17, Ui.GOLD_HI)
 	# 안내
-	var help := "탁자를 눌러 서랍 열기 (Enter)      Esc  돌아가기"
+	var help := "서랍함을 눌러 서랍 열기 (Enter)      Esc  돌아가기"
 	if asking():
 		help = "Enter  예      Esc  아니오"
 	elif is_open:
