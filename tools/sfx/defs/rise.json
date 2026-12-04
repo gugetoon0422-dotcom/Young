@@ -1,0 +1,1 @@
+{"vary":0.5,"varyF":2,"layers":[{"wave":"pink","bp":400,"bpTo":3000,"q":3,"a":0.22,"d":0.15,"shape":2},{"wave":"noise","bp":2000,"bpTo":7000,"q":2,"a":0.22,"d":0.1,"gain":0.25},{"wave":"modal","freq":1700,"modes":[1,2.756,5.404],"at":0.22,"a":0.001,"d":0.7,"shape":-3,"gain":0.3},{"wave":"metal","freq":2200,"hp":4000,"at":0.2,"a":0.02,"d":0.3,"shape":-4,"gain":0.1}]}

@@ -72,23 +72,26 @@
 | `jump` | K `cloth` + K `handle_small_leather` | 옷자락과 가죽 소리 | -13 dB |
 | `dash` | K `cloth_1`(빠르게) + P 바람 | 옷자락이 바람을 가름 | -8 dB |
 
-## 남은 사건의 후보 (아직 넣지 않음)
+## 둘째 묶음 (나머지 사건)
 
-| 사건 | 후보 (K = Kenney 녹음, 나머지는 plinkfx) | 메모 |
-| --- | --- | --- |
-| `block` | K `impact_metal_medium`, K `impact_plate_heavy`, `sword-clash` | 녹음 쇠 충격 + 합성 쇠 울림 |
-| `skill` | `spell-cast`, `sword-draw`, `charge-up` | `charge-up` 은 전자음이 강해 고쳐야 함 |
-| `ult` | `summon`, `level-up`, `lightning` | 여러 겹을 섞어 새로 만들 예정 |
-| `tag` | `summon`, `harp`, `teleport` | 하프 + 솟는 바람 |
-| `enemy_die` | K `drop_leather`, K `cloth`, `debris` | 원래 `enemy-die` 는 8비트라 쓰지 않음 |
-| `explode` | `explosion-small`, `explosion` | crunch 겹만 빼면 됨 |
-| `enemy_shot` | `bow-twang`, `toss` | |
-| `arrow` | `bow-twang`(높게), `arrow-hit` | 여러 발이 겹치므로 짧고 작게 |
-| `shockwave` | `shockwave`, `explosion-distant`, `rock-crumble` | 톱니파 겹을 빼고 땅 울림 위주로 |
-| `gate_hit` | K `door_close`, K `impact_plank_medium`, K `impact_metal_heavy` | 나무 + 쇠. 북처럼 들리지 않게 주의 |
-| `wave_start` | `boss-intro`, `round-start` | 낮은 금관 느낌으로 뿔나팔 두 음 |
-| `win` | `victory`, `level-complete`, `harp` | 네모파를 현·금관 느낌으로 바꿈 |
-| `lose` | `game-over`, `boss-intro` | 낮게 내려가는 세 음 |
+같은 원칙으로 만들었다. 가락이 있는 넷(`ult`, `wave_start`, `win`, `lose`)은 한 벌(`<이름>.ogg`), 나머지는 네 벌.
+
+| 사건 | 재료 (K = Kenney 녹음, P = plinkfx 합성) | 소리 | 피크 |
+| --- | --- | --- | --- |
+| `block` | K `impact_metal_medium` + K `impact_metal_light` + P 쇠 울림 | 방패에 칼이 막히는 쇠 소리 | -6 dB |
+| `enemy_die` | K `drop_leather`(낮은 음 자름) + K `cloth` + P 흩어지는 바람 | 털썩 쓰러지며 흩어짐 | -10 dB |
+| `explode` | P 폭발(잡음으로만) + K `impact_mining` + K `impact_plank`·`door_close`(파편) | 폭발과 파편 | -4 dB |
+| `shockwave` | P 땅 울림 + K `impact_mining`(낮춤) | 땅이 울리는 충격파 | -5 dB |
+| `enemy_shot` | P 낮은 시위 + P 화살 바람 | 적의 활 | -12 dB |
+| `bow` | P 높은 시위 + P 화살 바람 + K 가죽 | 아군 궁수의 활 | -10 dB |
+| `arrow` | P 화살 바람(시위는 아주 작게) | 가는 화살 소리, 여러 발이 겹쳐도 시끄럽지 않게 | -14 dB |
+| `gate_hit` | K `door_close`(낮춤) + K `impact_plank` + K `impact_metal_heavy` | 나무 문과 쇠 장식이 울림 | -5 dB |
+| `skill` | P 솟는 바람 + K `draw_knife_3` + K `cloth` | 기를 모았다 칼을 뽑는 소리 | -8 dB |
+| `tag` | P 솟는 바람 + 맑은 종 세 음 + K `cloth` | 빛이 솟는 느낌 | -10 dB |
+| `ult` | P 긴 상승 → K `knife_slice`(아주 낮춤) + K `impact_plate_heavy` + K 종 + P 긴 칼 울림, 큰 홀 | 모았다가 크게 베는 한 방 | -3.5 dB |
+| `wave_start` | K `impact_bell_heavy` + P 종 여운, 두 번 + P 뿔나팔(아주 작게) | 성의 경종 두 번. **북은 쓰지 않음** | -6 dB |
+| `win` | P 종 네 음(솔·시·레·솔, 올라감) + K 종 타격음 | 승리의 종 | -6 dB |
+| `lose` | K 종 + P 종 여운, 느리게 두 번(둘째가 더 낮음) + K 문 닫히는 소리(낮춤) | 무거운 조종 | -6 dB |
 
 ## 아직 없는 것
 

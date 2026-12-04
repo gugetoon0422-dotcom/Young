@@ -35,5 +35,69 @@
     {"src": ["kenney/handle_small_leather", "kenney/handle_small_leather_2"], "gain": -8}]},
   "dash":      {"peak": -8,  "room": "air",  "vary": 0.8, "layers": [
     {"src": ["kenney/cloth_1"], "rate": 1.25, "hp": 120},
-    {"src": ["plink:dash"], "gain": -4}]}
+    {"src": ["plink:dash"], "gain": -4}]},
+  "block":     {"peak": -6, "room": "impact", "vary": 0.8, "layers": [
+    {"src": ["kenney/impact_metal_medium_000", "kenney/impact_metal_medium_001", "kenney/impact_metal_medium_002", "kenney/impact_metal_medium_003"]},
+    {"src": ["kenney/impact_metal_light_003", "kenney/impact_metal_light_000"], "gain": -7, "at": 0.005},
+    {"src": ["plink:block_ring"], "gain": -9}]},
+  "enemy_die": {"peak": -10, "room": "air", "vary": 1.0, "layers": [
+    {"src": ["kenney/drop_leather"], "hp": 150},
+    {"src": ["kenney/cloth_3", "kenney/cloth_1", "kenney/cloth_2", "kenney/cloth_4"], "gain": -3, "at": 0.06},
+    {"src": ["plink:puff"], "gain": -6}]},
+  "explode":   {"peak": -4, "room": "impact_big", "vary": 0.6, "layers": [
+    {"src": ["plink:boom"]},
+    {"src": ["kenney/impact_mining_000", "kenney/impact_mining_004"], "gain": -5},
+    {"src": ["kenney/impact_plank_medium_000", "kenney/impact_plank_medium_001", "kenney/impact_plank_medium_002", "kenney/impact_plank_medium_003"], "rate": 0.8, "gain": -9, "at": 0.09},
+    {"src": ["kenney/door_close_3", "kenney/door_close_1"], "rate": 0.7, "gain": -10, "at": 0.15}]},
+  "shockwave": {"peak": -5, "room": "impact_big", "vary": 0.5, "layers": [
+    {"src": ["plink:quake"]},
+    {"src": ["kenney/impact_mining_004", "kenney/impact_mining_000"], "rate": 0.8, "gain": -3, "at": 0.03}]},
+  "enemy_shot": {"peak": -12, "room": "air", "vary": 0, "layers": [
+    {"src": ["plink:twang"]},
+    {"src": ["plink:arrow_fly"], "gain": -5, "at": 0.03}]},
+  "bow":       {"peak": -10, "room": "air", "vary": 1.0, "layers": [
+    {"src": ["plink:twang_hi"]},
+    {"src": ["plink:arrow_fly"], "gain": -3, "at": 0.03},
+    {"src": ["kenney/handle_small_leather_2", "kenney/handle_small_leather"], "gain": -12}]},
+  "arrow":     {"peak": -14, "room": "air", "vary": 0, "layers": [
+    {"src": ["plink:arrow_fly"]},
+    {"src": ["plink:twang_hi"], "gain": -12}]},
+  "gate_hit":  {"peak": -5, "room": "impact_big", "vary": 0.8, "layers": [
+    {"src": ["kenney/door_close_1", "kenney/door_close_2", "kenney/door_close_3", "kenney/door_close_4"], "rate": 0.7},
+    {"src": ["kenney/impact_plank_medium_000", "kenney/impact_plank_medium_001", "kenney/impact_plank_medium_002", "kenney/impact_plank_medium_003"], "hp": 70, "gain": -5},
+    {"src": ["kenney/impact_metal_heavy_001"], "gain": -9},
+    {"src": ["kenney/impact_metal_medium_003", "kenney/impact_metal_medium_000"], "gain": -12, "at": 0.03}]},
+  "skill":     {"peak": -8, "room": "air_big", "vary": 0.5, "layers": [
+    {"src": ["plink:rise"]},
+    {"src": ["kenney/draw_knife_3"], "gain": -3, "at": 0.12},
+    {"src": ["kenney/cloth_2", "kenney/cloth_4"], "gain": -9}]},
+  "tag":       {"peak": -10, "room": "bell", "vary": 0.3, "layers": [
+    {"src": ["plink:shine"]},
+    {"src": ["kenney/cloth_2", "kenney/cloth_4"], "gain": -10}]},
+  "ult":       {"takes": 1, "peak": -3.5, "room": "hall", "vary": 0, "layers": [
+    {"src": ["plink:rise_long"]},
+    {"src": ["kenney/knife_slice_2"], "rate": 0.6, "at": 0.48},
+    {"src": ["kenney/impact_plate_heavy_000"], "hp": 80, "gain": -5, "at": 0.5},
+    {"src": ["kenney/impact_bell_heavy_000"], "rate": 2.0, "gain": -10, "at": 0.5}]},
+  "wave_start": {"takes": 1, "peak": -6, "room": "hall", "vary": 0, "layers": [
+    {"src": ["kenney/impact_bell_heavy_001"], "rate": 1.3, "hp": 150},
+    {"src": ["plink:bell_toll"], "rate": 1.3, "hp": 200, "gain": -3},
+    {"src": ["plink:bell_toll"], "rate": 2.6, "gain": -9},
+    {"src": ["kenney/impact_bell_heavy_001"], "rate": 1.3, "hp": 150, "gain": -1.5, "at": 1.1},
+    {"src": ["plink:bell_toll"], "rate": 1.3, "hp": 200, "gain": -4.5, "at": 1.1},
+    {"src": ["plink:bell_toll"], "rate": 2.6, "gain": -10.5, "at": 1.1},
+    {"src": ["plink:horn"], "gain": -14, "at": 0.05}]},
+  "win":       {"takes": 1, "peak": -6, "room": "hall", "vary": 0, "layers": [
+    {"src": ["plink:win_bells"]},
+    {"src": ["kenney/impact_bell_heavy_000"], "rate": 1.03, "gain": -8},
+    {"src": ["kenney/impact_bell_heavy_000"], "rate": 2.06, "gain": -8, "at": 0.48}]},
+  "lose":      {"takes": 1, "peak": -6, "room": "hall", "vary": 0, "layers": [
+    {"src": ["kenney/impact_bell_heavy_001"], "hp": 120},
+    {"src": ["plink:bell_toll"], "hp": 180, "gain": -3},
+    {"src": ["plink:bell_toll"], "rate": 2.0, "gain": -11},
+    {"src": ["kenney/impact_bell_heavy_001"], "rate": 0.84, "hp": 120, "gain": -1, "at": 1.3},
+    {"src": ["plink:bell_toll"], "rate": 0.84, "hp": 160, "gain": -4, "at": 1.3},
+    {"src": ["plink:bell_toll"], "rate": 1.68, "gain": -12, "at": 1.3},
+    {"src": ["plink:dread"], "gain": -14},
+    {"src": ["kenney/door_close_4"], "rate": 0.5, "gain": -8}]}
 }

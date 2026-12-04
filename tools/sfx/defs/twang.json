@@ -1,0 +1,1 @@
+{"vary":1,"varyF":2,"layers":[{"wave":"pluck","freq":98,"a":0.001,"d":0.45,"shape":-3,"damp":0.994,"blend":0.46,"lp":2200},{"wave":"noise","bp":1500,"a":0.001,"d":0.012,"shape":-5,"gain":0.5}],"limit":1}
