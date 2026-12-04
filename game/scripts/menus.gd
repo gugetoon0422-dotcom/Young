@@ -102,10 +102,12 @@ func key(code: int) -> void:
 		Sfx.play("ui_back", 0.7)
 	match screen:
 		"title":
-			if up:
+			if up or left:
 				title_i = (title_i + TITLE.size() - 1) % TITLE.size()
-			elif down:
+				title_t = t
+			elif down or right:
 				title_i = (title_i + 1) % TITLE.size()
+				title_t = t
 			elif ok:
 				match title_i:
 					0:
@@ -421,8 +423,9 @@ func _draw() -> void:
 
 
 var title_info := {}
+var title_t := -9.0  # 메뉴 글자를 마지막으로 바꾼 때
 
-## 타이틀: 한 장짜리 그림 위에 로고와 메뉴. 자리 값은 art/ui/title/title.json
+## 타이틀: 한 장짜리 그림 위에 로고와 한 줄 메뉴 "< 시작 >". 자리 값은 art/ui/title/title.json
 func _draw_title() -> void:
 	Ui.load_fonts()
 	if title_info.is_empty():
@@ -431,30 +434,33 @@ func _draw_title() -> void:
 	if bg != null:
 		draw_texture_rect(bg, Rect2(0, 0, 1920, 1080), false)
 	var logo := Ui.picture("res://art/ui/logo/nobleguard.png")
-	var logo_sh := Ui.picture("res://art/ui/logo/nobleguard_shadow.png")
-	var ls: Array = title_info["logo_shadow"]
 	var lg: Array = title_info["logo"]
-	if logo_sh != null:
-		draw_texture_rect(logo_sh, Rect2(ls[0], ls[1], ls[2], ls[3]), false)
 	if logo != null:
 		draw_texture_rect(logo, Rect2(lg[0], lg[1], lg[2], lg[3]), false)
-	else:
-		_text(Vector2(0, 200), "Nobleguard", 130, Color("ffd766"), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
-	var mn: Dictionary = title_info["menu"]
-	var mx: float = mn["x"]
-	var mw: float = mn["w"]
-	for i in range(TITLE.size()):
-		var on := i == title_i
-		var y: float = float(mn["y"]) + i * float(mn["gap"])
-		var br := Rect2(mx - (12.0 if on else 0.0), y, mw + (24.0 if on else 0.0), mn["h"])
-		_hot(br, func() -> void: title_i = i)
-		if not Ui.frame(self, "button_hover" if on else "button", br):
-			_panel(br, Color.BLACK, Color.BLACK, on)
-		Ui.text(self, Ui.title_font, Vector2(br.position.x, y + br.size.y * 0.5 + 12.0), TITLE[i], 32, Ui.GOLD_HI if on else Ui.TEXT, HORIZONTAL_ALIGNMENT_CENTER, br.size.x)
-	var hint := "↑ ↓  선택      Enter  결정"
-	var hp := Vector2(mx, float(title_info["hint_y"]))
-	draw_string_outline(Ui.bold_font, hp, hint, HORIZONTAL_ALIGNMENT_CENTER, mw, 26, 6, Color("14203c"))
-	draw_string(Ui.bold_font, hp, hint, HORIZONTAL_ALIGNMENT_CENTER, mw, 26, Color.WHITE)
+	var ml: Dictionary = title_info["menu_line"]
+	var c := Vector2(ml["cx"], ml["cy"])
+	var size := int(ml["size"])
+	var dx: float = ml["arrow_dx"]
+	var ch: Dictionary = ml["chevron"]
+	var label: String = TITLE[title_i]
+	var a := clampf((t - title_t) / 0.15, 0.0, 1.0)  # 바뀔 때 잠깐 옅어졌다 나타난다
+	var col := Color(1, 1, 1, a)
+	var tw := Ui.bold_font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var half := maxf(dx, tw * 0.5 + 44.0)  # 긴 글자면 꺾쇠가 글자를 피해 벌어진다
+	var base := Vector2(c.x - 300.0, c.y + size * 0.36)
+	draw_string_outline(Ui.bold_font, base, label, HORIZONTAL_ALIGNMENT_CENTER, 600, size, 2, col)
+	draw_string(Ui.bold_font, base, label, HORIZONTAL_ALIGNMENT_CENTER, 600, size, col)
+	var hw: float = ch["w"]
+	var hh: float = float(ch["h"]) * 0.5
+	for d in [-1.0, 1.0]:
+		var m := Vector2(c.x + d * half, c.y)
+		var pts := PackedVector2Array([m + Vector2(-d * hw * 0.5, -hh), m + Vector2(d * hw * 0.5, 0), m + Vector2(-d * hw * 0.5, hh)])
+		draw_polyline(pts, Color.WHITE, ch["thick"], true)
+		for q in pts:
+			draw_circle(q, float(ch["thick"]) * 0.5, Color.WHITE)
+		var step := int(d)
+		_hot(Rect2(m - Vector2(40, 40), Vector2(80, 80)), func() -> void: pass, func() -> void: key(KEY_RIGHT if step > 0 else KEY_LEFT))
+	_hot(Rect2(c.x - half + 44.0, c.y - 40.0, half * 2.0 - 88.0, 80.0), func() -> void: pass)
 
 
 func _draw_settings() -> void:
