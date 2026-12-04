@@ -3,6 +3,7 @@
 전투 화면에 나오는 모든 것의 크기를 정한 문서다. 인물·적 그림을 그릴 때와 전투 맵을 그릴 때 이 수치를 따른다.
 단위는 1920×1080 화면의 도트다. 수치의 원본은 `game/scripts/scale.gd`(발판·환산)와 `game/scripts/chars.gd`(인물 키)다.
 
+- 맵을 그릴 때 보는 한 장짜리 고정 규칙: `docs/MAP_RULES.md` (이 문서의 발판·눈금 수치와 같다. 게임이 완성될 때까지 바꾸지 않는다).
 - 게임에서 보기: `--sheet=scale` 로 실행하면 인물·적·발판 단·점프 높이를 한 화면에 세운 기준표가 나온다.
 - 키 비교표 그림: `docs/img/height_chart.png` (`python3 tools/make_height_chart.py` 로 다시 만든다).
 
