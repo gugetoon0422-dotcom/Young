@@ -85,8 +85,8 @@ func _draw() -> void:
 	var none := Color(Cards.SILVER, 0.0)
 	draw_polygon(PackedVector2Array([Vector2(0, 380), Vector2(1920, 380), Vector2(1920, 620), Vector2(0, 620)]), PackedColorArray([none, none, fog, fog]))
 	draw_polygon(PackedVector2Array([Vector2(0, 620), Vector2(1920, 620), Vector2(1920, 860), Vector2(0, 860)]), PackedColorArray([fog, fog, none, none]))
-	Ui.text(self, Ui.title_font, Vector2(0, 118), "가호를 고르십시오", 44, Color(Cards.IVORY, veil), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
-	Ui.text(self, Ui.body_font, Vector2(0, 158), "이 스테이지가 끝날 때까지 이어집니다", 22, Color(Cards.SILVER, 0.75 * veil), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	Ui.text(self, Ui.title_font, Vector2(0, 96), "가호를 고르십시오", 44, Color(Cards.IVORY, veil), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
+	Ui.text(self, Ui.body_font, Vector2(0, 134), "이 스테이지가 끝날 때까지 이어집니다", 22, Color(Cards.SILVER, 0.75 * veil), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	for i in range(world.cards.size()):
 		_card(i, t - 0.3 - i * STAGGER, out)
 	if world.cards_ready():
