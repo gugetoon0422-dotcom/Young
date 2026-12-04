@@ -34,7 +34,7 @@ def read_sheet(path, want, grid, up=1):
     return out
 
 
-def read_frames(path, want):
+def read_frames(path, want, hole_thr=9, hole_min=600, hole_small=0):
     cap, out, i = cv2.VideoCapture(path), {}, 0
     while True:
         ok, fr = cap.read()
@@ -42,7 +42,7 @@ def read_frames(path, want):
             break
         if i in want:
             rgb = cv2.cvtColor(fr, cv2.COLOR_BGR2RGB)
-            near = (np.abs(rgb.astype(int) - rgb[4, 4].astype(int)).max(2) <= 9).astype(np.uint8)
+            near = (np.abs(rgb.astype(int) - rgb[4, 4].astype(int)).max(2) <= hole_thr).astype(np.uint8)
             h, w = near.shape
             m = np.zeros((h + 2, w + 2), np.uint8)
             for x in range(0, w, 16):
@@ -53,8 +53,20 @@ def read_frames(path, want):
             lab, n = ndimage.label(near == 1)
             if n:
                 sizes = ndimage.sum(near == 1, lab, range(1, n + 1))
-                big = np.isin(lab, 1 + np.nonzero(sizes >= 600)[0])
+                big = np.isin(lab, 1 + np.nonzero(sizes >= hole_min)[0])
                 near[big] = 2
+                if hole_small > 0:   # 작은 덩어리: 둘레가 붉은 머리카락·망토이거나 외곽선이면 구멍. 갑옷·칼날의 반짝임은 둘레가 회색이다
+                    c = rgb.astype(int)
+                    lum = c @ np.array([299, 587, 114]) // 1000
+                    reddish = c[..., 0] - c[..., 1] > 30
+                    gray = (c.max(2) - c.min(2) < 30) & (lum > 120)
+                    for k in np.nonzero((sizes >= hole_small) & (sizes < hole_min))[0] + 1:
+                        comp = lab == k
+                        ring = ndimage.binary_dilation(comp, iterations=3) & ~comp & (near != 1)
+                        if not ring.any():
+                            continue
+                        if reddish[ring].mean() > 0.2 or ((lum[ring] < 110).mean() > 0.4 and gray[ring].mean() < 0.3):
+                            near[comp] = 2
             al = cv2.morphologyEx((near != 2).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(bool)
             # 가장자리 2화소는 배경색이 섞여 있다(흰 배경이면 하얀 테두리가 된다). 그 색은 안쪽의 가장 가까운 색으로 바꾼다
             core = ndimage.binary_erosion(al, iterations=2)
@@ -93,6 +105,10 @@ def main():
     ap.add_argument('--pivot-x', type=float, required=True)
     ap.add_argument('--ground', required=True, help='지면의 화소 높이. bottom 이면 장마다 그림의 맨 아래를 지면으로(공중 자세용)')
     ap.add_argument('--upscale', type=int, default=1, help='시트 칸을 이 배수로 키운 뒤 찍는다(인물이 작은 시트용)')
+    ap.add_argument('--hole-thr', type=int, default=9, help='배경색으로 볼 범위(배경색과의 차이). 흰 배경 영상은 20 쯤')
+    ap.add_argument('--hole-min', type=int, default=600, help='몸 안에 둘러싸인 배경색 덩어리를 이 화소 수 이상이면 지운다')
+    ap.add_argument('--hole-small', type=int, default=0, help='이 화소 수 이상의 작은 배경색 덩어리도, 둘레가 외곽선이면 지운다(0 이면 안 함)')
+    ap.add_argument('--clear-white', action='store_true', help='머리카락·망토 사이에 갇힌 흰 칸 덩어리를 비운다(흰 배경 영상용)')
     ap.add_argument('--dark-edge', action='store_true', help='바깥 테두리에 밝게 남은 칸을 외곽선 색으로(흰 배경 영상용)')
     ap.add_argument('--drop-specks', type=int, default=0, help='이 칸 수보다 작은 떨어진 조각을 지운다')
     ap.add_argument('--halo-frames', default='', help='섬광 둘레 회색 번짐을 지울 영상 장 번호들')
@@ -109,7 +125,7 @@ def main():
         anims[name] = [(float(k.split('=')[0]), int(k.split('=')[1])) for k in keys.split(',')]
     loops = {s.split('=')[0]: float(s.split('=')[1]) for s in a.loop}
     want = {f for ks in anims.values() for _, f in ks}
-    src = read_sheet(a.video, want, [int(v) for v in a.grid.split('x')], a.upscale) if a.grid else read_frames(a.video, want)
+    src = read_sheet(a.video, want, [int(v) for v in a.grid.split('x')], a.upscale) if a.grid else read_frames(a.video, want, a.hole_thr, a.hole_min, a.hole_small)
     dots = {f: dot(rgb, al, a.px_per_dot, a.pivot_x, (np.nonzero(al)[0].max() + 1) if a.ground == 'bottom' else float(a.ground))
             for f, (rgb, al) in src.items()}
     # 사이트가 넣은 이펙트 찌꺼기 정리
@@ -128,6 +144,24 @@ def main():
                 for k, sz in enumerate(sizes, 1):
                     if sz < a.drop_specks:
                         d[lab == k] = 0
+    if a.clear_white:   # 머리카락 사이 같은 곳에 남은 흰 칸 덩어리: 둘레가 밝은 회색(갑옷·칼날의 반짝임)이 아니면 비운다
+        for f, (d, piv) in dots.items():
+            al = d[..., 3] > 0
+            c = d[..., :3].astype(int)
+            lum = c @ np.array([0.299, 0.587, 0.114])
+            sat = c.max(2) - c.min(2)
+            white = al & (c.min(2) > 205) & (sat < 35)
+            red = al & (c[..., 0] > c[..., 1] + 45) & (c[..., 0] > 110)   # 머리카락·망토
+            dark = al & (lum < 90)                                        # 외곽선
+            lab, n = ndimage.label(white)
+            for k in range(1, n + 1):
+                comp = lab == k
+                ring = ndimage.binary_dilation(comp, iterations=2) & ~comp
+                if not ring.any():
+                    continue
+                light = al & (lum > 150) & (sat < 45) & ~white                 # 갑옷·칼날
+                if red[ring].mean() >= 0.2 and light[ring].mean() < 0.6:
+                    d[comp] = 0
     if a.dark_edge:   # 바깥 테두리 칸이 밝게 남은 곳(배경색이 섞인 곳)을 그림의 외곽선 색으로
         for f, (d, piv) in dots.items():
             al = d[..., 3] > 0
