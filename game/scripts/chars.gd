@@ -67,6 +67,7 @@ const MOVE_DESC := {
 const DEFAULT_ROSTER := {"party": ["adel", "karin"], "buff": "", "auto": ""}
 const GUEST := "arcia"            # 위기 때 잠깐 나타나 돕는 손님
 const GUEST_NAME := "후드의 인물"
+const GUEST_FROM := "1-5"         # 손님은 이 스테이지부터 나타난다(1-1~1-4 는 균열을 모르는 일상이라 나오지 않는다)
 
 
 ## 그 귀족이 지금 함께하고 있는지

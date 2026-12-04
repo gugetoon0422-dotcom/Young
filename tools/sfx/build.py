@@ -16,6 +16,7 @@ import post
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "game", "sfx")
 SR = 48000
+HEADROOM = -8.0                        # 모든 소리를 이만큼(dB) 낮춰 굽는다. 게임에서 여러 소리가 겹쳐도 넘쳐서 찢어지지 않게.
 JITTER = [0.0, -0.7, 0.6, -0.3]        # 벌마다 음높이를 조금씩 다르게(반음 단위, vary 를 곱한다)
 
 def decode(path):
@@ -83,12 +84,13 @@ def main(argv):
                 with wave.open(dry, "w") as w:
                     w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((y * 32767).astype("<i2").tobytes())
                 post.main(dry, wet, rec["room"])
-                gain = rec["peak"] - peak_db(wet)
+                target = rec["peak"] + HEADROOM
+                gain = target - peak_db(wet)
                 encode(wet, ogg, gain)
-                over = peak_db(ogg) - rec["peak"]     # OGG 로 줄이면 피크가 조금 튈 수 있다
+                over = peak_db(ogg) - target     # OGG 로 줄이면 피크가 조금 튈 수 있다
                 if over > 0.2: encode(wet, ogg, gain - over)
                 made.append(ogg)
-            print(f"{ev}: 피크 {rec['peak']} dB, 방 {rec['room']}")
+            print(f"{ev}: 피크 {rec['peak'] + HEADROOM} dB, 방 {rec['room']}")
         if preview:
             gap = np.zeros(int(SR * 0.5)); allx = np.concatenate([np.concatenate([decode(f), gap]) for f in made])
             pw = os.path.join(tmp, "p.wav")

@@ -185,13 +185,13 @@ func _tick_cards(delta: float) -> void:
 		if card_out >= 0.7:
 			cards = []
 			_start_wave(wave_i + 1)
-	elif args.has("auto") and card_t > 1.6:
+	elif args.has("auto") and card_t > 1.0:
 		pick_card(card_sel)
 
 
 ## 카드가 다 나타난 뒤에만 고를 수 있다
 func cards_ready() -> bool:
-	return phase == "cards" and card_out < 0.0 and card_t >= 0.35 * cards.size() + 0.5
+	return phase == "cards" and card_out < 0.0 and card_t >= CardPick.STAGGER * cards.size() + 0.4
 
 
 func pick_card(i: int) -> void:
@@ -443,6 +443,8 @@ func _guest(dt: float) -> void:
 			auto = null
 		return
 	if guest_used or auto != null or Chars.joined(Chars.GUEST) or args.has("solo"):
+		return
+	if Stages.ORDER.find(stage_id) < Stages.ORDER.find(Chars.GUEST_FROM):  # 첫 균열(1-5) 전에는 나타나지 않는다
 		return
 	if gate_hp > gate_max * 0.5 and player.alive():
 		return
@@ -995,7 +997,7 @@ func _build_sheet() -> void:
 			var e := Enemy.new()
 			e.setup(self, kinds[i], x)
 			add_child(e)
-			if kinds[i] == "bomber" or kinds[i] == "brute":
+			if kinds[i] == "bomber" or kinds[i] == "brute" or kinds[i] == "quill":
 				e.state = "wind"
 			main.label_at(Vector2(x - 70.0, GROUND_Y + 40.0 + (i % 2) * 44.0), Enemy.TYPES[kinds[i]]["name"])
 			x += w * 0.5 + 110.0

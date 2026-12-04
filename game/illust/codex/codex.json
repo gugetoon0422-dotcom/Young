@@ -10,5 +10,16 @@
    "갑옷"
   ],
   "default": 0
+ },
+ "bruno": {
+  "images": [
+   "bruno_0.webp",
+   "bruno_1.webp"
+  ],
+  "labels": [
+   "갑옷",
+   "평상복"
+  ],
+  "default": 0
  }
 }
