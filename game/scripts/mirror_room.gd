@@ -377,6 +377,9 @@ func _draw_front() -> void:
 	var f: Array = info["mirror"]["frame"]
 	if _tex("mirror_frame.png") != null:
 		ci.draw_texture_rect(_tex("mirror_frame.png"), Rect2(f[0], f[1], f[2], f[3]), false)
+	if info.has("vines") and _tex("mirror_vines.png") != null:  # 거울 틀을 감은 넝쿨(영주보다 뒤)
+		var v: Array = info["vines"]
+		ci.draw_texture_rect(_tex("mirror_vines.png"), Rect2(v[0], v[1], v[2], v[3]), false)
 	var l: Array = info["lord"]
 	if _tex("lord.png") != null:
 		ci.draw_texture_rect(_tex("lord.png"), Rect2(l[0], l[1], l[2], l[3]), false)
