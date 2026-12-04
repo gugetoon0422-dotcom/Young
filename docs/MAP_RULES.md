@@ -9,6 +9,7 @@
 - 기준표 그림: `docs/img/map_grid.png` (맵을 그릴 때 참고 그림으로 함께 넣는다)
 - 선만 있는 투명 그림: `docs/img/map_grid_overlay.png` (그린 맵 위에 겹쳐 높이를 확인한다)
 - 다시 만들기: `python3 tools/make_map_template.py`
+- GPT 에 직접 요청할 때 쓰는 묶음(붙여 넣을 글 + 그림): `handoff/map/`. 받은 그림은 `handoff/map/받은그림/` 에 넣는다.
 
 ## 고정 수치
 
