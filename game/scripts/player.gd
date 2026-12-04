@@ -83,6 +83,7 @@ func hurt(dmg: float, dir: float) -> void:
 	ground = false
 	pose_acc = POSE_STEP
 	world.on_hurt(self, dmg)
+	Sfx.play("hurt")
 	if hp <= 0.0:
 		hp = 0.0
 		if world.on_down(self):
@@ -115,6 +116,7 @@ func use_skill(i: int) -> void:
 	var name: String = cdef["skills"][i]
 	skill_cds[i] = Anims.MOVES[name]["cd"] * world.skill_cd_mult() * g["cd"]
 	world.say(position + Vector2(0, -276), cdef["skill_names"][i], Color(cdef["main"]).lightened(0.5), 38)
+	Sfx.play("skill")
 	start_move(name, 0)
 
 
@@ -195,6 +197,7 @@ func tick(delta: float) -> void:
 			if prev <= a["t"] and mt > a["t"] and not done.has("a%d" % i):
 				done["a%d" % i] = true
 				world.fx.arc(chest, facing, a["a0"], a["a1"], a["r"] * reach, a.get("big", false), a.get("flat", 1.0))
+				Sfx.play("swing_big" if a.get("big", false) else "swing", 0.55)
 				if a.get("big", false):
 					world.ghost(self)
 		for i in range(move.get("thrusts", []).size()):
@@ -254,12 +257,14 @@ func tick(delta: float) -> void:
 			if not ground:
 				jumps -= 1
 			vel.y = -JUMP
+			Sfx.play("jump", 0.6)
 			ground = false
 			world.fx.ring(position, 78.0, true)
 		if not auto and inp.hit("dash") and dash_cd <= 0.0:
 			state = "dash"
 			st = 0.18
 			vel.x = facing * DASH
+			Sfx.play("dash", 0.7)
 			dash_cd = 0.5
 			ghost_t = 0.0
 			pose_acc = POSE_STEP

@@ -194,6 +194,7 @@ func key(code: int) -> void:
 			choices = []
 			_run()
 	elif ok:
+		Sfx.play("text_next", 0.5)
 		if shown < text.length():
 			shown = float(text.length())  # 글자가 나오는 중이면 한 번에 다 보여 준다
 		else:
