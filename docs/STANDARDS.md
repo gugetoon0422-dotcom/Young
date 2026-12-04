@@ -174,6 +174,7 @@
 | 효과음 | 효과음 고르기·만들기·넣기 (재료: plinkfx, CC0) | `game/sfx/`, `tools/sfx/`, `docs/SFX.md`. 코드의 사건 이름은 `game/scripts/sfx.gd` 와 호출부(개발 스레드) |
 | 맵 | 전투 맵 그림(배경·바닥·발판 부품)의 요청 글, 받은 그림의 검수·도트 정리·크기 맞춤, 맵별 발판 배치안 | `game/maps/`, `handoff/map/`, `tools/map/`, `docs/MAPS.md`. 높이 규칙 `docs/MAP_RULES.md` 의 수치는 바꾸지 않는다 |
 | 스토리 | 세계관, 인물, 시나리오, 대본 | `docs/story/`, `game/story/` (대본 파일) |
+| 영상 | 게임 속 영상과 홍보 영상(타이틀 화면 움직임, 오프닝·컷신, 움직이는 배경, 스팀 트레일러), 콘티와 장면 목록 | `game/video/`, `assets/src/video/`, `docs/VIDEO.md`. 화면에 영상을 붙이는 코드는 개발 스레드가 넣는다 |
 
 스토리 스레드가 확정한 인물·대본을 게임에 넣는 일은 개발 스레드가 한다.
 동작 스레드가 판정 시점·이동 속도처럼 전투 규칙에 닿는 값(`anims.gd` 의 `MOVES` 수치, `player.gd`)을 바꿔야 하면 개발 스레드에 알린다. `game/rigs/karin.tscn` 은 디렉터가 직접 리깅하는 파일이라 어느 스레드도 다시 만들지 않는다.
