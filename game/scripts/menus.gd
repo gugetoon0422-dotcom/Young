@@ -42,7 +42,7 @@ var opt_i := 0               # 설정에서 고른 항목
 var opt_msg_t := 0.0
 const TITLE := ["시작", "설정", "조작 안내", "끝내기"]
 var bond_i := 0              # 교류에서 고른 귀족
-var hall := BondHall.new()
+var room := MirrorRoom.new()   # 교류 화면: 거울과 액자의 방
 var codex_set := {}                  # illust/codex/codex.json
 var codex_pick := {}                 # 귀족 키 → 지금 고른 대표 그림 번호   # 교류 화면의 초상화 복도
 var bond_msg := ""
@@ -60,6 +60,8 @@ var row := 0                # 편성 화면에서 고른 줄 (5 = 출전)
 
 func open(name: String) -> void:
 	screen = name
+	if name != "bond":
+		room.show(false)
 	t = 0.0
 	if name == "formation":
 		var r: Dictionary = Save.data["roster"]
@@ -71,7 +73,8 @@ func open(name: String) -> void:
 	elif name == "mansion":
 		mansion_sel = 0
 	elif name == "bond":
-		hall.enter(bond_i)
+		var bkeys: Array = Chars.keys()
+		room.enter(self, bkeys[clampi(bond_i, 0, bkeys.size() - 1)])
 		bond_msg_t = 0.0
 	elif name == "stages":
 		stage_sel = clampi(stage_sel, 0, Stages.ORDER.size() - 1)
@@ -80,7 +83,7 @@ func open(name: String) -> void:
 func _process(delta: float) -> void:
 	t += delta
 	if screen == "bond":
-		hall.update(delta)
+		room.update(delta)
 	queue_redraw()
 
 
@@ -224,10 +227,11 @@ func key(code: int) -> void:
 						_equip_say("금화가 %d 모자랍니다." % (c - int(Save.data["gold"])))
 				elif back or left:
 					in_list = false
-		"bond":  # 걷기는 누르고 있는 동안 BondHall 이 직접 읽는다
-			if ok:
+		"bond":
+			var act := room.key(code)
+			if act == "talk":
 				_bond_talk()
-			elif back:
+			elif act == "back":
 				open("mansion")
 		"record":
 			var scenes := Dialogue.scene_list()
@@ -683,30 +687,29 @@ func _draw_equip() -> void:
 
 func _draw_bond() -> void:
 	bond_msg_t -= get_process_delta_time()
-	hall.draw(self, bond_msg if bond_msg_t > 0.0 else "")
-	bond_i = hall.sel
-	for i in range(hall.keys.size()):  # 액자를 누르면 그 앞으로 걸어가고, 이미 그 앞에 서 있으면 이야기를 나눈다
-		_hot(hall.frame_rect(i), func() -> void: pass, func() -> void:
-			if i == hall.sel and not hall.walking:
-				_bond_talk()
-			else:
-				hall.goal = i)
+	room.msg = bond_msg if bond_msg_t > 0.0 else ""
+	room.draw_back(self)
+	room.hots(self)
+	bond_i = maxi(0, Chars.keys().find(room.key_at(room.sel)))
 
 
+## 거울에 비친 귀족과 교류한다
 func _bond_talk() -> void:
-	if hall.walking:
+	var bk: String = room.pick
+	if bk == "":
 		return
-	var bk: String = hall.keys[hall.sel]
 	var story := Bond.pending_scene(bk)
 	if story != "":  # 열린 이야기가 있으면 그것부터 본다(기회를 쓰지 않는다)
+		room.show(false)
 		main.play_scene(story, func() -> void: main.to_menu("bond"))
-	elif Bond.lv(bk) >= Bond.MAX_LV:  # 유대가 이미 최대면 기회를 쓰지 않는다
-		bond_msg = "%s 와(과)는 이미 둘도 없는 사이입니다." % Chars.LIST[bk]["name"]
-		bond_msg_t = 3.0
+		return
+	if Bond.lv(bk) >= Bond.MAX_LV:  # 유대가 이미 최대면 기회를 쓰지 않는다
+		bond_msg = "%s%s는 이미 둘도 없는 사이입니다." % [Chars.LIST[bk]["name"], MirrorRoom.josa(Chars.LIST[bk]["name"])]
 	else:
 		var msg := Bond.talk(bk)
 		bond_msg = msg if msg != "" else "교류 기회가 없습니다. 스테이지를 막으면 생깁니다."
-		bond_msg_t = 3.0
+	bond_msg_t = 3.0
+	room.cancel()
 
 
 func _draw_record() -> void:

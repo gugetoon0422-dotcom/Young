@@ -72,8 +72,8 @@ static func talk(key: String) -> String:
 	Save.save_file()
 	var name: String = Chars.LIST[key]["name"]
 	if up > 0:
-		return "%s 와(과) 이야기를 나눴습니다.  유대 +%d  →  %s" % [name, PER_TALK, LV_NAMES[up]]
-	return "%s 와(과) 이야기를 나눴습니다.  유대 +%d" % [name, PER_TALK]
+		return "%s%s 이야기를 나눴습니다.  유대 +%d  →  %s" % [name, MirrorRoom.josa(name), PER_TALK, LV_NAMES[up]]
+	return "%s%s 이야기를 나눴습니다.  유대 +%d" % [name, MirrorRoom.josa(name), PER_TALK]
 
 
 ## 스테이지를 막았을 때: 출전한 귀족의 유대가 오르고 교류 기회가 생긴다. 단계가 오른 귀족의 이름들을 돌려준다

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c2sajimx74ouy"
-path="res://.godot/imported/tray.png-54738a2303d57db188ba4f84fcd2b90b.ctex"
+uid="uid://cji0lcisx4afv"
+path="res://.godot/imported/side_table.png-b40b60984e9b61959013b2fc675c13e5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/mirror/tray.png"
-dest_files=["res://.godot/imported/tray.png-54738a2303d57db188ba4f84fcd2b90b.ctex"]
+source_file="res://art/ui/mirror/side_table.png"
+dest_files=["res://.godot/imported/side_table.png-b40b60984e9b61959013b2fc675c13e5.ctex"]
 
 [params]
 
