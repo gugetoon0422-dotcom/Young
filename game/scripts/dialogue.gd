@@ -223,7 +223,9 @@ func _draw() -> void:
 		Ui.shade(self, Rect2(0, 0, 1920, 1080), 0.45, 0.45)
 		Ui.text(self, Ui.title_font, Vector2(0, 250), "어떻게 하시겠습니까", 40, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 		var dv := Ui.kit("divider_simple")
-		if dv != null:
+		if Ui.frame(self, "divider_simple", Rect2(560, 261, 800, 52)):  # 다듬은 부품(9분할)이 있으면 그것으로
+			pass
+		elif dv != null:
 			draw_texture_rect(dv, Rect2(560, 262, 800, 50), false)
 		else:
 			Ui.rule(self, Vector2(710, 278), 500.0, Ui.GOLD)
@@ -240,7 +242,9 @@ func _draw() -> void:
 		if who != "":
 			var nm := _name(who)
 			var plate := Ui.kit("name_plate")
-			if plate != null:
+			if Ui.frame(self, "name_plate", Rect2(170, 725, 476, 69)):  # 다듬은 부품(9분할, 높이 69 고정)이 있으면 그것으로
+				Ui.text(self, Ui.title_font, Vector2(170, 772), nm, 34, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, 476.0)
+			elif plate != null:
 				draw_texture_rect(plate, Rect2(170, 700, 476, 119), false)
 				Ui.text(self, Ui.title_font, Vector2(170, 772), nm, 34, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, 476.0)
 			else:

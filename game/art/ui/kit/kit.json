@@ -92,6 +92,21 @@
    }
   }
  },
+ "name_plate": {
+  "file": "name_plate.png",
+  "size": [
+   339,
+   69
+  ],
+  "use": "대화창 이름표",
+  "margin": [
+   58,
+   0,
+   58,
+   0
+  ],
+  "stretch": "가로만 (높이는 그대로)"
+ },
  "button": {
   "file": "button.png",
   "size": [
@@ -121,6 +136,30 @@
    0
   ],
   "stretch": "가로만 (높이는 그대로)"
+ },
+ "divider_simple": {
+  "file": "divider_simple.png",
+  "size": [
+   851,
+   52
+  ],
+  "use": "짧은 구분선",
+  "margin": [
+   12,
+   0,
+   12,
+   0
+  ],
+  "stretch": "가로만 (높이는 그대로)",
+  "pieces": {
+   "center": {
+    "file": "divider_simple_center.png",
+    "size": [
+     181,
+     52
+    ]
+   }
+  }
  },
  "divider_floral": {
   "file": "divider_floral.png",

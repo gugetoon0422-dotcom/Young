@@ -65,6 +65,8 @@ var darts: Array = []        # 날아가는 아군의 화살 {pos, dir, h, from,
 var shots: Array = []        # 날아가는 적의 화살 {pos, dir, dmg, gate, life}
 var chain_t := 0.0           # 연계 교대 버프 남은 시간
 var platforms: Array = []    # 올라설 수 있는 발판들 (Rect2: 윗면이 position.y). 스테이지의 platforms 에서 만든다
+var map := {}                # 맵 그림(game/maps/<장면>/): {back: [[그림, scroll]], front: [...], gate, plat_l, plat_m, plat_r, post}. 없으면 임시 배경
+var front: Node2D            # 인물보다 앞에 그리는 층(전경)
 var cutin := {}              # 오의 컷인: {t, dur, p}
 
 
@@ -92,6 +94,7 @@ func setup() -> void:
 	gate_max = roundf(stage["gate_hp"] * (1.0 + buff.get("gate", 0.0)) * (1.0 + Domain.GATE_PER_LV * Domain.lv("gate")))
 	gate_hp = gate_max
 	_build_platforms()
+	_load_map()
 	if args.has("sheet"):
 		_build_sheet()
 		return
@@ -123,6 +126,10 @@ func setup() -> void:
 			m.ult = 100.0
 	fx = Fx.new()
 	add_child(fx)
+	if map.has("front") and not map["front"].is_empty():  # 전경은 인물과 이펙트보다 앞에
+		front = Node2D.new()
+		front.draw.connect(func() -> void: _draw_layers(front, map["front"]))
+		add_child(front)
 	cam = Camera2D.new()
 	cam.position = Vector2(960, 540)
 	add_child(cam)
@@ -259,6 +266,8 @@ func _process(delta: float) -> void:
 	else:
 		cam.offset = Vector2.ZERO
 	queue_redraw()
+	if front != null:
+		front.queue_redraw()
 
 
 func hit_box(center: Vector2, size: Vector2, h: Dictionary, dir: float, from: Player) -> void:
@@ -727,6 +736,103 @@ func floor_under(x: float, feet_y: float) -> float:
 	return best
 
 
+# 맵 그림 한 장을 읽는다. 게임 폴더(res://) 밖의 그림(검증용 --mapdir)은 파일에서 바로 읽는다
+func _map_tex(dir: String, file: String) -> Texture2D:
+	var path := dir.path_join(file)
+	if path.begins_with("res://"):
+		return Ui.picture(path)
+	if not FileAccess.file_exists(path):
+		return null
+	var im := Image.load_from_file(path)
+	return ImageTexture.create_from_image(im) if im != null else null
+
+
+## 스테이지의 "map"(game/maps/<장면>/map.json, 규격은 docs/MAPS.md)을 읽는다. 없으면 임시 배경을 그대로 쓴다.
+## 층은 뒤에서 앞 순서. scroll 이 1 보다 크거나 "front": true 인 층은 인물보다 앞에 그린다
+func _load_map() -> void:
+	map = {}
+	var dir: String = args.get("mapdir", "")   # 검증용: --mapdir=<폴더> 로 아직 game/maps/ 에 넣지 않은 그림을 본다
+	if dir == "" and stage.has("map"):
+		dir = "res://maps/%s" % stage["map"]
+	if dir == "" or not FileAccess.file_exists(dir.path_join("map.json")):
+		return
+	var info = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("map.json")))
+	if not (info is Dictionary):
+		return
+	var back: Array = []
+	var fore: Array = []
+	for l in info.get("layers", []):
+		var tex := _map_tex(dir, l["file"])
+		if tex == null:
+			continue
+		var sc: float = l.get("scroll", 1.0)
+		if l.get("front", sc > 1.0):
+			fore.append([tex, sc])
+		else:
+			back.append([tex, sc])
+	if back.is_empty():
+		return
+	map = {"back": back, "front": fore}
+	for part in ["gate", "plat_l", "plat_m", "plat_r", "post"]:
+		var pt := _map_tex(dir, part + ".png")
+		if pt != null:
+			map[part] = pt
+
+
+# 층들을 그린다: 카메라가 1 움직일 때 scroll 만큼만 밀리게 하고, 빈 곳은 같은 그림을 이어 붙인다
+func _draw_layers(ci: CanvasItem, layers: Array) -> void:
+	var left := (cam.position.x if cam else 960.0) - 960.0
+	for l in layers:
+		var tex: Texture2D = l[0]
+		var w := float(tex.get_width())
+		var x := left - fposmod(left * float(l[1]), w)
+		while x < left + 1920.0:
+			ci.draw_texture(tex, Vector2(roundf(x), 0))
+			x += w
+
+
+# 발밑 그림자: 인물과 적이 배경에 붙어 보이게 한다. 높이 뜰수록 작고 옅어진다
+func _shadow(pos: Vector2, width: float) -> void:
+	var fy := floor_under(pos.x, pos.y)
+	var k := clampf(1.0 - (fy - pos.y) / 420.0, 0.35, 1.0)
+	draw_set_transform(Vector2(pos.x, fy + 4.0), 0.0, Vector2(1.0, 0.2))
+	draw_circle(Vector2.ZERO, width * 0.5 * k, Color(0.05, 0.03, 0.08, 0.38 * k))
+	draw_circle(Vector2.ZERO, width * 0.34 * k, Color(0.05, 0.03, 0.08, 0.25 * k))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_map() -> void:
+	_draw_layers(self, map["back"])
+	if map.has("gate"):
+		draw_texture(map["gate"], Vector2.ZERO)
+		if gate_flash > 0.0:
+			draw_texture(map["gate"], Vector2.ZERO, Color(1.0, 0.25, 0.35, minf(0.6, gate_flash * 3.0)))
+	for pl in platforms:
+		var r: Rect2 = pl
+		if map.has("post"):
+			var post: Texture2D = map["post"]
+			for px in [r.position.x + 36.0, r.end.x - 36.0 - post.get_width()]:
+				var py := GROUND_Y - post.get_height()
+				while py + post.get_height() > r.position.y + r.size.y:
+					var cut := maxf(0.0, r.position.y + r.size.y - py)   # 발판 아랫면 위로 나온 부분은 잘라 낸다
+					draw_texture_rect_region(post, Rect2(px, py + cut, post.get_width(), post.get_height() - cut), Rect2(0, cut, post.get_width(), post.get_height() - cut))
+					py -= post.get_height()
+		if map.has("plat_l") and map.has("plat_m") and map.has("plat_r"):
+			var n := int(r.size.x / 60.0)
+			for i in range(n):
+				var part: Texture2D = map["plat_l"] if i == 0 else (map["plat_r"] if i == n - 1 else map["plat_m"])
+				draw_texture(part, Vector2(r.position.x + i * 60.0, r.position.y))
+		else:
+			draw_rect(r, Color("9c8fb4"))
+			draw_rect(Rect2(r.position, Vector2(r.size.x, 6)), Color("c9bcd6"))
+	for e in enemies:
+		if is_instance_valid(e):
+			_shadow(e.position, float(e.def["w"]) * 1.3)
+	for p in fielders():
+		if is_instance_valid(p) and p.visible:
+			_shadow(p.position, 150.0)
+
+
 func _build_platforms() -> void:
 	platforms.clear()
 	for d in stage.get("platforms", []):
@@ -740,6 +846,17 @@ func say(world_pos: Vector2, text: String, color: Color, size: int) -> void:
 func _draw() -> void:
 	# 임시 배경. 캐릭터와 이펙트가 돋보이도록 채도와 대비를 낮춘 저녁 성벽.
 	# 작게(1/3 크기로) 그린 것을 3배로 키워 보여 준다. 실제 배경 그림이 들어오면 이 함수째로 바꾼다.
+	if not map.is_empty():
+		_draw_map()
+		return
+	if args.has("bgtest"):  # 검증용: 채색 배경 위에 도트 인물이 어떻게 보이는지 (--bgtest=gate : game/bg/gate.png 를 화면에 고정해 깐다)
+		var bt := Ui.picture("res://bg/%s.png" % args["bgtest"])
+		if bt != null:
+			var bx0 := (cam.position.x if cam else 960.0) - 960.0
+			draw_texture_rect(bt, Rect2(bx0, 0, 1920, 1080), false, Color(0.80, 0.78, 0.82))
+			draw_rect(Rect2(bx0, GROUND_Y, 1920, 1080 - GROUND_Y), Color(0.10, 0.08, 0.12, 0.55))
+			draw_rect(Rect2(bx0, GROUND_Y, 1920, 3), Color(0.9, 0.85, 0.75, 0.5))
+			return
 	var k := 3.0
 	var ww := WORLD_W / k
 	var gy := GROUND_Y / k
