@@ -76,8 +76,9 @@ def main(argv):
     with tempfile.TemporaryDirectory() as tmp:
         for ev, rec in recipes.items():
             if argv and ev not in argv: continue
-            for n in range(4):
-                dry, wet, ogg = (os.path.join(tmp, "dry.wav"), os.path.join(tmp, "wet.wav"), os.path.join(OUT, f"{ev}_{n}.ogg"))
+            takes = rec.get("takes", 4)            # 가락처럼 한 벌이면 되는 것은 "takes": 1
+            for n in range(takes):
+                dry, wet, ogg = (os.path.join(tmp, "dry.wav"), os.path.join(tmp, "wet.wav"), os.path.join(OUT, f"{ev}_{n}.ogg" if takes > 1 else f"{ev}.ogg"))
                 y = mix(rec, n, tmp); y = y / np.abs(y).max() * 0.9
                 with wave.open(dry, "w") as w:
                     w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((y * 32767).astype("<i2").tobytes())

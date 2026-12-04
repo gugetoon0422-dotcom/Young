@@ -1,0 +1,1 @@
+{"vary":0.6,"varyF":1.5,"layers":[{"wave":"modal","freq":1450,"modes":[1,2.756,5.404],"a":0.001,"d":0.6,"shape":-3,"gain":0.6},{"wave":"metal","freq":1100,"hp":3000,"lp":8000,"a":0.001,"d":0.35,"shape":-4,"gain":0.5}]}

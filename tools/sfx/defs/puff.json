@@ -1,0 +1,1 @@
+{"vary":0.8,"varyF":2,"varyG":1.5,"layers":[{"wave":"pink","bp":1500,"bpTo":400,"q":1,"a":0.02,"d":0.35,"shape":-3},{"wave":"noise","bp":3000,"bpTo":1200,"q":1,"a":0.01,"d":0.2,"shape":-3,"gain":0.25}]}

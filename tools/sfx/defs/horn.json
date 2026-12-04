@@ -1,0 +1,1 @@
+{"vary":0,"layers":[{"wave":"saw","freq":110,"lp":900,"lpTo":600,"vib":[5,0.1],"a":0.12,"h":0.8,"d":0.5,"shape":2,"drive":0.5},{"wave":"saw","freq":165,"lp":1000,"lpTo":600,"vib":[5,0.1],"a":0.15,"h":0.8,"d":0.5,"shape":2,"gain":0.6},{"wave":"saw","freq":220,"lp":1200,"lpTo":700,"a":0.18,"h":0.75,"d":0.5,"shape":2,"gain":0.3}]}

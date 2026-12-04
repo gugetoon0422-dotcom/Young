@@ -12,6 +12,7 @@ ROOMS = {  # rt60, wet dB, low shelf dB, high shelf dB
     "air_big":    (1.1, -13, 1, -3),
     "impact":     (0.7, -16, 1, -2),
     "impact_big": (1.3, -12, 2, -2),
+    "hall":       (2.6, -8,  1, -2),
 }
 SR = 48000
 
