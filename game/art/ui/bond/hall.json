@@ -1,0 +1,15 @@
+{
+ "size": [
+  2105,
+  1080
+ ],
+ "repeat": 2105,
+ "slots_x": [
+  376.9,
+  1728.5
+ ],
+ "sconce_x": 1052.7,
+ "pillar_x": 0,
+ "wainscot_top_y": 734,
+ "note": "한 칸(기둥 가운데~기둥 가운데)을 가로로 되풀이해 그린다. 칸마다 액자 자리 둘(slots_x), 가운데에 벽등. i 번째 귀족의 액자 가운데 x = (i // 2) * repeat + slots_x[i % 2]. 원본 assets/src/ui/bond/hall_src.webp, 만드는 도구 tools/bond_art.py"
+}
