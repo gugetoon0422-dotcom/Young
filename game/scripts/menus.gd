@@ -84,7 +84,35 @@ func _process(delta: float) -> void:
 	t += delta
 	if screen == "bond":
 		room.update(delta)
+	_title_video()
 	queue_redraw()
+
+
+var title_video: VideoStreamPlayer
+var title_video_tried := false
+
+## 타이틀 화면 뒤에서 도는 영상(video/title_loop.ogv). 못 읽으면 그림(title.webp)을 그린다
+func _title_video() -> void:
+	var want := screen == "title" and is_visible_in_tree()
+	if want and not title_video_tried:
+		title_video_tried = true
+		if ResourceLoader.exists("res://video/title_loop.ogv"):
+			title_video = VideoStreamPlayer.new()
+			title_video.stream = load("res://video/title_loop.ogv")
+			title_video.loop = true
+			title_video.expand = true
+			title_video.size = Vector2(1920, 1080)
+			title_video.show_behind_parent = true
+			title_video.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			title_video.volume_db = -80.0
+			add_child(title_video)
+	if title_video == null:
+		return
+	title_video.visible = want
+	if want and not title_video.is_playing():
+		title_video.play()
+	elif not want and title_video.is_playing():
+		title_video.stop()
 
 
 func key(code: int) -> void:
@@ -430,9 +458,10 @@ func _draw_title() -> void:
 	Ui.load_fonts()
 	if title_info.is_empty():
 		title_info = JSON.parse_string(FileAccess.get_file_as_string("res://art/ui/title/title.json"))
-	var bg := Ui.picture("res://art/ui/title/title.webp")
-	if bg != null:
-		draw_texture_rect(bg, Rect2(0, 0, 1920, 1080), false)
+	if title_video == null or title_video.get_video_texture() == null:  # 영상이 없을 때만 그림
+		var bg := Ui.picture("res://art/ui/title/title.webp")
+		if bg != null:
+			draw_texture_rect(bg, Rect2(0, 0, 1920, 1080), false)
 	var logo := Ui.picture("res://art/ui/logo/nobleguard.png")
 	var lg: Array = title_info["logo"]
 	if logo != null:
