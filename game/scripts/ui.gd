@@ -159,3 +159,47 @@ static func shade(ci: CanvasItem, r: Rect2, top_alpha: float, bottom_alpha: floa
 static func text(ci: CanvasItem, font: Font, pos: Vector2, s: String, size: int, col: Color, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
 	ci.draw_string(font, pos + Vector2(0, 2), s, align, width, size, Color(0, 0, 0, 0.55))
 	ci.draw_string(font, pos, s, align, width, size, col)
+
+
+static var faces := {}              # 귀족 키 → 둥글게 자른 얼굴 그림
+
+## 대화 일러스트에서 얼굴 둘레를 둥글게 잘라 낸 그림(둥근 테두리 안에 깐다). face = [가운데 x, 가운데 y, 반지름]
+static func face(key: String, illust: Texture2D, f: Array) -> Texture2D:
+	if not faces.has(key):
+		faces[key] = null
+		if illust != null:
+			var src := illust.get_image()
+			src.convert(Image.FORMAT_RGBA8)
+			var r := int(float(f[2]) * 1.15)
+			var cut := Image.create(r * 2, r * 2, false, Image.FORMAT_RGBA8)
+			cut.blit_rect(src, Rect2i(int(f[0]) - r, int(f[1]) - r, r * 2, r * 2), Vector2i.ZERO)
+			var n := 160
+			cut.resize(n, n, Image.INTERPOLATE_LANCZOS)
+			for y in range(n):
+				for x in range(n):
+					var d := Vector2(x - n * 0.5 + 0.5, y - n * 0.5 + 0.5).length()
+					if d > n * 0.5 - 1.5:
+						var c := cut.get_pixel(x, y)
+						c.a *= clampf(n * 0.5 - d, 0.0, 1.0)
+						cut.set_pixel(x, y, c)
+			faces[key] = ImageTexture.create_from_image(cut)
+	return faces[key]
+
+
+## 둥근 테두리 부품(medallion_*, portrait_ring_big, orb_frame)을 그린다. r = 화면에서의 자리(정사각형).
+## 테두리의 안쪽 원(ring)에 bg 색 원을 깔고, inner 그림을 그 원에 맞춰(k 배) 넣은 뒤 테두리를 얹는다.
+static func medallion(ci: CanvasItem, name: String, r: Rect2, bg: Color, inner: Texture2D = null, k := 1.0, mod := Color.WHITE) -> void:
+	if kit_info.is_empty() and FileAccess.file_exists("res://art/ui/kit/kit.json"):
+		kit_info = JSON.parse_string(FileAccess.get_file_as_string("res://art/ui/kit/kit.json"))
+	var info: Dictionary = kit_info.get(name, {})
+	var tex := kit(name)
+	if tex == null or not info.has("ring"):
+		return
+	var s: float = r.size.x / float(info["size"][0])
+	var c: Vector2 = r.position + Vector2(info["ring"][0], info["ring"][1]) * s
+	var rad: float = float(info["ring"][2]) * s
+	if bg.a > 0.0:
+		ci.draw_circle(c, rad, bg * mod)
+	if inner != null:
+		ci.draw_texture_rect(inner, Rect2(c - Vector2(rad, rad) * k, Vector2(rad, rad) * 2.0 * k), false, mod)
+	ci.draw_texture_rect(tex, r, false, mod)

@@ -139,7 +139,7 @@ func key(code: int) -> void:
 			elif down:
 				mansion_sel = (mansion_sel + 1) % MANSION.size()
 			elif ok and MANSION[mansion_sel][2]:
-				open(["stages", "codex", "domain", "bond", "record", "title"][mansion_sel])
+				open(["stages", "cards", "domain", "bond", "record", "title"][mansion_sel])
 			elif back:
 				open("title")
 		"nobles":
@@ -162,6 +162,8 @@ func key(code: int) -> void:
 				open("equip")
 			elif back or code == KEY_TAB:
 				open("codex")
+		"cards":
+			CodexList.key(self, code)
 		"codex":
 			var ckeys: Array = Chars.keys()
 			var pics: Array = _codex_pics(ckeys[noble_i])
@@ -178,7 +180,7 @@ func key(code: int) -> void:
 				in_list = false
 				open("equip")
 			elif back:
-				open("mansion")
+				open("cards")
 		"equip":
 			var ekeys: Array = Chars.keys()
 			var ek: String = ekeys[noble_i]
@@ -383,7 +385,7 @@ func _corners() -> void:
 
 func _draw() -> void:
 	hot = []
-	if screen != "codex" and screen != "mansion" and screen != "bond":
+	if screen != "codex" and screen != "cards" and screen != "mansion" and screen != "bond":
 		_backdrop()
 	match screen:
 		"title":
@@ -396,8 +398,10 @@ func _draw() -> void:
 			_draw_mansion()
 		"nobles":
 			_draw_nobles()
+		"cards":
+			CodexList.draw(self)
 		"codex":
-			_draw_codex()
+			CodexDetail.draw(self)
 		"equip":
 			_draw_equip()
 		"bond":
@@ -605,174 +609,6 @@ func _codex_tex(k: String) -> Texture2D:
 				crests[path] = ImageTexture.create_from_image(load(path).get_image())
 			return crests[path]
 	return illust.get(k)
-
-
-func _draw_codex() -> void:
-	Ui.load_fonts()
-	if nations.is_empty():
-		nations = JSON.parse_string(FileAccess.get_file_as_string("res://art/ui/nations.json"))
-	var keys: Array = Chars.keys()
-	noble_i = clampi(noble_i, 0, keys.size() - 1)
-	var k: String = keys[noble_i]
-	var c: Dictionary = Chars.LIST[k]
-	var nat: Dictionary = nations.get(c["nation"], {})
-	var has_nat := not nat.is_empty()
-	var n_top := Color(nat["top"]) if has_nat else Color("3a3440")
-	var n_bot := Color(nat["bottom"]) if has_nat else Color("7a7284")
-	var ink := Color("2a2226")           # 밝은 면 위의 글자색
-	var ink_sub := Color("6a5c5e")
-	var gold := Color("b09260")
-	# 1. 밝은 종이 바탕
-	var pa := Color("f1ede6")
-	var pb := Color("dcd5cc")
-	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(1920, 0), Vector2(1920, 1080), Vector2(0, 1080)]), PackedColorArray([pa, pa, pb, pb]))
-	# 2. 왼쪽의 나라 색 면: 오른쪽 경계가 비스듬하다. 위는 짙고 아래는 밝은 나라 색
-	var edge_top := 770.0
-	var edge_bot := 520.0
-	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(edge_top, 0), Vector2(edge_bot, 1080), Vector2(0, 1080)]), PackedColorArray([n_top, n_top.lerp(n_bot, 0.35), n_bot, n_bot.lerp(n_top, 0.4)]))
-	draw_line(Vector2(edge_top + 14.0, 0), Vector2(edge_bot + 14.0, 1080), Color(n_bot, 0.55), 3.0)
-	draw_line(Vector2(edge_top + 26.0, 0), Vector2(edge_bot + 26.0, 1080), Color(gold, 0.5), 1.0)
-	# 2-2. 천 질감을 배경 전체에 얇게 깐다 (색면과 밝은 면 모두)
-	if not crests.has("fabric"):
-		crests["fabric"] = ImageTexture.create_from_image(load("res://ui/fabric_overlay.png").get_image())
-	draw_texture_rect(crests["fabric"], Rect2(0, 0, 1920, 1080), false, Color(1, 1, 1, 0.3))
-	# 3. 아주 흐린 문장: 색면 위에 크게 하나, 밝은 면 오른쪽 아래에 더 흐리게 하나
-	if has_nat:
-		var crest_path := "res://art/ui/nations/%s.png" % c["nation"]
-		if ResourceLoader.exists(crest_path):
-			if not crests.has(crest_path):  # 가져온 그림이 투명 정보를 잃는 경우가 있어, 그림 데이터에서 다시 만든다
-				crests[crest_path] = ImageTexture.create_from_image(load(crest_path).get_image())
-			draw_texture_rect(crests[crest_path], Rect2(10, 260, 560, 560), false, Color(1, 1, 1, 0.13))  # 배경 문장의 자리는 고정(화면 세로 가운데)
-			draw_texture_rect(crests[crest_path], Rect2(1500, 640, 460, 460), false, Color(1, 1, 1, 0.07))
-	# 4. 왼쪽의 귀족 목록: 얼굴과 이름을 세로로 늘어놓는다. 고른 귀족은 밝은 판으로 튀어나온다
-	draw_string(Ui.title_font, Vector2(44, 78), "귀족 도감", HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color(1, 1, 1, 0.9))
-	draw_line(Vector2(44, 98), Vector2(284, 98), Color(1, 1, 1, 0.35), 1.0)
-	var row_h := minf(104.0, 880.0 / keys.size())
-	var row_box := StyleBoxFlat.new()
-	row_box.set_corner_radius_all(6)
-	for i in range(keys.size()):
-		var lk: String = keys[i]
-		var lc: Dictionary = Chars.LIST[lk]
-		var on := i == noble_i
-		var ry := 124.0 + i * row_h
-		var rw := 276.0 if on else 240.0
-		row_box.bg_color = Color("f4ead6") if on else Color(0.08, 0.05, 0.1, 0.42)
-		row_box.border_color = Color("d6ba82")
-		row_box.set_border_width_all(2 if on else 0)
-		draw_style_box(row_box, Rect2(36, ry, rw, row_h - 12.0))
-		_hot(Rect2(36, ry, rw, row_h - 12.0), func() -> void: pass, func() -> void: noble_i = i)
-		var ph := row_h - 24.0  # 얼굴 칸: 일러스트에서 얼굴 둘레만 잘라 보여 준다
-		if illust.has(lk):
-			var f: Array = lc["face"]
-			var fr: float = f[2] * 1.15
-			draw_texture_rect_region(illust[lk], Rect2(42, ry + 6.0, ph, ph), Rect2(f[0] - fr, f[1] - fr, fr * 2.0, fr * 2.0), Color.WHITE if on else Color(0.82, 0.8, 0.84))
-		draw_rect(Rect2(42, ry + 6.0, ph, ph), Color("d6ba82") if on else Color(1, 1, 1, 0.3), false, 2.0)
-		var ln: Dictionary = nations.get(lc["nation"], {})
-		draw_rect(Rect2(42 + ph + 8.0, ry + 10.0, 5, ph - 8.0), Color(ln["bottom"]) if not ln.is_empty() else Color("7a7284"))
-		draw_string(Ui.title_font, Vector2(42 + ph + 24.0, ry + row_h * 0.5 - 2.0), lc["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 28 if on else 24, Color("2a2226") if on else Color(1, 1, 1, 0.92))
-		draw_string(Ui.bold_font, Vector2(42 + ph + 24.0, ry + row_h * 0.5 + 24.0), Chars.ROLE_NAMES[lc["role"]], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("6a5c5e") if on else Color(1, 1, 1, 0.6))
-	# 5. 인물: 색면과 밝은 면의 경계에 걸쳐 크게. 뒤에 옅은 그림자
-	var tex := _codex_tex(k)
-	if tex != null:
-		var h := 1380.0
-		var w := tex.get_width() * h / tex.get_height()
-		var body := Rect2(730.0 - w * 0.5, 60.0, w, h)
-		draw_texture_rect(tex, Rect2(body.position + Vector2(20, 16), body.size), false, Color(0, 0, 0, 0.22))
-		draw_texture_rect(tex, body, false)
-	var labels: Array = _codex_entry(k).get("labels", [])
-	if _codex_pics(k).size() > 1 and labels.size() == _codex_pics(k).size():  # 그림 이름표: 지금 보는 것을 밝게
-		var line := "◀   " + "   ·   ".join(labels) + "   ▶"
-		var lw: float = Ui.bold_font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-		var pill := StyleBoxFlat.new()
-		pill.bg_color = Color(0.1, 0.06, 0.08, 0.82)
-		pill.border_color = Color("d6ba82")
-		pill.set_border_width_all(1)
-		pill.set_corner_radius_all(22)
-		var px := 730.0 - lw * 0.5
-		draw_style_box(pill, Rect2(px - 28.0, 1000, lw + 56.0, 46))
-		var cx := px
-		var parts: Array = ["◀   "]
-		for i in range(labels.size()):
-			parts.append(labels[i])
-			parts.append("   ·   " if i < labels.size() - 1 else "   ▶")
-		for i in range(parts.size()):
-			var is_label := i % 2 == 1
-			var cur := is_label and (i - 1) / 2 == _codex_pick(k)
-			draw_string(Ui.bold_font, Vector2(cx, 1031), parts[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("ffe9a8") if cur else (Color(1, 1, 1, 0.5) if is_label else Color("d6ba82")))
-			cx += Ui.bold_font.get_string_size(parts[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-		_hot(Rect2(px - 28.0, 1000, lw + 56.0, 46), func() -> void: pass, func() -> void: codex_pick[k] = (_codex_pick(k) + 1) % labels.size())
-	# 6. 오른쪽 밝은 면: 큰 이름, 한 줄 소개, 정보
-	var x0 := 1150.0
-	draw_string(Ui.bold_font, Vector2(x0, 150), "NOBLE  ◆  %s" % (nat["en"] if has_nat else "—"), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, ink_sub)
-	var name_size := 124  # 긴 이름은 오른쪽 면 안에 들어오도록 줄인다
-	while name_size > 60 and Ui.title_font.get_string_size(c["full"], HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > 700.0:
-		name_size -= 4
-	draw_string(Ui.title_font, Vector2(x0 - 4.0, 280), c["full"], HORIZONTAL_ALIGNMENT_LEFT, -1, name_size, n_top)
-	var tag := StyleBoxFlat.new()
-	tag.bg_color = ink
-	tag.set_corner_radius_all(4)
-	var nw: float = Ui.bold_font.get_string_size(c["note"], HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 56.0
-	draw_style_box(tag, Rect2(x0, 312, nw, 46))
-	Ui.diamond(self, Vector2(x0 + 18.0, 335), 5.0, Color("d6ba82"))
-	draw_string(Ui.bold_font, Vector2(x0 + 36.0, 344), c["note"], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("f4ead6"))
-	# 항목: 이름표(짙은 칸) + 값
-	var facts := [["소속", c["org"]], ["무기", c["weapon"]], ["역할", Chars.ROLE_NAMES[c["role"]]], ["교대 효과", c["buff_text"]]]
-	var chip := StyleBoxFlat.new()
-	chip.bg_color = Color(ink, 0.9)
-	chip.set_corner_radius_all(4)
-	for i in range(facts.size()):
-		var y := 410.0 + i * 48.0
-		draw_string(Ui.bold_font, Vector2(x0, y + 26), facts[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink_sub)
-		var vw: float = Ui.bold_font.get_string_size(facts[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 28.0
-		draw_style_box(chip, Rect2(x0 + 120.0, y, vw, 36))
-		draw_string(Ui.bold_font, Vector2(x0 + 134.0, y + 26), facts[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("f4ead6"))
-	# 능력치: 밝은 면 위에 바로 올린다
-	draw_line(Vector2(x0, 622), Vector2(1840, 622), Color(gold, 0.8), 1.0)
-	Ui.diamond(self, Vector2(x0, 622), 5.0, gold)
-	draw_string(Ui.title_font, Vector2(x0 + 16.0, 664), "능력치", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, ink)
-	var stats := [["체력", c["hp"], 140.0, c["hp"]], ["공격력", c["atk"], 1.5, c["atk"] * 100.0], ["이동 속도", c["speed"], 700.0, c["speed"]],
-		["공격 속도", c["tempo"], 1.3, c["tempo"] * 100.0], ["사거리", c["reach"], 1.4, c["reach"] * 100.0]]
-	var bar := StyleBoxFlat.new()
-	bar.set_corner_radius_all(5)
-	for i in range(stats.size()):
-		var col := i % 2
-		var row := i / 2
-		var sx := x0 + col * 350.0
-		var sy := 706.0 + row * 44.0
-		draw_string(Ui.bold_font, Vector2(sx, sy), stats[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, ink_sub)
-		bar.bg_color = Color(ink, 0.14)
-		draw_style_box(bar, Rect2(sx + 104.0, sy - 13.0, 150, 10))
-		bar.bg_color = n_bot
-		draw_style_box(bar, Rect2(sx + 104.0, sy - 13.0, 150.0 * clampf(float(stats[i][1]) / stats[i][2], 0.04, 1.0), 10))
-		draw_string(Ui.bold_font, Vector2(sx + 266.0, sy), str(roundi(stats[i][3])), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
-	# 기술
-	draw_line(Vector2(x0, 840), Vector2(1840, 840), Color(gold, 0.8), 1.0)
-	Ui.diamond(self, Vector2(x0, 840), 5.0, gold)
-	draw_string(Ui.title_font, Vector2(x0 + 16.0, 882), "기술", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, ink)
-	var moves := [["K", c["skill_names"][0]], ["L", c["skill_names"][1]], ["오의", c["ult_name"]]]
-	var keybox := StyleBoxFlat.new()
-	keybox.bg_color = n_top
-	keybox.set_corner_radius_all(5)
-	var mx := x0
-	for i in range(moves.size()):
-		var kw := 54.0 if moves[i][0].length() > 1 else 34.0
-		draw_style_box(keybox, Rect2(mx, 906, kw, 34))
-		draw_string(Ui.bold_font, Vector2(mx, 930), moves[i][0], HORIZONTAL_ALIGNMENT_CENTER, kw, 18, Color.WHITE)
-		draw_string(Ui.bold_font, Vector2(mx + kw + 10.0, 931), moves[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
-		mx += kw + 10.0 + Ui.bold_font.get_string_size(moves[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 34.0
-	# 화면 이름과 넘기기
-	# 아래: 스테이터스·장비로 가는 버튼과 조작 안내
-	var acts := [["스테이터스", KEY_ENTER, "Enter"], ["장비", KEY_E, "E"], ["저택으로", KEY_ESCAPE, "Esc"]]
-	var act_box := StyleBoxFlat.new()
-	act_box.set_corner_radius_all(5)
-	for i in range(acts.size()):
-		var ar := Rect2(x0 + i * 228.0, 990, 212, 50)
-		var over := ar.has_point(mouse_pos)
-		act_box.bg_color = n_top if over else ink
-		draw_style_box(act_box, ar)
-		draw_string(Ui.bold_font, Vector2(ar.position.x, 1023), "%s  %s" % [acts[i][2], acts[i][0]], HORIZONTAL_ALIGNMENT_CENTER, 212.0, 20, Color("f4ead6"))
-		var kc: int = acts[i][1]
-		_hot(ar, func() -> void: pass, func() -> void: key(kc))
 
 
 func _equip_say(msg: String) -> void:
