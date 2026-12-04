@@ -1,12 +1,16 @@
 """체력바 안의 흐르는 무늬 다듬기
 
 Codex 원본 assets/src/ui/flow/flow_<색>.png (가로로 흐르는 무늬, 3:1) · head_glow.png
-→ game/art/ui/kit/flow_<색>.png (1024×128, 가로로 이어 붙여도 이음매가 없음) · bar_head.png (128×128, 투명)
+→ game/art/ui/kit/flow_<색>.png (2048×72, 가로로 이어 붙여도 이음매가 없음) · bar_head.png (128×128, 투명)
 
     python3 tools/bar_flow.py
 
 이음매 없애기: 그림을 가로 절반만큼 밀어 놓은 것과 섞는다. 양 끝은 민 그림(원래 가운데라 이어져 있음),
 가운데는 원래 그림이 되도록 부드럽게 섞어서, 왼쪽 끝과 오른쪽 끝이 서로 이어진다.
+
+쓰는 법: 게이지 안쪽 높이에 맞춰 **가로세로 비율 그대로** 줄여 가로로 반복한다
+(안쪽 높이 18px 이면 한 번 반복이 512px). 원본의 물결을 세로로 납작하게 눌러 두었기 때문에
+가는 비단 결이 가로로 흐르는 느낌이 된다.
 """
 from pathlib import Path
 
@@ -16,7 +20,7 @@ from PIL import Image
 R = Path(__file__).resolve().parent.parent
 SRC = R / 'assets/src/ui/flow'
 OUT = R / 'game/art/ui/kit'
-TW, TH = 1024, 128
+TW, TH = 2048, 72
 
 
 def seamless(a):
@@ -32,8 +36,9 @@ def main():
     for f in sorted(SRC.glob('flow_*.png')):
         im = Image.open(f).convert('RGB')
         im = im.resize((TW, round(im.height * TW / im.width)), Image.LANCZOS)
-        top = (im.height - TH * 2) // 2
-        band = np.array(im.crop((0, top, TW, top + TH * 2))).astype(np.float32)   # 가운데 띠
+        bh = int(im.height * 0.75)                                    # 위아래 끝을 조금 버린 가운데 띠
+        top = (im.height - bh) // 2
+        band = np.array(im.crop((0, top, TW, top + bh))).astype(np.float32)
         band = np.array(Image.fromarray(band.astype(np.uint8)).resize((TW, TH), Image.LANCZOS)).astype(np.float32)
         out = seamless(band)
         Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).save(OUT / f.name, optimize=True)
