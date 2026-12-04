@@ -506,7 +506,7 @@ func _draw_mansion() -> void:
 		Ui.text(self, Ui.title_font, Vector2(r.position.x, y + 46), item[0], 34, (Ui.GOLD_HI if on else Ui.TEXT) if item[2] else Color(0.55, 0.55, 0.62), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	# 고른 항목의 설명과 금화
 	var dv := Ui.kit("divider_simple")
-	if dv != null:
+	if not Ui.frame(self, "divider_simple", Rect2(130, 815, 600, 52)) and dv != null:
 		draw_texture_rect(dv, Rect2(130, 822, 600, 38), false)
 	Ui.text(self, Ui.body_font, Vector2(130, 900), MANSION[mansion_sel][1], 26, Ui.TEXT, HORIZONTAL_ALIGNMENT_CENTER, 600.0)
 	Ui.text(self, Ui.bold_font, Vector2(130, 950), "금화  %d" % int(Save.data["gold"]), 28, Ui.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, 600.0)

@@ -137,7 +137,7 @@ func _draw() -> void:
 		for ly in [400.0, 406.0, 544.0, 550.0]:
 			draw_line(Vector2(0, ly), Vector2(1920, ly), Color(Ui.GOLD, al * (1.0 if ly == 400.0 or ly == 550.0 else 0.5)), 2.0 if ly == 400.0 or ly == 550.0 else 1.0)
 		var dv := Ui.kit("divider_simple")
-		if dv != null:
+		if not Ui.frame(self, "divider_simple", Rect2(660, 513, 600, 52), Color(1, 1, 1, al)) and dv != null:
 			draw_texture_rect(dv, Rect2(660, 520, 600, 38), false, Color(1, 1, 1, al))
 		_text(Vector2(0, 500), world.banner, 78, Color(Ui.GOLD_HI, al), HORIZONTAL_ALIGNMENT_CENTER, 1920.0)
 	if world.phase == "win":
