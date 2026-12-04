@@ -18,6 +18,10 @@
 
 ![서랍 속에 17명의 물건이 모두 있을 때](img/mirror_drawer_full.jpg)
 
+게임에 들어간 모습(개발 스레드, 2026-12-04 · 일러스트 스레드가 찍어 배치도와 겹쳐 확인함):
+
+![게임 화면](img/mirror_game.jpg)
+
 ## 그림과 자리 (1920×1080)
 
 모두 `game/art/ui/mirror/`, 자리 값은 `mirror.json`(코드는 이 값을 읽는다). 다시 만들기 `python3 tools/mirror_art.py`, 시안 `python3 tools/mirror_mockup.py`. 원본 `assets/src/ui/mirror/`.

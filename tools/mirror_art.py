@@ -202,11 +202,6 @@ def main():
                           'note': 'spots = 물건 자리 [가운데 x, 가운데 y, 크기, 기울기(도)] (서랍 그림 기준). '
                                   'order 의 n 번째 귀족이 n 번째 자리. 인연이 아직이면 그 자리는 비워 둔다(벨벳만)'}
     info['ask'] = [1300, 430, 540, 210]   # 물음 창 (오른쪽 액자 벽 위)
-    # 둘째 판(곁탁자·칸 서랍) 코드가 새 판으로 바뀌기 전까지 멈추지 않게 남기는 값. 바꾼 뒤 지운다
-    if 'chest' in info:
-        info['table'] = {'rect': info['chest']['rect'], 'note': '옛 이름 — chest 를 쓴다'}
-    if 'drawer' in info:
-        info['drawer']['cells'] = [[x - z // 2, y - z // 2, z, z] for x, y, z, _ in info['drawer']['spots']]
 
     # 귀족별 물건
     items = []
